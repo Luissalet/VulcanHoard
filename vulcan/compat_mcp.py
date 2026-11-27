@@ -19,7 +19,10 @@ DEFAULT_URL = 'http://127.0.0.1:5186'
 SERVICE = 'vulcan-hoard'
 CATALOG = 'studio/catalog.json'
 MODULES = ('library', 'gepetto', 'daedalus', 'plato', 'heron', 'gulliver')
-LINK_HEALTH_IDS = {'daedalus': 'daedalus'}
+LINK_HEALTH_IDS = {
+    'daedalus': 'daedalus',
+    'gepetto': 'gepetto',
+}
 
 
 def link_health_name(module):

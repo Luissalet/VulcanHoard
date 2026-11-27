@@ -17,6 +17,7 @@ The compatibility health probe is listed with `readOnlyHint` and takes an empty 
 | Hub identity | Module path | Health tool |
 |---|---|---|
 | daedalus | `/compat/daedalus` | `daedalus_link_health` |
+| gepetto | `/compat/gepetto` | `gepetto_link_health` |
 
 A retired Hub identity points at the owner's `/compat/<module>` URL and existing token file, with no launch command. Its ID and manual-stop flag remain unchanged. `x-family.standalone` and `x-family.absorbed_by.standalone` must both be false, and `absorbed_by.id` names this owner. Editor and native REST paths remain under `/<module>/`; compatibility discovery uses the cold `/compat/` surface.
 
