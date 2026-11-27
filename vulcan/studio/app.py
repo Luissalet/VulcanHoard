@@ -23,7 +23,7 @@ from ..mesh_index import mesh_index_status
 from .native_response import NativeResponse
 from .projects import Projects, TOOLS as PROJECT_TOOLS
 from .specs import SPECS
-from .catalog import native_catalog, tool_catalog
+from .catalog import LINK_HEALTH, native_catalog, tool_catalog
 from .cancellation import join_tasks
 
 ROOT = Path(__file__).resolve().parent
@@ -239,12 +239,6 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
             await toggle(key, Toggle(enabled=False))
         return await module_list()
 
-    controls = [
-        {'name': 'vulcan_modules', 'description': 'Read module availability without starting engines.', 'inputSchema': {'type': 'object', 'properties': {}}},
-        {'name': 'vulcan_set_module', 'description': 'Explicitly activate or stop a native studio module. All modules initially OFF.',
-         'inputSchema': {'type': 'object', 'properties': {'module': {'type': 'string', 'enum': list(modules)}, 'enabled': {'type': 'boolean'}, 'automatic': {'type': 'boolean'}}, 'required': ['module', 'enabled']}},
-    ]
-
     @app.get('/api/agent/tools')
     async def tools():
         return {'service': 'vulcan-hoard', 'tools': tool_catalog(catalog),
@@ -317,6 +311,10 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
         bad = non_finite_argument(args)
         if bad:
             raise HTTPException(400, f'{bad}: Input should be a finite number (NaN and Infinity are not valid values).')
+        if name == LINK_HEALTH:
+            if payload.get('arguments') not in (None, {}):
+                raise HTTPException(400, 'Link health takes no arguments.')
+            return {'ok': True, 'app': 'vulcan', 'status': 'ready'}
         if name == 'vulcan_modules':
             return await module_list()
         if name == 'vulcan_set_module':

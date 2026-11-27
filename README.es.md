@@ -1,5 +1,7 @@
 # Vulcan's Hoard
 
+La sonda de solo lectura `vulcan_link_health` comprueba la conexión HTTP autenticada del agente sin argumentos ni activar motores del estudio.
+
 Vulcan's Hoard es un estudio 3D local: una biblioteca con búsqueda de tus modelos imprimibles y editores de relieve, imagen a 3D, siluetas, CAD medido y terreno.
 
 [English](README.md)

@@ -180,6 +180,7 @@
       {"uri": "hoard://heron/build/{id}", "path": "/heron/?build={id}"},
       {"uri": "hoard://gulliver/model/{id}", "path": "/gulliver/#/m/{id}"}
     ],
+    "link_check": {"health_tool": "vulcan_link_health"},
     "isolated_instance": {
       "data_env": "VULCAN_DATA_DIR",
       "port_env": "VULCAN_PORT",

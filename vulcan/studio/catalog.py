@@ -6,8 +6,13 @@ from .projects import TOOLS as PROJECT_TOOLS
 from .specs import SPECS
 
 
+LINK_HEALTH = "vulcan_link_health"
 CONTROLS = [
-    {'name': 'vulcan_modules', 'description': 'Read module availability without starting engines.', 'inputSchema': {'type': 'object', 'properties': {}}},
+    {'name': LINK_HEALTH, 'description': 'Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.',
+     'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
+     'annotations': {'readOnlyHint': True, 'idempotentHint': True, 'openWorldHint': False}},
+    {'name': 'vulcan_modules', 'description': 'Read module availability without starting engines.', 'inputSchema': {'type': 'object', 'properties': {}},
+     'annotations': {'readOnlyHint': True}},
     {'name': 'vulcan_set_module', 'description': 'Explicitly activate or stop a native studio module. All modules initially OFF.',
      'inputSchema': {'type': 'object', 'properties': {'module': {'type': 'string', 'enum': [spec['id'] for spec in SPECS]}, 'enabled': {'type': 'boolean'}, 'automatic': {'type': 'boolean'}}, 'required': ['module', 'enabled']}},
 ]

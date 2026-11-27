@@ -1,5 +1,7 @@
 # Vulcan's Hoard
 
+The read-only `vulcan_link_health` tool checks the authenticated HTTP agent connection without arguments or starting studio engines.
+
 Vulcan's Hoard is a local 3D studio: a searchable library of your printable models plus editors for relief, image-to-3D, silhouettes, measured CAD and terrain.
 
 [Español](README.es.md)
