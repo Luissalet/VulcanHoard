@@ -10,7 +10,8 @@ import asyncio
 import json
 import os
 from pathlib import Path
-from urllib.parse import urlsplit
+from posixpath import normpath
+from urllib.parse import unquote, urlsplit
 
 OWNER = 'vulcan'
 ENV = 'VULCAN'
@@ -18,6 +19,12 @@ DEFAULT_URL = 'http://127.0.0.1:5186'
 SERVICE = 'vulcan-hoard'
 CATALOG = 'studio/catalog.json'
 MODULES = ('library', 'gepetto', 'daedalus', 'plato', 'heron', 'gulliver')
+LINK_HEALTH_IDS = {'daedalus': 'daedalus'}
+
+
+def link_health_name(module):
+    app_id = LINK_HEALTH_IDS.get(module)
+    return f'{app_id}_link_health' if app_id else None
 
 
 def entries(module):
@@ -26,6 +33,14 @@ def entries(module):
         raise ValueError('Unknown native module: ' + str(module))
     data = json.loads((Path(__file__).parent / CATALOG).read_text(encoding='utf-8'))
     rows = data[module] if isinstance(data, dict) else [row for row in data if row['module'] == module]
+    name = link_health_name(module)
+    if name:
+        rows.append({
+            'name': name,
+            'description': 'Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.',
+            'inputSchema': {'type': 'object', 'properties': {}, 'additionalProperties': False},
+            'annotations': {'readOnlyHint': True, 'idempotentHint': True, 'openWorldHint': False},
+        })
     return rows
 
 
@@ -66,7 +81,13 @@ class Compatibility:
 
     async def __call__(self, scope, receive, send):
         path = scope.get('path', '')
-        if scope['type'] != 'http' or not path.startswith('/compat/'):
+        if scope['type'] != 'http':
+            return await self.app(scope, receive, send)
+        if not path.startswith('/compat/'):
+            # Alias spellings must never fall through to the native dispatcher.
+            normalized = normpath('/' + unquote(path).replace('\\', '/').lstrip('/')).lower()
+            if normalized == '/compat' or normalized.startswith('/compat/'):
+                return await json_response(send, {'error': 'not_found'}, 404)
             return await self.app(scope, receive, send)
         parts = path.split('/', 3)
         module = parts[2] if len(parts) > 2 else ''
@@ -89,7 +110,11 @@ class Compatibility:
             if not message.get('more_body', False):
                 break
         try:
-            body = translate(module, json.loads(b''.join(chunks)))
+            body = json.loads(b''.join(chunks))
+            health_name = link_health_name(module)
+            if health_name and isinstance(body, dict) and (body.get('name') or body.get('tool')) == health_name:
+                return await self.link_health(module, body, scope, send)
+            body = translate(module, body)
         except (ValueError, TypeError):
             return await json_response(send, {'error': 'invalid_request'}, 422)
         except LookupError:
@@ -105,6 +130,19 @@ class Compatibility:
                 return {'type': 'http.request', 'body': data, 'more_body': False}
             return await receive()
         return await self.app(child, replay, send)
+
+    async def link_health(self, module, body, scope, send):
+        from .hoard_link.tokens import check_bearer
+
+        state = getattr(scope.get('app'), 'state', None)
+        token = getattr(state, 'token', None)
+        authorization = dict(scope.get('headers', [])).get(b'authorization', b'').decode('latin-1')
+        if not check_bearer(authorization, token):
+            return await json_response(send, {'error': 'unauthorized'}, 401)
+        if body.get('arguments') not in (None, {}):
+            return await json_response(send, {'error': 'invalid_arguments'}, 400)
+        return await json_response(send, {'ok': True, 'app': LINK_HEALTH_IDS[module],
+                                         'service': SERVICE, 'owner': OWNER, 'module': module})
 
 
 def install(app):
