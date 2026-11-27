@@ -66,6 +66,15 @@ def test_compat_link_health_stays_cold(tmp_path, monkeypatch, module, app_id):
                 assert response.status_code == 404, (path, response.text)
             assert (await client.get(call)).status_code == 404
             assert (await client.post(call, json={'name': tool})).status_code == 401
+            assert (await client.post(call, headers={'authorization': 'Bearer wrong'},
+                                      json={'name': tool})).status_code == 401
+            for untrusted in ({'host': 'untrusted.invalid'}, {'origin': 'https://untrusted.invalid'}):
+                request_headers = {**headers, **untrusted}
+                assert (await client.get(prefix + '/api/agent/tools', headers=request_headers)).status_code == 403
+                assert (await client.post(call, headers=request_headers, json={'name': tool})).status_code == 403
+            for other_id in set(compat_mcp.LINK_HEALTH_IDS.values()) - {app_id}:
+                response = await client.post(call, headers=headers, json={'name': f'{other_id}_link_health'})
+                assert response.status_code == 404
             rejected = await client.post(call, headers=headers, json={'name': tool, 'arguments': {'work': True}})
             assert rejected.status_code == 400
 
