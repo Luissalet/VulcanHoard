@@ -22,6 +22,7 @@ MODULES = ('library', 'gepetto', 'daedalus', 'plato', 'heron', 'gulliver')
 LINK_HEALTH_IDS = {
     'daedalus': 'daedalus',
     'gepetto': 'gepetto',
+    'gulliver': 'gulliver',
 }
 
 
