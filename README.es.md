@@ -60,7 +60,7 @@ venv\Scripts\python -m vulcan
 ```
 
 
-Abre la URL que aparece al arrancar (http://127.0.0.1:5186 por defecto). En **Funciones**, activa y abre **Biblioteca 3D** y añade una carpeta en **Carpetas** (**Folders**). `scripts/launch.py` arranca el estudio y abre el navegador. `scripts/dev.py` ejecuta la API de la biblioteca y Vite para desarrollo. `scripts/selftest.py <carpeta>` escanea una carpeta en un directorio de datos temporal e imprime un informe. Ejecuta los guiones con el Python del entorno virtual.
+Abre la URL que aparece al arrancar (http://127.0.0.1:5186 por defecto). En **Funciones**, activa y abre **Biblioteca 3D** y añade una carpeta en **Carpetas** (**Folders**). `scripts/launch.py` busca un puerto libre a partir del preferido, o usa ese puerto si `PORT_STRICT=1`. Después arranca el estudio y abre el navegador cuando está listo. `scripts/dev.py` ejecuta la API de la biblioteca y Vite para desarrollo. `scripts/selftest.py <carpeta>` escanea una carpeta en un directorio de datos temporal e imprime un informe. Ejecuta los guiones con el Python del entorno virtual.
 
 | Variable | Por defecto | Significado |
 |---|---|---|
@@ -68,7 +68,7 @@ Abre la URL que aparece al arrancar (http://127.0.0.1:5186 por defecto). En **Fu
 | `VULCAN_DATA_DIR` | `<repo>/data` | Ajustes y proyectos del estudio, base de datos y miniaturas de la biblioteca, token de la aplicación, planes y exportaciones. `--data-dir` tiene prioridad con `python -m vulcan`. |
 | `VULCAN_ALLOWED_HOSTS` | | Nombres de host extra aceptados tras un túnel, separados por comas |
 | `VULCAN_THUMBS` | 1 | 0 omite las miniaturas |
-| `VULCAN_THUMB_SIZE` | 512 | Lado base de la miniatura en píxeles. Las mallas pequeñas pueden usar un tamaño menor. |
+| `VULCAN_THUMB_SIZE` | 512 | Lado base de la miniatura en píxeles. Las miniaturas adaptativas de mallas con pocas caras pueden usar tres cuartas partes del tamaño base. |
 | `VULCAN_MAX_FILE_MB` | 300 | Los archivos mayores se listan como omitidos |
 | `VULCAN_SCAN_WORKERS` | Número de CPU menos 2, como mínimo 1 | Procesos para calcular el hash, analizar mallas y generar miniaturas. Con 1 se ejecuta en el mismo proceso. |
 | `VULCAN_SKIP_SMALL_BYTES` | 0 | Tamaño mínimo por defecto de las raíces nuevas |
@@ -79,7 +79,7 @@ Abre la URL que aparece al arrancar (http://127.0.0.1:5186 por defecto). En **Fu
 | `HOARD_COMFY_URL` | http://127.0.0.1:8188 | Dirección de ComfyUI para generar texturas. Si se indica, tiene prioridad sobre `comfy.url` en `backend.json`. |
 | `VITE_PORT` | 5173 | Puerto preferido de Vite para desarrollar la biblioteca. |
 
-El estudio escucha por defecto en `127.0.0.1`. Para acceder por un túnel, añade el nombre del host a `VULCAN_ALLOWED_HOSTS`. Vulcan usa el modelo global configurado en Faustus para redactar fichas, generar CAD y otras tareas de texto o visión. Indica la dirección de Faustus con `HOARD_FAUSTUS_URL`. La biblioteca también admite `faustus.url` en `<DATA_DIR>/backend.json`. Vulcan también puede detectar la dirección de Faustus que comunica el Hub.
+El estudio escucha por defecto en `127.0.0.1`. Su guarda HTTP admite `localhost`, `127.0.0.1` y `[::1]` como nombres de host. Usa `VULCAN_ALLOWED_HOSTS` para añadir nombres, por ejemplo si accedes por un túnel. Vulcan usa el modelo global configurado en Faustus para redactar fichas, generar CAD y otras tareas de texto o visión. Indica la dirección de Faustus con `HOARD_FAUSTUS_URL`. La biblioteca también admite `faustus.url` en `<DATA_DIR>/backend.json`. Vulcan también puede detectar la dirección de Faustus que comunica el Hub.
 
 ## Conexión con Faustus y el Hoard Hub
 

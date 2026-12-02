@@ -60,7 +60,7 @@ venv\Scripts\python -m vulcan
 ```
 
 
-Open the URL printed at startup (by default http://127.0.0.1:5186). In **Funciones**, enable and open **Biblioteca 3D**, then add a folder in **Carpetas** (**Folders**). `scripts/launch.py` starts the studio and opens the browser. `scripts/dev.py` runs the library API and Vite for development. `scripts/selftest.py <folder>` scans a folder into a temporary data directory and prints a report. Run the scripts with the virtual environment's Python.
+Open the URL printed at startup (by default http://127.0.0.1:5186). In **Funciones**, enable and open **Biblioteca 3D**, then add a folder in **Carpetas** (**Folders**). `scripts/launch.py` looks for a free port starting at the preferred port, or uses that port when `PORT_STRICT=1`. It then starts the studio and opens the browser when the studio is ready. `scripts/dev.py` runs the library API and Vite for development. `scripts/selftest.py <folder>` scans a folder into a temporary data directory and prints a report. Run the scripts with the virtual environment's Python.
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -68,7 +68,7 @@ Open the URL printed at startup (by default http://127.0.0.1:5186). In **Funcion
 | `VULCAN_DATA_DIR` | `<repo>/data` | Studio settings and projects, library database and thumbnails, application token, plans and exports. `--data-dir` overrides it for `python -m vulcan`. |
 | `VULCAN_ALLOWED_HOSTS` | | Extra host names accepted behind a tunnel, comma separated |
 | `VULCAN_THUMBS` | 1 | 0 skips thumbnails |
-| `VULCAN_THUMB_SIZE` | 512 | Base thumbnail side in pixels. Small meshes can use a smaller size. |
+| `VULCAN_THUMB_SIZE` | 512 | Base thumbnail side in pixels. Adaptive thumbnails for meshes with few faces can use three quarters of the base size. |
 | `VULCAN_MAX_FILE_MB` | 300 | Larger files are listed as skipped |
 | `VULCAN_SCAN_WORKERS` | CPU count minus 2, at least 1 | Workers for hashing, parsing and thumbnail rendering. One worker runs inline. |
 | `VULCAN_SKIP_SMALL_BYTES` | 0 | Default minimum file size for new roots |
@@ -79,7 +79,7 @@ Open the URL printed at startup (by default http://127.0.0.1:5186). In **Funcion
 | `HOARD_COMFY_URL` | http://127.0.0.1:8188 | ComfyUI endpoint for texture generation. Overrides `comfy.url` in `backend.json` when set. |
 | `VITE_PORT` | 5173 | Preferred Vite port for library development. |
 
-The studio binds to `127.0.0.1` by default. For access through a tunnel, add the host name to `VULCAN_ALLOWED_HOSTS`. For folder listing drafts, CAD and other text or vision tasks, Vulcan uses Faustus's configured global model. Set the Faustus address with `HOARD_FAUSTUS_URL`. The library also accepts `faustus.url` in `<DATA_DIR>/backend.json`. Vulcan can also discover the Faustus address reported by the Hub.
+The studio binds to `127.0.0.1` by default. Its HTTP guard accepts `localhost`, `127.0.0.1` and `[::1]` as host names. Use `VULCAN_ALLOWED_HOSTS` to add names, for example when connecting through a tunnel. For folder listing drafts, CAD and other text or vision tasks, Vulcan uses Faustus's configured global model. Set the Faustus address with `HOARD_FAUSTUS_URL`. The library also accepts `faustus.url` in `<DATA_DIR>/backend.json`. Vulcan can also discover the Faustus address reported by the Hub.
 
 ## Connection with Faustus and the Hoard Hub
 
