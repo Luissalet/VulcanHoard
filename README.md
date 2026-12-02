@@ -6,9 +6,9 @@ Vulcan's Hoard is a local 3D studio: a searchable library of your printable mode
 
 ## What it is
 
-Vulcan indexes the STL, 3MF, OBJ, GLB, glTF and FBX files you keep on your own PC. It measures every model, renders a thumbnail on the CPU, finds duplicates and keeps tags, notes and a marketplace listing per model. An assistant reaches the same library through MCP, so it can find a model, quote its real dimensions and draft its listing without inventing anything.
+Vulcan indexes STL, 3MF, OBJ, GLB and glTF files on your PC, plus FBX when Blender is available. It measures meshes it can parse, renders thumbnails on the CPU when enabled, finds duplicates and keeps tags, notes and a marketplace listing per model. The same library is available through MCP for finding models, looking up their recorded dimensions and drafting listings.
 
-Around the library sit six independently activated modules: the library itself (Vulcan), editable figure relief and Blender projects (Gepetto), image-to-3D generation and refinement (Daedalus), silhouette composition and extrusion (Plato), measured CAD with assemblies (Heron) and printable terrain and cities (Gulliver). All of them start off on first use; open Vulcan, switch on the function you need and stop it from the same screen. Listing the MCP tools starts nothing. Shared projects keep native object ids, revisions and exported-file references with SHA-256, so an exported STL can be indexed in the library without converting the native project.
+The studio has six independently activated modules: the library (Vulcan), editable figure relief and Blender projects (Gepetto), image-to-3D generation and refinement (Daedalus), silhouette composition and extrusion (Plato), measured CAD with assemblies (Heron) and printable terrain and cities (Gulliver). All six start off on first use and the studio remembers your selection. Use **Funciones** to open or stop a module. Optional automation watches library folders and rescans them on activation, or resumes queued Daedalus jobs. Listing the MCP tools starts no app or engine. Shared projects keep native object IDs and revisions and retain SHA-256 references to exported files. Retained STL, 3MF and OBJ files can be indexed and linked to the project from the enabled library.
 
 The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no account.
 
@@ -16,81 +16,83 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 
 **Library**
 
-- Articulation of inferred meshes through MCP, with source-linked contact marks from the viewer, comparable pose close-ups, local seam repair, material-scoped colour and surface retouching from retained artwork, configurable removal of isolated bright speckles, reversible replacement of rigged regions, separately reconstructed parts, clipped panels built from a pinned dossier and rigged game exports within a triangle budget.
+- [Articulation of inferred meshes](docs/ARTICULATION.md) through MCP, with source-linked contact marks from the viewer, comparable pose close-ups, local seam repair, material-scoped colour and surface retouching from retained artwork, configurable removal of isolated bright speckles, reversible replacement of rigged regions, separately reconstructed parts, clipped panels built from a pinned dossier and rigged game exports within a triangle budget.
 - [Primitive blocking](docs/blocking.md) through MCP. Build an editable take with two simple hands and optional props, export a rigged GLB, and get matching camera passes, transparent part layers and grip contacts at each key.
 - [Detailed blocking composition](docs/blocking.md#detailed-composition). Render matching colour and depth of a textured rig on the retained camera, stairs and one-hand sheet keys.
 - [Sheet handoffs on detailed models](docs/blocking-pass.md) through MCP, with separate joints for both hands, measured grips, frozen poses and motion guides.
-- Roots are folders you choose, with include and exclude globs, per-root thumbnail policy and a minimum file size. Scans are incremental (size and mtime, then SHA-256), run in a process pool, show progress and ETA, and watch folders for changes.
+- Roots are folders you choose, with include and exclude globs, per-root thumbnail policy and a minimum file size. Incremental scans check size and modification time, then SHA-256. They use a process pool when multiple workers are configured and show progress and ETA. Enable library automation to watch roots configured for watching.
 - Geometry through `trimesh`: triangles, bounding box in mm, volume, surface, watertight flag, body count and a unit guess. GLB and glTF are measured as scenes; FBX goes through Blender when it is installed.
 - Pure-Python thumbnails (numpy and Pillow, no GPU or OpenGL), a three.js viewer with orbit controls and a build-plate grid.
 - Search with SQLite FTS5 (accent-insensitive, prefix match) over name, tags, notes, collection and listing text, with filters by root, format, tag, collection, album, watertight, listing, duplicates, status, size, recorded size range and triangle range.
 - Exact duplicates by hash, near duplicates by triangle count, volume and extents, with a review page for both.
 - Folder collections plus albums you build by hand; tags and notes survive rescans.
 - Revision comparison of two STL, OBJ or 3MF files in physical units, with optional rigid alignment and a deviation view.
-- LOD variants with a measured maximum deviation, multi-view renders, listing photos rendered by Blender, web GLB export, glTF validation with the Khronos validator, and slicer discovery.
+- LOD variants with maximum deviation measured over samples, multi-view renders, listing photos rendered by Blender, web GLB export, glTF validation with the Khronos validator, and slicer discovery.
 - AI texturing by view projection (Blender and ComfyUI), a 3D table of many models with octahedral impostors, and rooms built from a sketch or photographed plan into a textured GLB.
 
 **Marketplace listings**
 - A listing per model (title, markdown description, tags, category, price hint, language) and a "copy listing" button.
-- Folder listings for products that are a whole folder: `cults3d.json` with title, English description and exactly 20 tags, validated against an optional template, with statuses none, draft, checked and approved, local-model drafting, a deterministic skeleton mode for every folder at once, and export to CSV, Markdown or JSON.
-- Organise a collection: paste a list of groups and members and Vulcan plans, applies and undoes the folder moves without deleting or overwriting anything.
-- A combined catalogue export that Mercator can import.
+- Folder listings for products that are a whole folder: `cults3d.json` with title, English description and exactly 20 unique tags, validated against an optional `cults3d_template.json`. Listings can be missing, draft, checked or approved. Draft with Faustus's global model or use a deterministic skeleton for every folder in a root. Export to CSV, Markdown or JSON.
+- Organise a collection: paste a list of groups and members and Vulcan plans, applies and undoes the folder moves. It skips collisions and can remove empty folders it created when undoing.
+- Combined export of folder and model listings as JSON from **Fichas**, or through `listings_export_catalog`, for import into Mercator.
 
 **Studio**
 - Text or spec to parametric CAD in millimetres: primitives, booleans, patterns, dimensioned sketches, extrusions, revolves, named parameters, design-intent reports, fitting a recipe to a measured mesh, regeneration and variants.
-- Constrained sketches, named-face operations, assemblies with relations, interference and thread-clearance checks (Heron).
-- Modelling with code: a short program written by the family model, run in an isolated Blender-backed process and checked against the measures in the description.
-- Destination inspection and preparation for web configurators and FDM printing, and for animated assets (rig and clip checks, trimming, resampling, FBX import and export), always writing a new file with a receipt.
-- Image-to-3D with a joint multiview route, editable figure relief, silhouette extrusion, and printable terrain and cities.
+- Constrained sketches, named-face operations, assemblies with relations, interference and thread-clearance checks, and STEP and STL export (Heron).
+- Modelling with code: run a supplied program or ask Faustus's global model to write one. A separate Blender-backed Python environment runs it, and Vulcan checks the resulting mesh against the requested dimensions. See [the engine guide](docs/code-model.md).
+- Inspect models for web configurators, FDM printing or animated delivery. Preparation saves a new file with a receipt. Animation tools check rigs and clips, trim and resample clips, import and export FBX, and retarget animation to another rig.
+- Image-to-3D with background removal and joint multiview reconstruction on one GPU. Single-image generation can split stages across reserved GPUs. Editable figure relief, silhouette extrusion, and terrain and cities with a 3D area preview and STL or 3MF export.
 - Spatial analysis: where to place service sites to cover demand within a travel time, and parcel screening by slope, access and restrictions.
 
-The interface is in Spanish.
+The studio shell is in Spanish. The figure workspace and translated parts of the library, including navigation, animation and code modelling, use English when the browser language is English and Spanish otherwise.
 
 ## Run it
 
-Requirements: Windows 10/11 (Linux and macOS also work), Python 3.11 or newer with SQLite FTS5, Node 22 only to build the client. CPU only for the library. Blender, ComfyUI and the Daedalus GPU environment are optional and used only by the operations that need them.
+The source package declares Python 3.11 or newer and requires SQLite with FTS5. For the frontend build and the Node-based tools, use Node 22.13 or newer. The library scan and thumbnails use the CPU. Blender, ComfyUI, the code-modelling engine and the Daedalus GPU environment and weights are needed only for the operations that use them. See [studio setup](docs/STUDIO.md).
 
 ```bat
 git clone <this repo> vulcan-hoard
 cd vulcan-hoard
 python -m venv venv
 venv\Scripts\pip install -r requirements.txt
-npm install
-npm run build
+venv\Scripts\python scripts/build_studio.py
 venv\Scripts\python -m vulcan
 ```
 
-Open http://127.0.0.1:5186, go to Carpetas and add a folder. `python scripts/launch.py` starts it on a free port and opens the browser; `python scripts/dev.py` runs the development servers; `python scripts/selftest.py <folder>` scans a folder into a temporary data directory and prints a report. The studio interfaces are built with `python scripts/build_studio.py` (see `docs/STUDIO.md`).
+
+Open the URL printed at startup (by default http://127.0.0.1:5186). In **Funciones**, enable and open **Biblioteca 3D**, then add a folder in **Carpetas** (**Folders**). `scripts/launch.py` starts the studio and opens the browser. `scripts/dev.py` runs the library API and Vite for development. `scripts/selftest.py <folder>` scans a folder into a temporary data directory and prints a report. Run the scripts with the virtual environment's Python.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VULCAN_PORT` / `PORT` | 5186 | Preferred port (`PORT_STRICT=1` pins it) |
-| `VULCAN_DATA_DIR` | `<repo>/data` | Database, `mcp-token`, thumbnails, stored plans |
+| `VULCAN_PORT` | 5186 | Preferred studio port. `--port` overrides it. `PORT_STRICT=1` requires the chosen port. `PORT` is a fallback for the launcher and library development server. |
+| `VULCAN_DATA_DIR` | `<repo>/data` | Studio settings and projects, library database and thumbnails, application token, plans and exports. `--data-dir` overrides it for `python -m vulcan`. |
 | `VULCAN_ALLOWED_HOSTS` | | Extra host names accepted behind a tunnel, comma separated |
 | `VULCAN_THUMBS` | 1 | 0 skips thumbnails |
-| `VULCAN_THUMB_SIZE` | 512 | Thumbnail side in pixels |
+| `VULCAN_THUMB_SIZE` | 512 | Base thumbnail side in pixels. Small meshes can use a smaller size. |
 | `VULCAN_MAX_FILE_MB` | 300 | Larger files are listed as skipped |
-| `VULCAN_SCAN_WORKERS` | cpu count minus 2 | Worker processes for hashing, parsing and rendering |
+| `VULCAN_SCAN_WORKERS` | CPU count minus 2, at least 1 | Workers for hashing, parsing and thumbnail rendering. One worker runs inline. |
 | `VULCAN_SKIP_SMALL_BYTES` | 0 | Default minimum file size for new roots |
-| `VULCAN_WATCH` | 1 | 0 disables folder watching |
-| `VULCAN_AUTOSTART` | 0 | 1 rescans every root at startup |
-| `VULCAN_FAUSTUS_URL` | | Faustus endpoint (also `HOARD_FAUSTUS_URL`) |
-| `VULCAN_BLENDER` | newest install | Blender executable |
+| `VULCAN_WATCH` | 1 | Folder watching in the standalone library. In the studio, the library's automation switch controls this instead. |
+| `VULCAN_AUTOSTART` | 1 | Rescan enabled roots at startup in the standalone library. In the studio, the library's automation switch controls this instead. |
+| `VULCAN_FAUSTUS_URL` / `HOARD_FAUSTUS_URL` | Local Faustus discovery | The first sets the Vulcan copilot endpoint. The second also configures the Faustus endpoint used by global model calls. |
+| `VULCAN_BLENDER` / `VULCAN_BLENDER_VERSION` | Newest detected Windows installation, then `PATH` | Set the library's Blender executable or select a detected Windows major/minor version. |
+| `HOARD_COMFY_URL` | http://127.0.0.1:8188 | ComfyUI endpoint for texture generation. Overrides `comfy.url` in `backend.json` when set. |
+| `VITE_PORT` | 5173 | Preferred Vite port for library development. |
 
-The server binds to 127.0.0.1 and answers only localhost hosts; to reach it from a phone through a tunnel, list the host names in `VULCAN_ALLOWED_HOSTS`. Local-model drafting uses Hoard Link, which finds Faustus's registry or a loopback llama.cpp or Ollama server; pin one with `<DATA_DIR>/backend.json` or the `HOARD_LLM_*` variables.
+The studio binds to `127.0.0.1` by default. For access through a tunnel, add the host name to `VULCAN_ALLOWED_HOSTS`. For folder listing drafts, CAD and other text or vision tasks, Vulcan uses Faustus's configured global model. Set the Faustus address with `HOARD_FAUSTUS_URL`. The library also accepts `faustus.url` in `<DATA_DIR>/backend.json`. Vulcan can also discover the Faustus address reported by the Hub.
 
 ## Connection with Faustus and the Hoard Hub
 
-Declares production handoffs for image-to-3D reference meshes and print mesh measurements. The Hub can also use the native studio switches. A reference mesh is the input to further modelling, and a print measurement feeds the slicer check.
+The Hub can list and switch native modules. The production manifest declares three handoffs: character sheet to reference mesh, reference mesh to articulated mesh or game or posed figure asset, and coloured 3MF to mesh validation for a slicer check.
 
-- Vulcan is a Faustus plugin (`faustus-plugin.json`, port 5186) and a member of the Hoard Hub family; it vendors Hoard Link in `vulcan/hoard_link/`. The global model is read from wherever Faustus answers, including a Spark when the Hub's "Run on" has moved it there.
-- The floating Faustus button opens the shared copilot panel in every view and passes the current model, folder listing, root or album, filters, selection and form draft. Conversation and execution belong to Faustus. See `docs/copilot.md`.
-- Opened beside a Faustus chat, the page registers `vulcan_project`, `vulcan_filter`, `vulcan_module` and `vulcan_view` through the App Dock.
-- MCP: `mcp_server.py` is a stdio bridge to `GET /api/agent/tools` and `POST /api/agent/call` using the token in `<DATA_DIR>/mcp-token` (`VULCAN_URL`, `VULCAN_TOKEN_FILE`). The catalogue holds more than two hundred tools, grouped as: library (search, info, listings, tags, notes, delete, stats, duplicates, roots, rescan, import, comparison), folder listings and organising, CAD (spec schema, from text, regenerate, design intent, fit), destination inspection and preparation, animation, glTF validation, texturing, code modelling, impostors, rooms, Heron assemblies, spatial analysis, and the modules' own tools. Long names have short aliases. The tool instructions tell the assistant to describe models only from measured data.
-- Skills from the family library for the connected agents: `print-ready-3d-model`, `web-3d-asset-pipeline`, `blender-asset-production` and `verification-loop`.
+- Vulcan is a Faustus plugin (`faustus-plugin.json`, default port 5186) and a member of the Hoard Hub family. It vendors Hoard Link in `vulcan/hoard_link/`.
+- The floating Faustus button opens the shared copilot panel. In the library, it can pass the current model, folder listing, root or album, filters, selection and form draft. Faustus runs the conversation and tool calls. See [the copilot contract](docs/copilot.md).
+- The studio shell registers four App Dock actions beside a Faustus chat: `vulcan_project` selects a shared project, `vulcan_filter` filters projects, `vulcan_module` opens an enabled module, and `vulcan_view` shows Functions or Shared Projects.
+- MCP: `mcp_server.py` serves the static catalogue over stdio. The base tool list is also available from the running studio at `GET /api/agent/tools`. Calls go to `POST /api/agent/call` using the studio's token from `<DATA_DIR>/mcp-token` (`VULCAN_URL`, `VULCAN_TOKEN_FILE`). Use `vulcan_modules` to check availability, `vulcan_set_module` to switch an explicitly requested module and the `vulcan_studio_*` tools to work with shared projects. The base catalogue has more than two hundred tools, including library search, listings, tags, notes, deletion, statistics, duplicates, roots, rescans, import and comparison, plus CAD, preparation, animation, validation, texturing, code modelling, impostors, rooms, spatial analysis and namespaced tools for the other modules. The tool instructions use measured library data for model descriptions.
+- The [shared skills shelf](docs/mcp-skills.md) can expose `print-ready-3d-model`, `web-3d-asset-pipeline`, `blender-asset-production`, `verification-loop`, `studio-vulcan-image-to-3d` and `studio-figure-print-and-slice` when available.
 - Older MCP and Hub identities keep working through cold compatibility adapters (`docs/NATIVE-CONNECTIONS.md`).
 
-REST routes live under `/api/` (health, status, roots, models, search, collections, folder listings, organise, CAD, asset inspection, animation, copilot, agent); the full list is in `docs/API.md`.
+The [API guide](docs/API.md) lists the studio routes under `/api/` and the native module prefixes. The library's status, roots, models, search, collections, listings, organiser, CAD, inspection and animation routes are under `/library/api/` in the studio.
 
 ## Layout
 
@@ -100,22 +102,24 @@ REST routes live under `/api/` (health, status, roots, models, search, collectio
 | `vulcan/studio_native/` | The studio modules (Daedalus, Gepetto, Gulliver, Heron, Plato) |
 | `vulcan/hoard_link/` | Vendored Hoard Link |
 | `client/` | React interface of the library |
+| `vulcan/studio/` | Studio shell, module controls, shared projects and static tool catalogue |
 | `scripts/` | Launcher, dev server, self-test, studio build, Node helpers |
 | `docs/` | Guides: studio, CAD fitting, comparison, mesh tools, rooms, spatial analysis, copilot |
 | `tests/` | pytest and Node tests |
-| `data/` | Database, token, thumbnails, exports (not tracked) |
+| `data/` | Default local data directory (untracked) |
 
 ## Tests
 
 ```bat
 venv\Scripts\python -m pytest -q
+node --test tests/test_copilot_forms.mjs
 ```
 
 ## Limits
 
-- The library scans STL, 3MF, OBJ, GLB, glTF and FBX; STEP, AMF and PLY are not scanned.
+- The library scans STL, 3MF, OBJ, GLB and glTF, plus FBX with Blender. STEP, AMF and PLY are outside the library's scan formats.
 - The volume of an open mesh is a signed-volume estimate. Near-duplicate groups are suggestions, not proof of copies.
-- The CAD generator writes STL (no STEP), and its built-in boolean engine is pure Python, so very heavy specs take seconds.
+- The library's CAD generator exports STL. It uses the installed boolean engine or the built-in Python fallback, which has a time budget. Use Heron for STEP export.
 - Minimum wall thickness is a sampled estimate, not a bound.
 - Room sketches produce a parametric scene with vertical walls, not certified measurements.
 

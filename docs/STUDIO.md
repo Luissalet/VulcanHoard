@@ -1,6 +1,6 @@
 # Native 3D studio
 
-Run `python -m vulcan` and open the displayed URL (default5186). The shell controls six independently owned native modules. No module or automation is enabled on first use. Switching a module OFF waits for its requests, native jobs and asynchronous cleanup before releasing its resources. Disconnect and simultaneous OFF/close share a single cancellation; the interface does not report an already-cleaning owner as closed.
+Run `python -m vulcan` and open the displayed URL (default port 5186). The shell controls six independently owned native modules. No module or automation is enabled on first use. Switching a module OFF waits for its requests, native jobs and asynchronous cleanup before releasing its resources. Disconnect and simultaneous OFF/close share a single cancellation. The interface keeps the module marked as stopping until cleanup completes.
 
 | Module | Native editor/API prefix | Preserved capabilities |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Run `python -m vulcan` and open the displayed URL (default5186). The shell contr
 | heron | /heron/ | Measured CadQuery recipes, validated solids and STEP/STL; assemblies with relations and interference; constrained sketches (lines, arcs, circles; drag editing) extruded or revolved, with holes, patterns, fillets, chamfers, shells, pads and pockets on named faces |
 | gulliver | /gulliver/ | Printable geographic terrain/cities and STL/3MF results |
 
-The original library HTTP paths listed in the older README sections are relative to `/library`; host control, shared projects and MCP catalogue/calls remain under `/api`. Existing library tool names are unchanged. Native module tool names have namespaces and preserve native_name and inputSchema in the static catalogue. Multipart uploads remain available in the full native UI/API, as before; the historical generic MCP bridge did not expose multipart operations.
+Library API routes start at `/library/api/`. Host control, shared projects and MCP catalogue and calls stay under `/api/`. See the [API guide](API.md). Existing library tool names are unchanged. The static catalogue publishes the other modules' native tools under namespaces and preserves their argument schemas. The native UI and API support multipart uploads.
 
 Shared projects use `studio-projects.json`: native owner/ID/revision/deep link and retained artifact path/full SHA256/size. Creating or reading a common project starts no engine. Read pieces explicitly from an enabled module, link the chosen revision, register an exported file, and index it through the library's real `model_import_file` operation. Turning modules OFF keeps the common project and downloadable retained files. Original project formats and authoritative stores are retained. A retained file is a reference to a completed revision: changed bytes/size produce409 rather than a new file under the old SHA. Indexing also verifies the SHA actually recorded by the library. Windows keeps a mandatory read-sharing lease through complete import/download/Range/HEAD/error/cancellation, preventing overwrite or replacement until consumption finishes; an already-open writer causes an immediate conflict. Downloads reuse the exact verified descriptor; off-thread read/seek operations are joined before releasing it, including repeated cancellation. Range handling uses the verified Starlette1.9+ file-opening hook. No original is copied. Non-Windows pre/post hashes detect changes but do not provide that Windows mandatory sharing guarantee.
 
@@ -23,7 +23,7 @@ The studio catalogue preserves each native tool's top-level `x-timeout-s` in sec
 
 The figures workspace follows the browser language. It uses English for English locales and Spanish (Spain) otherwise, including the pose setup and review.
 
-CPU installation: source `pip install -r requirements.txt`, then `python scripts/build_studio.py`. Wheel consumers install the `studio` extra. Daedalus's existing GPU runtime remains separate and is selected through DAEDALUS_ENGINE_PYTHON; DAEDALUS_MODEL_DIR points at the model store. GPU operations use the existing Hub leases. Blender remains configured through SCULPTORS_HOARD_BLENDER/RELIEF_BLENDER. No environment or weights are downloaded just by enabling the shell or discovering tools.
+For a source installation, run `pip install -r requirements.txt` and `python scripts/build_studio.py`. Wheel consumers install the `studio` extra. Daedalus uses a separate GPU runtime: `DAEDALUS_ENGINE_PYTHON` selects its Python and `DAEDALUS_MODEL_DIR` its model store. `DAEDALUS_DRAFT_PYTHON` and `DAEDALUS_MULTIVIEW_PYTHON` can select separate environments for draft and multiview generation. GPU jobs use Hub leases. Gepetto's Blender executable is configured through `SCULPTORS_HOARD_BLENDER` or `RELIEF_BLENDER`. Enabling the shell or discovering tools starts no downloads.
 
 ## Migration boundary
 
