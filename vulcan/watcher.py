@@ -34,6 +34,7 @@ class Watcher:
         self._timers: dict[int, threading.Timer] = {}
         self._timer_threads: set[threading.Timer] = set()
         self._lock = threading.Lock()
+        self._observer_lock = threading.Lock()
         self.available = True
         self.error: str | None = None
 
@@ -56,7 +57,9 @@ class Watcher:
     def sync(self, roots: list[Root]) -> None:
         """Watch exactly the enabled roots with watch=1."""
         wanted = {c.id: c for c in roots if c.enabled and c.watch}
-        with self._lock:
+        # Watchdog holds its own lock while dispatching _bump(), so its
+        # observer methods must run without the timer lock.
+        with self._observer_lock:
             for cid in list(self._watches):
                 if cid not in wanted:
                     self._unwatch(cid)
@@ -94,9 +97,10 @@ class Watcher:
                 self._observer.unschedule(watch)
             except Exception:  # pragma: no cover
                 pass
-        timer = self._timers.pop(root_id, None)
-        if timer:
-            timer.cancel()
+        with self._lock:
+            timer = self._timers.pop(root_id, None)
+            if timer:
+                timer.cancel()
 
     def _bump(self, root_id: int) -> None:
         with self._lock:
@@ -124,16 +128,17 @@ class Watcher:
         return sorted(self._watches)
 
     def stop(self) -> None:
-        if self._observer is not None:
-            self._observer.stop()
-            self._observer.join()
-            self._observer = None
-        with self._lock:
-            timers = list(self._timer_threads)
+        with self._observer_lock:
+            if self._observer is not None:
+                self._observer.stop()
+                self._observer.join()
+                self._observer = None
+            with self._lock:
+                timers = list(self._timer_threads)
+                for timer in timers:
+                    timer.cancel()
+                self._timers.clear()
             for timer in timers:
-                timer.cancel()
-            self._timers.clear()
-        for timer in timers:
-            timer.join()
-        self._watches.clear()
+                timer.join()
+            self._watches.clear()
 

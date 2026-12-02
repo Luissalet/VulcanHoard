@@ -433,7 +433,14 @@ class DraftWorker:
 
     @global_job
     def _run(self, targets: list[tuple[int, str]], overwrite: bool) -> None:
-        link = self.link_factory()
+        try:
+            link = self.link_factory()
+        except Exception as error:
+            with self._lock:
+                self._progress["phase"] = "error"
+                self._progress["errors"].append({"error": str(error)[:300]})
+                self._progress["finished_at"] = time.time()
+            return
         for root_id, rel in targets:
             if self._stop.is_set():
                 break

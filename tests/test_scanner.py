@@ -10,6 +10,7 @@ from fixtures import EXPECTED_MODELS, cube
 
 from vulcan.scanner import Matcher, collection_for, glob_to_regex, walk
 from vulcan.search import Filters
+from vulcan.worker import ScanWorker
 
 
 def test_glob_matcher():
@@ -225,3 +226,18 @@ def test_parallel_duplicate_renders_count_one_thumbnail(scanned, library, order)
     for rel in rels:
         assert services.models.by_path(rel)["thumb_path"] == str(shared)
     assert shared.is_file()
+
+
+def test_scan_status_survives_queue_changes_during_serialization(monkeypatch):
+    worker = ScanWorker(None, None)
+    assert worker.enqueue(1)
+    first = worker._progress[1]
+    original = first.to_dict
+
+    def serialize():
+        assert worker.enqueue(2)
+        return original()
+
+    monkeypatch.setattr(first, 'to_dict', serialize)
+    result = worker.status()
+    assert result['queued'] == [1] and list(result['progress']) == ['1']

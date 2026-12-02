@@ -78,13 +78,14 @@ class ScanWorker:
         with self._lock:
             queued = sorted(self._queued)
             current = self._current
+            progress = tuple(self._progress.items())
         return {
             "running": self.running(),
             "current": current,
             "queued": queued,
             "queue_depth": len(queued),
             "busy": current is not None or bool(queued),
-            "progress": {str(cid): p.to_dict() for cid, p in self._progress.items()},
+            "progress": {str(cid): p.to_dict() for cid, p in progress},
             "last_error": self.last_error,
         }
 

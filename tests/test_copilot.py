@@ -141,6 +141,9 @@ def test_installed_relay_wins_spa_and_keeps_stable_data_space(copilot_relay):
     assert client.get('/api/copilot/info').json()['data_space_id'] == info['data_space_id']
     assert 'private-server-credential' not in json.dumps(info)
     assert client.get('/api/copilot/panel.js').text == 'export const realContract = 1;'
+    warm = client.get('/api/copilot/info').json()
+    assert warm['destination'] == 'pc' and warm['settings_url'].endswith('/studio/settings')
+    assert '/api/copilot/info?recheck=1' in client.get('/api/copilot/launcher.js').text
     assert 'faustus-chat' in client.get('/api/copilot/launcher.js').text
     page = client.get('/')
     assert page.text.count('/api/copilot/launcher.js') == 1
@@ -174,3 +177,27 @@ def test_relay_upload_preserves_binary_and_forces_context(copilot_relay):
     assert binary in received[-1]['raw']
     payload = received[-1]['raw'].split(b'name=hoard_context\r\n\r\n')[1].split(b'\r\n--QA406--')[0]
     assert json.loads(payload)['origin'] == {'app_id': 'vulcan', 'data_space_id': client.get('/api/copilot/info').json()['data_space_id']}
+
+
+def test_copilot_info_does_not_discover_until_requested(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from conftest import make_config
+    from vulcan import main
+    from vulcan.hoard_link import where
+
+    calls = []
+
+    def no_candidates(*args, **kwargs):
+        calls.append(True)
+        return []
+
+    monkeypatch.setattr(where, 'faustus_urls', no_candidates)
+    with TestClient(main.create_app(make_config(tmp_path)), base_url='http://127.0.0.1') as client:
+        response = client.get('/api/copilot/info')
+        assert calls == []
+        assert response.status_code == 200
+        info = response.json()
+        assert info['app_id'] == 'vulcan' and info['data_space_id']
+        assert info['settings_url'] is None and info['destination'] == 'unknown'
+        assert client.get('/api/copilot/info?recheck=1').status_code == 503
+        assert len(calls) == 1
