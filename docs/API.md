@@ -17,7 +17,7 @@ The studio serves host routes at the root and forwards native routes through a p
 | `POST /api/studio/projects/{identity}/links` | Link a native object and revision. |
 | `POST /api/studio/projects/{identity}/artifacts` | Retain a reference to an exported file. |
 | `GET /api/studio/projects/{identity}/artifacts/{index}/file` | Download the retained file after checking its revision. |
-| `POST /api/studio/projects/{identity}/index-artifact` | Index a retained STL, 3MF or OBJ in the enabled library via `model_import_file` and link its model. |
+| `POST /api/studio/projects/{identity}/index-artifact` | Index a retained model file in any format the library accepts (STL, 3MF, OBJ, GLB, glTF, and FBX when Blender is detected) via `model_import_file` and link its model. |
 
 For `index-artifact`, send `{"artifact_index": 0}` with the retained file's zero-based index as a non-negative integer. The studio links the model after verifying its SHA-256 against the retained revision. The endpoint returns HTTP 409 if the file has changed or the library reports a different SHA-256.
 
