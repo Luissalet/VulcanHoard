@@ -188,5 +188,49 @@
       "gulliver"
     ]
   },
-  "skills": {"slugs": ["print-ready-3d-model", "web-3d-asset-pipeline", "blender-asset-production", "verification-loop", "studio-vulcan-image-to-3d", "studio-figure-print-and-slice"], "limit": 6}
+  "skills": {"slugs": ["print-ready-3d-model", "web-3d-asset-pipeline", "blender-asset-production", "verification-loop", "studio-vulcan-image-to-3d", "studio-figure-print-and-slice"], "limit": 6},
+  "x-knowledge": {
+    "writes": [
+      "model-card",
+      "model-listing",
+      "note"
+    ],
+    "catalog": {
+      "engine": "sqlite",
+      "path": "{DATA_DIR}/vulcan-hoard.db",
+      "tables": [
+        "models",
+        "listings",
+        "albums",
+        "album_models"
+      ],
+      "hidden_columns": [
+        "albums.name",
+        "listings.category",
+        "listings.description",
+        "listings.price_hint",
+        "listings.tags",
+        "listings.title",
+        "models.collection",
+        "models.error",
+        "models.name",
+        "models.notes",
+        "models.path",
+        "models.rel_path",
+        "models.sha256",
+        "models.source_ref",
+        "models.tags",
+        "models.thumb_path"
+      ]
+    },
+    "events": [
+      "vulcan.model.added",
+      "vulcan.model.annotation_changed",
+      "vulcan.job.done",
+      "gepetto.export.done",
+      "plato.export.done",
+      "gulliver.model.ready",
+      "gulliver.export.done"
+    ]
+  }
 }
