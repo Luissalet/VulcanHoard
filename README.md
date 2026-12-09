@@ -83,6 +83,8 @@ The studio binds to `127.0.0.1` by default. Its HTTP guard accepts `localhost`, 
 
 ## Connection with Faustus and the Hoard Hub
 
+**Family addresses.** `faustus-plugin.json` declares `x-family.open`, so the Hub's palette and search open the exact item: `hoard://vulcan/model/<id>` opens the model page (`/library/#/modelo/<id>`) and the work of each hosted module opens inside it (`hoard://daedalus/job/<id>`, `hoard://gepetto/project/<id>`, `hoard://platos/document/<id>`, `hoard://heron/build/<id>`, `hoard://gulliver/model/<id>`). The model page shows **Relacionado en la familia**: what the other Hoards hold about this model. The server builds the question from the stored name only (plus the collection where there is one), always in the personal sphere, whatever the page sends; an unknown item asks nothing.
+
 The Hub can list and switch native modules. The production manifest declares three handoffs: character sheet to reference mesh, reference mesh to articulated mesh or game or posed figure asset, and coloured 3MF to mesh validation for a slicer check.
 
 - Vulcan is a Faustus plugin (`faustus-plugin.json`, default port 5186) and a member of the Hoard Hub family. It vendors Hoard Link in `vulcan/hoard_link/`.

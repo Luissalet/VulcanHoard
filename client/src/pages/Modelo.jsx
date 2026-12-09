@@ -54,7 +54,22 @@ function SimilarRow({ match }) {
   );
 }
 
+// "Related across the family": the shared <hoard-related> element, served by this app next to its own API. Paths are
+// relative to the page, so they also resolve when the studio serves the library under /library/.
+const FAMILY_BASE = new URL("api/family/", document.baseURI);
+function useRelatedElement() {
+  useEffect(() => {
+    if (customElements.get("hoard-related") || document.querySelector("script[data-hoard-related]")) return;
+    const script = document.createElement("script");
+    script.type = "module";
+    script.src = new URL("related.js", FAMILY_BASE).href;
+    script.dataset.hoardRelated = "1";
+    document.head.append(script);
+  }, []);
+}
+
 export default function Modelo({ param }) {
+  useRelatedElement();
   const id = Number(param);
   const { act, notify } = useApp();
   const [model, setModel] = useState(null);
@@ -281,6 +296,10 @@ export default function Modelo({ param }) {
             <label className="label mt-3" htmlFor="collection">Colección (carpeta)</label>
             <input data-copilot-field="collection" id="collection" className="field" value={collection} onChange={(e) => metadata.edit({ collection: e.target.value })} onBlur={() => metadata.dirty.includes("collection") && patch({ collection }, "Colección guardada.")} />
             {model.albums?.length > 0 && <p className="help mt-2">Álbumes: {model.albums.map((a) => <a key={a.id} className="btn-link" href={`#/galeria?album=${a.id}`}>{a.name}</a>).reduce((acc, el) => (acc.length ? [...acc, ", ", el] : [el]), [])}</p>}
+          </section>
+
+          <section className="panel-white" id="related-family">
+            <hoard-related uri={`hoard://vulcan/model/${id}`} item-title={model.name} lang="es" limit="6" endpoint={new URL("related", FAMILY_BASE).pathname} />
           </section>
 
           <section className="panel-white">

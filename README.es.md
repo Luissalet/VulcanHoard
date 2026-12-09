@@ -83,6 +83,8 @@ El estudio escucha por defecto en `127.0.0.1`. Su guarda HTTP admite `localhost`
 
 ## Conexión con Faustus y el Hoard Hub
 
+**Direcciones de familia.** `faustus-plugin.json` declara `x-family.open`, de modo que la paleta y la búsqueda del Hub abren el elemento exacto: `hoard://vulcan/model/<id>` abre la ficha del modelo (`/library/#/modelo/<id>`) y el trabajo de cada módulo alojado se abre dentro de él (`hoard://daedalus/job/<id>`, `hoard://gepetto/project/<id>`, `hoard://platos/document/<id>`, `hoard://heron/build/<id>`, `hoard://gulliver/model/<id>`). La ficha del modelo muestra **Relacionado en la familia**: lo que guardan las demás Hoards sobre ese modelo. El servidor arma la consulta solo con el nombre guardado (más la colección cuando la hay), siempre en la esfera personal, envíe lo que envíe la página; un elemento desconocido no pregunta nada.
+
 El Hub puede listar y activar o parar los módulos nativos. El manifiesto de producción declara tres relevos: de hoja de personaje a malla de referencia, de malla de referencia a malla articulada, recurso de juego o figura posada, y de 3MF con color a validación de malla para comprobarla en el laminador.
 
 - Vulcan es un plugin de Faustus (`faustus-plugin.json`, puerto 5186 por defecto) y miembro de la familia del Hoard Hub. Incluye Hoard Link en `vulcan/hoard_link/`.

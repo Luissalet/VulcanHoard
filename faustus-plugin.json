@@ -155,6 +155,14 @@
   },
   "notes": "All six modules and automation initially OFF. Explicitly start Vulcan, then vulcan_set_module for a requested function. Discovery uses the complete owned static catalogue without starting any server or native store. Library tool names are preserved; other module tools retain native names/schemas under namespaces. Shared projects retain IDs/revisions/artifact hashes. Text and vision use Faustus global stateless inference only. Native HTTP editors/APIs use /library/, /gepetto/, /daedalus/, /plato/, /heron/, /gulliver/; host control/project/MCP routes remain /api/. Compatibility aliases and real data migration are coordinated separately.",
   "x-family": {
+    "open": [
+      {"uri": "hoard://vulcan/model/{id}", "path": "/library/#/modelo/{id}"},
+      {"uri": "hoard://daedalus/job/{id}", "path": "/daedalus/?job={id}"},
+      {"uri": "hoard://gepetto/project/{id}", "path": "/gepetto/?project={id}"},
+      {"uri": "hoard://platos/document/{id}", "path": "/plato/?document={id}"},
+      {"uri": "hoard://heron/build/{id}", "path": "/heron/?build={id}"},
+      {"uri": "hoard://gulliver/model/{id}", "path": "/gulliver/#/m/{id}"}
+    ],
     "isolated_instance": {
       "data_env": "VULCAN_DATA_DIR",
       "port_env": "VULCAN_PORT",

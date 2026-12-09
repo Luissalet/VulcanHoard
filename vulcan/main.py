@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from . import __version__
+from . import __version__, family_related
 from .api import ROUTERS
 from .config import Config
 from .hoard_link import family
@@ -59,6 +59,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     for router in ROUTERS:
         app.include_router(router)
     install_copilot(app, "vulcan", config.data_dir, app_name="Vulcan's Hoard")
+    family_related.install(app)         # model addresses: "Related across the family" on the model page
     # manifest.webmanifest and sw.js are static files of the client build (client/public): the single-page-app server sends them.
     install_spa(app, STATIC_DIR)
     return app
