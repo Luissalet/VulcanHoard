@@ -25,7 +25,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Pure-Python thumbnails (numpy and Pillow, no GPU or OpenGL), a three.js viewer with orbit controls and a build-plate grid.
 - Search with SQLite FTS5 (accent-insensitive, prefix match) over name, tags, notes, collection and listing text, with filters by root, format, tag, collection, album, watertight, listing, duplicates, status, size, recorded size range and triangle range.
 - Exact duplicates by hash, near duplicates by triangle count, volume and extents, with a review page for both.
-- Folder collections plus albums you build by hand; tags and notes survive rescans.
+- Folder collections and manual albums. Download an album as a ZIP with its indexed source files and a manifest with model references, dimensions and missing files. Tags and notes survive rescans.
 - Revision comparison of two STL, OBJ or 3MF files in physical units, with optional rigid alignment and a deviation view.
 - LOD variants with maximum deviation measured over samples, multi-view renders, listing photos rendered by Blender, web GLB export, glTF validation with the Khronos validator, and slicer discovery.
 - AI texturing by view projection (Blender and ComfyUI), a 3D table of many models with octahedral impostors, and rooms built from a sketch or photographed plan into a textured GLB.
@@ -83,7 +83,7 @@ The studio binds to `127.0.0.1` by default. Its HTTP guard accepts `localhost`, 
 
 ## Connection with Faustus and the Hoard Hub
 
-**Family addresses.** `faustus-plugin.json` declares `x-family.open`, so the Hub's palette and search open the exact item: `hoard://vulcan/model/<id>` opens the model page (`/library/#/modelo/<id>`) and the work of each hosted module opens inside it (`hoard://daedalus/job/<id>`, `hoard://gepetto/project/<id>`, `hoard://platos/document/<id>`, `hoard://heron/build/<id>`, `hoard://gulliver/model/<id>`). The model page shows **Relacionado en la familia**: what the other Hoards hold about this model. The server builds the question from the stored name only (plus the collection where there is one), always in the personal sphere, whatever the page sends; an unknown item asks nothing.
+**Family addresses.** `faustus-plugin.json` declares `x-family.open`, so the Hub's palette and search open the exact item: `hoard://vulcan/model/<id>` opens the model page (`/library/#/modelo/<id>`) and the work of each hosted module opens inside it (`hoard://daedalus/job/<id>`, `hoard://gepetto/project/<id>`, `hoard://platos/document/<id>`, `hoard://heron/build/<id>`, `hoard://gulliver/model/<id>`). The model page shows **Relacionado en la familia**: what the other Hoards hold about this model. The server builds the question from the stored name only (plus the collection where there is one), always in the personal sphere, whatever the page sends; an unknown item asks nothing. Model cards, listings and notes, folders and Studio projects can open at the addressed item.
 
 The Hub can list and switch native modules. The production manifest declares three handoffs: character sheet to reference mesh, reference mesh to articulated mesh or game or posed figure asset, and coloured 3MF to mesh validation for a slicer check.
 

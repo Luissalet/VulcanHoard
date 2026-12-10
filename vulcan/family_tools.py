@@ -12,6 +12,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .family_related import folder_uri, model_uri as model_ref
 from .geometry import format_for
 from .hoard_link import fam_refs, family
 from .scanner import accepted_by_root, rel_in_root
@@ -24,10 +25,6 @@ def _iso(ts) -> str | None:
         return datetime.fromtimestamp(float(ts), timezone.utc).replace(microsecond=0).isoformat()
     except (TypeError, ValueError, OSError, OverflowError):
         return None
-
-
-def model_ref(model_id: int) -> str:
-    return f"hoard://vulcan/model/{model_id}"
 
 
 # ---------- model_import_file ----------
@@ -129,7 +126,7 @@ def export_catalog(services: Services, folder: str = "") -> dict:
         with services.db.lock:
             members = services.db.conn.execute("SELECT id, rel_path FROM models WHERE root_id = ?", (root.id,)).fetchall()
         ids = [row["id"] for row in members if (row["rel_path"].rsplit("/", 1)[0] if "/" in row["rel_path"] else "") == item["rel_path"]]
-        entries.append({"ref": f"hoard://vulcan/folder/{item['id']}", "kind": "folder", "title": item["title"], "description": item["description"],
+        entries.append({"ref": folder_uri(item["id"]), "kind": "folder", "title": item["title"], "description": item["description"],
                         "tags": item["tags"], "price": None, "folder": str(Path(root.path) / item["rel_path"]) if item["rel_path"] else root.path,
                         "root": root.name, "model_ids": sorted(ids), "status": item["status"], "updated_at": _iso(item["updated_at"])})
     with services.db.lock:

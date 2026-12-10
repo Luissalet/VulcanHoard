@@ -24,7 +24,11 @@ NATIVE = ROOT / "vulcan" / "studio_native"
 
 # (uri, locator, path expected under the host's address)
 CASES = [
-    ("hoard://vulcan/model/41", None, "/library/#/modelo/41"),
+    ("hoard://vulcan/model/41", None, "/library/#/modelo/41?family=1"),
+    ("hoard://vulcan/model-listing/41", None, "/library/#/modelo/41?family=1&focus=listing"),
+    ("hoard://vulcan/note/41", None, "/library/#/modelo/41?family=1&focus=notes"),
+    ("hoard://vulcan/folder/18", None, "/library/#/fichas/18?family=1"),
+    ("hoard://vulcan/project/p1", None, "/?family=1#project-p1"),
     ("hoard://daedalus/job/j-12ab", None, "/daedalus/?job=j-12ab"),
     ("hoard://gepetto/project/p_7", None, "/gepetto/?project=p_7"),
     ("hoard://platos/document/d%201", None, "/plato/?document=d%201"),
@@ -32,7 +36,7 @@ CASES = [
     ("hoard://gulliver/model/m3", None, "/gulliver/#/m/m3"),
 ]
 # (uri, where it opens instead): the host's home, or the guest's module page on the host
-NOT_LINKED = [("hoard://vulcan/folder/1", "/"), ("hoard://vulcan/model/1/2", "/"), ("hoard://gepetto/export/9", "/gepetto/"),
+NOT_LINKED = [("hoard://vulcan/model/1/2", "/"), ("hoard://gepetto/export/9", "/gepetto/"),
               ("hoard://platos/export/9", "/plato/")]
 RESOLVER = r"""
 import json, sys
@@ -104,10 +108,12 @@ def _model(client, tmp_path, name="invented_relief.stl"):
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 6
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == len(CASES)
     assert declared[0] == {"uri": family_related.URI_PREFIX + "{id}", "path": family_related.OPEN_PATH}
     modules = {m["id"]: m["x-family"]["absorbed_by"]["module"] for m in map(_manifest, GUESTS)}
-    for entry in declared[1:]:                      # each hosted pattern lives under its guest's module on the host
+    for entry in declared:
+        if entry["uri"].startswith("hoard://vulcan/"):
+            continue                      # each hosted pattern lives under its guest's module on the host
         guest = entry["uri"].split("/")[2]
         assert entry["path"].startswith(f"/{modules[guest]}/"), entry
 
@@ -127,7 +133,7 @@ def test_the_routes_exist_in_the_interfaces():
     assert 'route.page === "modelo" ? Modelo : page.component' in app and "param={route.param}" in app
     page = (ROOT / "client" / "src" / "pages" / "Modelo.jsx").read_text(encoding="utf-8")
     assert "const id = Number(param);" in page
-    assert "<hoard-related uri={`hoard://vulcan/model/${id}`}" in page and 'new URL("related.js", FAMILY_BASE)' in page
+    assert "<FamilyRelated" in page
     assert "initialQuery.get('job')" in (NATIVE / "daedalus" / "client" / "app.js").read_text(encoding="utf-8")
     assert "new URLSearchParams(location.search).get('project')" in (NATIVE / "gepetto" / "src" / "App.tsx").read_text(encoding="utf-8")
     assert "new URLSearchParams(location.search).get('document')" in (
@@ -138,7 +144,7 @@ def test_the_routes_exist_in_the_interfaces():
     assert "export default function Maqueta({ param })" in (gulliver / "pages" / "Maqueta.jsx").read_text(encoding="utf-8")
 
 
-def test_related_asks_name_and_collection_in_the_personal_scope(client, tmp_path, memory):
+def test_related_asks_only_the_name_in_the_personal_scope(client, tmp_path, memory):
     model = _model(client, tmp_path)
     stored = client.services.models.get(model["id"])
     script = client.get("/api/family/related.js")
@@ -147,11 +153,11 @@ def test_related_asks_name_and_collection_in_the_personal_scope(client, tmp_path
                                                   "text": "secret words from the page " + str(tmp_path)})
     body = r.json()
     assert r.status_code == 200 and body["ok"] is True and r.headers["cache-control"] == "no-store"
+    assert body["apps"][0]["url"] == ""
+    assert client.get("/api/family/uri-links.js").status_code == 200
     [asked] = memory
-    asked_for = family_related.question_for(client.services.models.get, model["ref"])
-    assert asked_for["uri"] == model["ref"] == family_related.model_uri(model["id"])
-    assert asked["query"].startswith(asked_for["title"]) and "relief" in asked["query"].lower()
-    assert len(asked["query"]) <= family_related.TITLE_CHARS + 1 + family_related.TAG_CHARS
+    assert model["ref"] == family_related.model_uri(model["id"])
+    assert asked["query"] == "Invented relief"
     for leaked in ("ignored", "secret", str(tmp_path).lower(), str(stored.get("path") or "?").lower()):
         assert leaked not in asked["query"].lower()
     assert asked["scope"] == {"sphere": "personal"}
@@ -161,5 +167,39 @@ def test_related_asks_name_and_collection_in_the_personal_scope(client, tmp_path
 def test_an_unknown_model_asks_nothing(client, memory):
     for uri in ("hoard://vulcan/model/987654", "hoard://vulcan/model/x", "hoard://vulcan/model/1%2F2", "hoard://links/link/l1", ""):
         body = client.get("/api/family/related", params={"uri": uri, "title": "A page title", "text": "page text"}).json()
-        assert body["reason"] == "no_query" and body["items"] == [], uri
+        assert body["reason"] == "declined" and body["items"] == [], uri
     assert memory == []
+
+def test_folder_listing_address_resolves_by_id_and_only_saved_title_is_used(client, tmp_path, memory):
+    model = _model(client, tmp_path)
+    listing = client.services.folder_listings.set(model["root_id"], "", {
+        "title": "Invented brass stencil", "description": "Unshared draft content", "tags": ["unshared"],
+    }, status="draft")
+    detail = client.get(f"/api/folder-listings/by-id/{listing['id']}").json()
+    uri = family_related.folder_uri(listing["id"])
+    assert detail["ref"] == uri
+    assert client.get("/api/family/related", params={"uri": uri}).json()["reason"] == "declined"
+    assert not memory
+    client.services.folder_listings.set(model["root_id"], "", {"title": "Invented brass stencil"}, status="approved")
+    assert client.get("/api/family/related", params={"uri": uri}).json()["ok"]
+    assert [call["query"] for call in memory] == ["Invented brass stencil"]
+    assert client.get("/api/folder-listings/by-id/999999").status_code == 404
+
+
+def test_related_distinguishes_lookup_failure(client, memory, monkeypatch):
+    def unavailable(_):
+        raise RuntimeError("store closed")
+
+    monkeypatch.setattr(client.services.models, "get", unavailable)
+    response = client.get("/api/family/related", params={"uri": "hoard://vulcan/model/41"})
+    assert response.json() == {"ok": False, "reason": "error", "items": []}
+    assert not memory
+
+
+@pytest.mark.parametrize("url, allowed", [
+    ("http://localhost:81/view", True), ("http://[::1]:81/view", True),
+    ("https://app.test/view", True), ("https://outside.test/view", False),
+    ("javascript:alert(1)", False), ("http://user@localhost/view", False),
+])
+def test_only_local_metadata_urls_can_be_links(url, allowed):
+    assert family_related._local_link(url, "app.test") is allowed

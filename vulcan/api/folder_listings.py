@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .deps import services
+from ..family_related import folder_uri
 from ..family_tools import export_catalog
 
 router = APIRouter(prefix="/api/folder-listings")
@@ -34,6 +35,14 @@ class DraftIn(BaseModel):
 def list_listings(request: Request, root_id: int | None = None, status: str | None = None, limit: int = 500):
     svc = services(request)
     return {"listings": svc.folder_listings.list(root_id=root_id, status=status, missing_first=True)[:limit]}
+
+
+@router.get("/by-id/{listing_id:int}")
+def folder_listing_by_id(request: Request, listing_id: int):
+    listing = services(request).folder_listings.get_by_id(listing_id)
+    if listing is None:
+        raise HTTPException(404, "Folder listing not found.")
+    return {**listing, "ref": folder_uri(listing_id)}
 
 
 @router.get("/{root_id:int}/{path:path}")

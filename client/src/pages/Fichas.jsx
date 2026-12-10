@@ -7,6 +7,9 @@ import { useDraft } from "../useDraft.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import ListingCatalog from "../components/ListingCatalog.jsx";
 import SlicerButton from "../components/SlicerButton.jsx";
+import FamilyRelated from "../components/FamilyRelated.jsx";
+import { tr } from "../components/animationI18n.js";
+import { focusArrival } from "../family.js";
 
 const STATUS_LABEL = { none: "Sin ficha", draft: "Borrador", checked: "Revisada", approved: "Aprobada" };
 const STATUS_CLASS = { none: "chip", draft: "chip chip-accent", checked: "chip", approved: "chip chip-ok" };
@@ -15,8 +18,12 @@ function StatusChip({ status }) {
   return <span className={STATUS_CLASS[status] || "chip"}>{STATUS_LABEL[status] || status}</span>;
 }
 
-function Editor({ root, listing, onSaved }) {
+function Editor({ root, listing, onSaved, family = false }) {
   const { act } = useApp();
+  const header = useRef(null);
+  const [relatedCount, setRelatedCount] = useState(0);
+  const titleForArrival = listing.title || root.name;
+  useEffect(() => family ? focusArrival(header.current, true) : undefined, [family]);
   const draft = useDraft(listing.id, { title: listing.title || "", description: listing.description || "", tags: listing.tags || [] });
   const { title, description } = draft.fields;
   const [tagsText, setTagsText] = useState((listing.tags || []).join(", "));
@@ -37,12 +44,16 @@ function Editor({ root, listing, onSaved }) {
 
   return (
     <section data-copilot-editor={`folder_listing:${listing.id}`} className="panel-white mt-3">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      {family && <p className="sr-only" role="status">{tr("Abierto desde la familia: ", "Opened from the family: ")}{titleForArrival}</p>}
+      <div ref={header} tabIndex={-1} aria-label={titleForArrival} className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="truncate text-[13px] font-semibold">{listing.rel_path || "(carpeta raíz)"}</div>
           <div className="help text-[11px]">{root.name}</div>
         </div>
         <StatusChip status={listing.status} />
+        <button type="button" className="btn btn-sm" aria-controls="related-family" onClick={() => focusArrival(document.getElementById("related-family"))}>
+          {tr("Relacionado", "Related")}{relatedCount > 0 && " (" + relatedCount + ")"}
+        </button>
       </div>
       {listing.issues && listing.issues.length > 0 && (
         <ul className="mb-3 space-y-1 rounded-md border p-2 text-[12px]" style={{ borderColor: "var(--danger-line)", background: "var(--danger-bg)", color: "var(--danger-ink)" }}>
@@ -60,16 +71,20 @@ function Editor({ root, listing, onSaved }) {
         <button type="button" className="btn btn-sm" onClick={check}>Revisar</button>
         <button type="button" className="btn btn-sm btn-primary" onClick={() => save("approved")}>Guardar y aprobar</button>
       </div>
+      <FamilyRelated uri={listing.ref || "hoard://vulcan/folder/" + listing.id} title={listing.title}
+        privateItem={!["checked", "approved"].includes(listing.status) || draft.dirty.length > 0} onCount={setRelatedCount} />
     </section>
   );
 }
 
-export default function Fichas() {
+export default function Fichas({ param, query }) {
   const { status, act, notify } = useApp();
   const [rootId, setRootId] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [rows, setRows] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [detailError, setDetailError] = useState(null);
+  const family = query.get("family") === "1";
   const [progress, setProgress] = useState(null);
   const editorRequest = useRef(0);
   const selectedId = useRef(null);
@@ -86,8 +101,19 @@ export default function Fichas() {
     }
   });
   useEffect(() => {
-    load();
-  }, [rootId, statusFilter, status?.counts?.models]);
+    if (!param) {
+      load().catch((error) => notify(error.message));
+      return;
+    }
+    const request = ++editorRequest.current;
+    setDetailError(null);
+    api.folderListingById(Number(param)).then((listing) => {
+      if (request === editorRequest.current) setSelected(listing);
+    }).catch((error) => {
+      if (request === editorRequest.current) setDetailError(error);
+    });
+    return () => { editorRequest.current += 1; };
+  }, [param, rootId, statusFilter, status?.counts?.models]);
 
   useEffect(() => {
     if (!progress || progress.phase !== "running") return undefined;
@@ -118,6 +144,19 @@ export default function Fichas() {
 
   const roots = status?.roots || [];
   const selectedRoot = selected && roots.find((r) => r.id === selected.root_id);
+  const saveSelection = (listing) => {
+    if (listing && selectedId.current === listing.id) void open(listing).catch((error) => notify(error.message));
+    if (!param) void load().catch((error) => notify(error.message));
+  };
+  if (param) return <div>
+    <a className="btn-link" href="#/fichas">{tr("Volver a las fichas", "Back to listings")}</a>
+    {detailError ? <p role="alert">{detailError.status === 404
+      ? tr("Este elemento ya no está", "This item is no longer available")
+      : tr("No se pudo cargar la ficha.", "The listing could not be loaded.")}</p>
+      : selectedRoot && selected.id === Number(param)
+        ? <Editor key={selected.id} root={selectedRoot} listing={selected} family={family} onSaved={saveSelection} />
+        : <p className="help">{tr("Cargando…", "Loading…")}</p>}
+  </div>;
 
   return (
     <div>
@@ -167,7 +206,7 @@ export default function Fichas() {
                   <td className="px-3 py-2"><StatusChip status={row.status} /></td>
                   <td className="px-3 py-2 text-[12px]">{row.issues.length ? `${row.issues.length} incidencia(s)` : "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">
-                    <button type="button" className="btn btn-sm" onClick={() => open(row)}>Editar</button>{" "}
+                    <button type="button" className="btn btn-sm" onClick={() => void open(row).catch((error) => notify(error.message))}>Editar</button>{" "}
                     <button type="button" className="btn btn-sm" onClick={() => draftOne(row)}>{row.status === "none" ? "Redactar" : "Redactar de nuevo"}</button>{" "}
                     <SlicerButton rootId={row.root_id} path={row.rel_path} label="Laminador" />
                   </td>
@@ -178,7 +217,7 @@ export default function Fichas() {
         </div>
       )}
 
-      {selected && selectedRoot && <Editor key={selected.id} root={selectedRoot} listing={selected} onSaved={(l) => { if (l && selectedId.current === l.id) open(l); load(); }} />}
+      {selected && selectedRoot && <Editor key={selected.id} root={selectedRoot} listing={selected} onSaved={saveSelection} />}
     </div>
   );
 }

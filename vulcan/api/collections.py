@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from tempfile import TemporaryFile
 
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
+
+from ..album_package import write_package
 from .deps import services
 
 router = APIRouter(prefix="/api/collections")
@@ -45,6 +50,28 @@ def get_album(request: Request, album_id: int):
     if album is None:
         raise HTTPException(404, "Album not found.")
     return album
+
+
+@router.get("/{album_id}/package")
+def download_package(request: Request, album_id: int):
+    archive = TemporaryFile()
+    try:
+        write_package(services(request), album_id, archive)
+        size = archive.tell()
+        archive.seek(0)
+    except LookupError as error:
+        archive.close()
+        raise HTTPException(404, str(error)) from error
+    except Exception:
+        archive.close()
+        raise
+    chunks = iter(lambda: archive.read(1024 * 1024), b"")
+    return StreamingResponse(
+        chunks,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="album-{album_id}.zip"', "Content-Length": str(size)},
+        background=BackgroundTask(archive.close),
+    )
 
 
 @router.patch("/{album_id}")

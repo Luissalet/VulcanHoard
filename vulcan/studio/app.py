@@ -17,7 +17,7 @@ from pydantic import BaseModel, StrictBool
 from ..hoard_link.atomic import write_json_atomic
 from ..hoard_link.copilot import install_copilot
 from ..hoard_link.guard import install_guard
-from ..hoard_link import family
+from ..hoard_link import fam_open, family
 from ..hoard_link.tokens import check_bearer, read_or_create_token
 from ..mesh_index import mesh_index_status
 from .native_response import NativeResponse
@@ -193,6 +193,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     install(app)
     app.state.modules, app.state.projects, app.state.token, app.state.data_dir = modules, projects, token, data_dir
     install_guard(app, port_getter=lambda: port, allowed_env='VULCAN_ALLOWED_HOSTS')
+    fam_open.install_fastapi(app)
     install_copilot(app, 'vulcan', data_dir, app_name="Vulcan's Hoard", inject=False)
 
     def module_for(key):

@@ -1,5 +1,8 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import FamilyRelated, { FamilyText } from "../components/FamilyRelated.jsx";
+import { tr } from "../components/animationI18n.js";
+import { focusArrival } from "../family.js";
 import { useApp } from "../App.jsx";
 import { Thumb } from "../components/ModelCard.jsx";
 import { FormatChip, TagEditor } from "../components/ui.jsx";
@@ -54,26 +57,26 @@ function SimilarRow({ match }) {
   );
 }
 
-// "Related across the family": the shared <hoard-related> element, served by this app next to its own API. Paths are
-// relative to the page, so they also resolve when the studio serves the library under /library/.
-const FAMILY_BASE = new URL("api/family/", document.baseURI);
-function useRelatedElement() {
-  useEffect(() => {
-    if (customElements.get("hoard-related") || document.querySelector("script[data-hoard-related]")) return;
-    const script = document.createElement("script");
-    script.type = "module";
-    script.src = new URL("related.js", FAMILY_BASE).href;
-    script.dataset.hoardRelated = "1";
-    document.head.append(script);
-  }, []);
-}
-
-export default function Modelo({ param }) {
-  useRelatedElement();
+export default function Modelo({ param, query }) {
   const id = Number(param);
   const { act, notify } = useApp();
   const [model, setModel] = useState(null);
   const [error, setError] = useState(null);
+  const [relatedCount, setRelatedCount] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
+  const header = useRef(null);
+  const listingSection = useRef(null);
+  const notesSection = useRef(null);
+  const family = query.get("family") === "1";
+  const fragment = query.get("focus");
+  const openedId = model?.id === id ? id : null;
+  useEffect(() => {
+    setAnnouncement("");
+    if (!family || !openedId) return;
+    const node = fragment === "listing" ? listingSection.current : fragment === "notes" ? notesSection.current : header.current;
+    setAnnouncement(tr("Abierto desde la familia: ", "Opened from the family: ") + model.name);
+    return focusArrival(node, true);
+  }, [openedId, fragment, family]);
   const metadata = useDraft(id, { name: "", notes: "", collection: "" });
   const listingDraft = useDraft(id, { title: "", description: "", tags: [], category: "", price_hint: "", language: "es" });
   const listing = listingDraft.fields;
@@ -92,7 +95,7 @@ export default function Modelo({ param }) {
   const load = ({ preserve = false } = {}) => {
     const request = ++loadRequest.current;
     if (!Number.isSafeInteger(id) || id <= 0) {
-      setModel(null); setError("Modelo no disponible.");
+      setModel(null); setError({ status: 404 });
       return Promise.resolve();
     }
     return api.model(id)
@@ -103,7 +106,7 @@ export default function Modelo({ param }) {
         metadata.receive({ name: m.name || "", notes: m.notes || "", collection: m.collection || "" });
         setError(null);
       })
-      .catch((e) => { if (owner.current === id && request === loadRequest.current) { if (preserve) notify(`No se pudo actualizar la ficha: ${e.message}`); else { setModel(null); setError(e.message); } } });
+      .catch((e) => { if (owner.current === id && request === loadRequest.current) { if (preserve) notify(`No se pudo actualizar la ficha: ${e.message}`); else { setModel(null); setError(e); } } });
   };
   useCopilotRefresh(load);
   useCopilotContext({ model_id: param, editor: { kind: "model", fields: { ...metadata.fields, listing: listingDraft.fields }, dirty_fields: [...metadata.dirty, ...listingDraft.dirty.map((field) => `listing.${field}`)] } }, `model:${param}`);
@@ -115,6 +118,8 @@ export default function Modelo({ param }) {
     setGlbUrl(null);
     setOverlay(null);
     setModel(null);
+    setError(null);
+    setRelatedCount(0);
     load();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -184,16 +189,20 @@ export default function Modelo({ param }) {
     }
   };
 
-  if (error) return <p className="text-[13px]" style={{ color: "var(--danger-ink)" }}>{error} · <a className="btn-link" href="#/galeria">Volver a la galería</a></p>;
-  if (!model) return <p className="help">Cargando…</p>;
+  if (error) return <p role="alert" className="text-[13px]" style={{ color: "var(--danger-ink)" }}>
+    {error.status === 404 ? tr("Este elemento ya no está", "This item is no longer available") : tr("No se pudo cargar el modelo.", "The model could not be loaded.")}
+    {" · "}<a className="btn-link" href="#/galeria">{tr("Volver a la galería", "Back to the gallery")}</a>
+  </p>;
+  if (!openedId) return <p className="help">{tr("Cargando…", "Loading…")}</p>;
   const dupes = model.dupes || { exact: [], near: [] };
 
   return (
     <div data-copilot-editor={`model:${param}`}>
-      <div className="mb-3 text-[12px]"><a className="btn-link" href="#/galeria">← Galería</a>{model.collection && <> · <a className="btn-link" href={`#/galeria?collection=${encodeURIComponent(model.collection)}`}>{model.collection}</a></>}</div>
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-3 text-[12px]"><a className="btn-link" href="#/galeria">{tr("Galería", "Gallery")}</a>{model.collection && <> · <a className="btn-link" href={`#/galeria?collection=${encodeURIComponent(model.collection)}`}>{model.collection}</a></>}</div>
+      <p className="sr-only" role="status">{announcement}</p>
+      <header ref={header} tabIndex={-1} aria-label={model.name} className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-md">
         <div className="min-w-0 flex-1">
-          <input data-copilot-field="name" className="field w-full text-[22px] font-semibold md:text-[26px]" style={{ padding: "4px 8px" }} value={name} aria-label="Nombre" onChange={(e) => { metadata.edit({ name: e.target.value }); saveName(e.target.value); }} />
+          <input data-copilot-field="name" className="field w-full text-[22px] font-semibold md:text-[26px]" style={{ padding: "4px 8px" }} value={name} aria-label={tr("Nombre", "Name")} onChange={(e) => { metadata.edit({ name: e.target.value }); saveName(e.target.value); }} />
           <div className="help mt-1 truncate font-mono text-[12px]" title={model.path}>{model.path}</div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -204,9 +213,12 @@ export default function Modelo({ param }) {
           {model.status === "ok" && <GltfChip key={id} model={model} />}
           {model.status === "skipped" && <span className="chip chip-warn">no analizado</span>}
           {model.status === "error" && <span className="chip chip-danger">error</span>}
-          <a className="btn btn-sm" href={api.fileUrl(model.id)} download>Descargar</a>
+          <a className="btn btn-sm" href={api.fileUrl(model.id)} download>{tr("Descargar", "Download")}</a>
           {model.status === "ok" && <SlicerButton modelIds={[model.id]} />}
-          <button type="button" className="btn btn-sm btn-danger" onClick={removeModel} title="Quitar de la biblioteca (tus archivos no se borran)">Eliminar…</button>
+          <button type="button" className="btn btn-sm" aria-controls="related-family"
+            onClick={() => focusArrival(document.getElementById("related-family"))}>
+            {tr("Relacionado", "Related")}{relatedCount > 0 && " (" + relatedCount + ")"}
+          </button>
         </div>
       </header>
 
@@ -222,8 +234,8 @@ export default function Modelo({ param }) {
           {model.status === "ok" && <AssetInspectionPanel model={model} onPreview={setGlbUrl} onOverlay={(o) => { setGlbUrl(null); setOverlay(o); }} />}
           {model.status === "ok" && SCENE_FORMATS.includes(model.format) && <ModelAnimation key={id} model={model} onPreview={setGlbUrl} />}
 
-          <section className="panel-white mt-4">
-            <h2 className="text-[16px] font-semibold">Ficha para la tienda</h2>
+          <section ref={listingSection} tabIndex={-1} className="panel-white mt-4">
+            <h2 className="text-[16px] font-semibold">{tr("Ficha para la tienda", "Marketplace listing")}</h2>
             <p className="help mt-1">Título, descripción y etiquetas que publicarás. El asistente puede redactarla («genera la ficha de este modelo»); tú la corriges aquí. Se guarda sola.</p>
             <div className="mt-3 grid gap-3">
               <div>
@@ -288,18 +300,14 @@ export default function Modelo({ param }) {
           {model.status === "ok" && <TexturePanel key={id} model={model} onPreview={setGlbUrl} />}
           {model.status === "ok" && <GltfValidationPanel key={id} model={model} />}
 
-          <section className="panel-white">
-            <h2 className="text-[16px] font-semibold">Etiquetas y notas</h2>
+          <section ref={notesSection} tabIndex={-1} className="panel-white">
+            <h2 className="text-[16px] font-semibold">{tr("Etiquetas y notas", "Tags and notes")}</h2>
             <div className="mt-2"><TagEditor tags={model.tags} onChange={(tags) => patch({ tags }, "Etiquetas guardadas.")} /></div>
             <label className="label mt-3" htmlFor="notes">Notas</label>
             <textarea data-copilot-field="notes" id="notes" className="field" value={notes} onChange={(e) => { metadata.edit({ notes: e.target.value }); saveNotes(e.target.value); }} placeholder="Ajustes de impresión, soportes, dónde lo publicaste…" />
             <label className="label mt-3" htmlFor="collection">Colección (carpeta)</label>
             <input data-copilot-field="collection" id="collection" className="field" value={collection} onChange={(e) => metadata.edit({ collection: e.target.value })} onBlur={() => metadata.dirty.includes("collection") && patch({ collection }, "Colección guardada.")} />
             {model.albums?.length > 0 && <p className="help mt-2">Álbumes: {model.albums.map((a) => <a key={a.id} className="btn-link" href={`#/galeria?album=${a.id}`}>{a.name}</a>).reduce((acc, el) => (acc.length ? [...acc, ", ", el] : [el]), [])}</p>}
-          </section>
-
-          <section className="panel-white" id="related-family">
-            <hoard-related uri={`hoard://vulcan/model/${id}`} item-title={model.name} lang="es" limit="6" endpoint={new URL("related", FAMILY_BASE).pathname} />
           </section>
 
           <section className="panel-white">
@@ -332,6 +340,11 @@ export default function Modelo({ param }) {
             {similar?.length > 0 && <div className="mt-3 rounded-md border" style={{ borderColor: "var(--line)" }}>{similar.map((match) => <SimilarRow key={match.model.id} match={match} />)}</div>}
           </section>
         </div>
+      </div>
+      {model.source_ref && <FamilyText key={model.source_ref} text={model.source_ref} />}
+      <FamilyRelated key={id} uri={model.ref} title={model.name} onCount={setRelatedCount} />
+      <div className="mt-4">
+        <button type="button" className="btn btn-sm btn-danger" onClick={removeModel}>{tr("Eliminar…", "Delete…")}</button>
       </div>
     </div>
   );

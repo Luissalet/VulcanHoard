@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import ModelCard from "../components/ModelCard.jsx";
+import { tr } from "../components/animationI18n.js";
 import { Empty, PageHeader } from "../components/ui.jsx";
 import { num } from "../format.js";
 import { useDraft } from "../useDraft.js";
@@ -47,6 +48,9 @@ function AlbumPanel({ album, onChange }) {
         <input data-copilot-field="name" className="field w-auto min-w-[200px] flex-1 font-semibold" value={draft.fields.name} onChange={(e) => draft.edit({ name: e.target.value })} onBlur={rename} aria-label="Nombre del álbum" />
         <span className="help num">{num(album.count)} modelos</span>
         <a className="btn btn-sm" href={`#/galeria?album=${album.id}`}>Ver en la galería</a>
+        <a className="btn btn-sm" href={new URL(`api/collections/${album.id}/package`, document.baseURI).href} download>
+          {tr("Descargar ZIP", "Download ZIP")}
+        </a>
         <button type="button" className="btn btn-sm" onClick={() => setOpen((v) => !v)}>{open ? "Ocultar" : "Mostrar"}</button>
         <button type="button" className="btn btn-sm btn-danger" onClick={destroy}>Eliminar</button>
       </div>

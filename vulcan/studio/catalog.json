@@ -2647,6 +2647,32 @@
     "native_name": "asset_preparations"
   },
   {
+    "module": "library",
+    "native_name": "album_package_get",
+    "name": "album_package_get",
+    "description": "Get an album manifest and ZIP download URL. Descarga un álbum de modelos.\nThe ZIP contains indexed source files and lists missing files.\nSinónimos: descargar álbum, exportar colección, ZIP.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "album_id": {
+          "description": "Library album id.",
+          "title": "Album Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "album_id"
+      ],
+      "title": "AlbumPackageArgs",
+      "type": "object"
+    }
+  },
+  {
     "name": "anim_targets_list",
     "description": "Animated destination profiles and their measurable rules. Keywords: perfiles animados.\nProfiles such as web-animated and game-runtime. Rules: bones, influences per vertex, normalised weights, named and required clips, loop continuity (deg/mm), non-uniform bone scale, empty channels, unused bones, target fps and resampling tolerance, triangles and textures, morph target count and empty morph targets, root drift of looping clips.\nSinónimos: perfil animado, requisitos de animación, motor de juego, web animado.",
     "annotations": {
@@ -17986,7 +18012,7 @@
     "module": "library",
     "native_name": "articulation_finish",
     "name": "articulation_finish",
-    "description": "Project retained artwork onto a rig. Proyecta ilustraciones de referencia sobre una articulación.\nPaint local colour, optionally closing holes, adding a bounded patch and smoothing, or map an image to a part. Keeps the rig and animation. Add material-scoped colour replacement, speck cleaning, smoothing, a continuous textured patch or a skinned mesh swap fitted to an independent surface, with before/after views. Undo: articulation_undo. Reproyecta color localizado, con relleno, parche acotado y alisado opcionales, o aplica una imagen a una pieza. Conserva esqueleto y animación. Sustituye color o malla, limpia motas, alisa o reconstruye un parche continuo por material. Ajusta la malla a una superficie de referencia. Incluye vistas antes y después. Deshacer: articulation_undo.\nSinónimos: reparar huecos y escalones, reproyectar el color de la cara, aplicar tinta al mapa, texturizar una pieza articulada.",
+    "description": "Project retained artwork onto a rig. Proyecta ilustraciones de referencia sobre una articulación.\nPaint or map reference colours, close holes, clean specks, smooth a material, add a textured patch or fit a replacement mesh. Keeps the rig and animation and shows before and after. Undo: articulation_undo. Reproyecta color, repara huecos y parches, alisa por material o ajusta una malla a una superficie de referencia. Conserva esqueleto y animación.\nSinónimos: reparar huecos y escalones, reproyectar el color de la cara, aplicar tinta al mapa, texturizar una pieza articulada.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,

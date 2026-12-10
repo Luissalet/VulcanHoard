@@ -506,10 +506,10 @@ TOOLS = [
          "Selecciona por región, plano, color, semilla o caras de origen. Repara encastres, articula piezas y construye paneles desde un expediente fijado.",
          Build, ann(draft_safe=True), build, timeout_s=600, capped=False),
     Tool("articulation_finish", "Project retained artwork onto a rig. Proyecta ilustraciones de referencia sobre una articulación.\n"
-         "Paint local colour, optionally closing holes, adding a bounded patch and smoothing, or map an image to a part. Keeps the rig and animation. "
-         "Add material-scoped colour replacement, speck cleaning, smoothing, a continuous textured patch or a skinned mesh swap fitted to an independent surface, with before/after views. Undo: articulation_undo. "
-         "Reproyecta color localizado, con relleno, parche acotado y alisado opcionales, o aplica una imagen a una pieza. Conserva esqueleto y animación. "
-         "Sustituye color o malla, limpia motas, alisa o reconstruye un parche continuo por material. Ajusta la malla a una superficie de referencia. Incluye vistas antes y después. Deshacer: articulation_undo.\n"
+         "Paint or map reference colours, close holes, clean specks, smooth a material, add a textured patch or fit a replacement mesh. "
+         "Keeps the rig and animation and shows before and after. Undo: articulation_undo. "
+         "Reproyecta color, repara huecos y parches, alisa por material o ajusta una malla a una superficie de referencia. "
+         "Conserva esqueleto y animación.\n"
          "Sinónimos: reparar huecos y escalones, reproyectar el color de la cara, aplicar tinta al mapa, texturizar una pieza articulada.",
          Finish, ann(draft_safe=True), finish, timeout_s=600, capped=False),
     Tool("articulation_get", "Read an articulation package. Consulta de articulación.\nReturns its revision, measurements and files. "

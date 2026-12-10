@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
+import {fileURLToPath} from 'node:url';
 import {createRequire} from 'node:module';
 import {buildSync} from 'esbuild';
 
@@ -11,10 +12,10 @@ test('gallery range preserves zero, omission and unrelated URL filters, and draf
   const document=new EventTarget();document.documentElement={lang:'es'};
   class MutationObserver {observe(){} disconnect(){}}
   const sent=[];
-  const sandbox={window,document,location:window.location,MutationObserver,URL,URLSearchParams,CustomEvent,console,
+  const sandbox={window,document,navigator:{language:'es'},location:window.location,MutationObserver,URL,URLSearchParams,CustomEvent,console,
     fetch:async(url,options)=>{sent.push(JSON.parse(options.body));return {ok:true,text:async()=>JSON.stringify({view:{mode:'galeria',editor:sent.at(-1).editor},active_objects:[]})}}};
   const load=path=>{
-    const code=buildSync({entryPoints:[new URL(path,import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')],bundle:true,write:false,platform:'node',format:'cjs',external:['react','react-dom/client','three'],loader:{'.css':'empty'}}).outputFiles[0].text;
+    const code=buildSync({entryPoints:[fileURLToPath(new URL(path,import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react','react-dom/client','three'],loader:{'.css':'empty'}}).outputFiles[0].text;
     const module={exports:{}};vm.runInNewContext(code,{...sandbox,module,exports:module.exports,require});return module.exports;
   };
   const {readFilters,writeFilters,galleryContext}=load('./src/pages/Galeria.jsx');

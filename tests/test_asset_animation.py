@@ -131,8 +131,8 @@ def test_profiles_tools_and_rest(client, tmp_path):
     assert client.get('/api/anim/source', params={'path': 'relative.glb'}).status_code == 400
     assert client.get('/api/anim/source', params={'path': str(stl)}).status_code == 400
     names = [t['name'] for t in tool_catalog()]
-    assert names[names.index('asset_preparations') + 1:names.index('asset_preparations') + 6] == [
-        'anim_targets_list', 'anim_target_save', 'anim_inspect', 'anim_prepare', 'anim_preparations']
+    assert names[names.index('asset_preparations') + 1:names.index('asset_preparations') + 7] == [
+        'album_package_get', 'anim_targets_list', 'anim_target_save', 'anim_inspect', 'anim_prepare', 'anim_preparations']
     assert TOOLS_BY_NAME['anim_inspect'].annotations['readOnlyHint'] is True and TOOLS_BY_NAME['anim_prepare'].annotations['readOnlyHint'] is False
     from vulcan.studio.catalog import native_catalog
     cold = {row['name']: row for row in native_catalog() if row['module'] == 'library'}

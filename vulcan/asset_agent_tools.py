@@ -60,6 +60,19 @@ class PreparationsArgs(BaseModel):
     limit: int = Field(10, ge=1, le=50)
 
 
+class AlbumPackageArgs(BaseModel):
+    album_id: int = Field(description="Library album id.")
+
+
+def run_album_package(services: Services, args: AlbumPackageArgs) -> dict:
+    from .album_package import describe_album
+
+    return {
+        **describe_album(services, args.album_id),
+        "download_url": f"/library/api/collections/{args.album_id}/package",
+    }
+
+
 def run_targets(services: Services, args: LangArgs) -> dict:
     from .asset_targets import list_profiles
 
@@ -129,4 +142,8 @@ ASSET_TOOLS: list[Tool] = [
          "Without id: the latest preparations (optionally of one model) with status and output. With id: the full receipt including the "
          "checks re-run on the re-imported variant, effective changes, declared and observed losses.\nSinónimos: historial, recibo, variantes preparadas.",
          PreparationsArgs, ann(True), run_preparations),
+    Tool("album_package_get", "Get an album manifest and ZIP download URL. Descarga un álbum de modelos.\n"
+         "The ZIP contains indexed source files and lists missing files.\n"
+         "Sinónimos: descargar álbum, exportar colección, ZIP.",
+         AlbumPackageArgs, ann(True), run_album_package),
 ]

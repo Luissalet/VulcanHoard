@@ -21,14 +21,18 @@ class Projects:
 
     def list(self):
         with self.lock:
-            return list(self._read()['projects'].values())
+            return [self._addressed(project) for project in self._read()['projects'].values()]
 
     def get(self, identity):
         with self.lock:
             project = self._read()['projects'].get(identity)
             if project is None:
                 raise KeyError('Unknown studio project')
-            return project
+            return self._addressed(project)
+
+    @staticmethod
+    def _addressed(project):
+        return {**project, 'ref': 'hoard://vulcan/project/' + project['id']}
 
     def create(self, title):
         title = title.strip()
@@ -39,7 +43,7 @@ class Projects:
             project = {'id': uuid.uuid4().hex, 'title': title, 'created_at': time.time(), 'links': [], 'artifacts': []}
             state['projects'][project['id']] = project
             write_json_atomic(self.path, state)
-            return project
+            return self._addressed(project)
 
     def link(self, identity, module, native_id, revision=None, title=None, url=None):
         if not isinstance(native_id, str) or not native_id or len(native_id) > 500:

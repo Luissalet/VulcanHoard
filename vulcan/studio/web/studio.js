@@ -137,6 +137,35 @@ async function refresh() {
     );
   }
 }
+const familyArrival = new URLSearchParams(location.search).get("family") === "1";
+const familyLanguage = navigator.language.toLowerCase().startsWith("en") ? "en" : "es";
+let arrivedProject;
+function showProjectArrival() {
+  if (!familyArrival || !location.hash.startsWith("#project-") || arrivedProject === location.hash) return;
+  arrivedProject = location.hash;
+  const row = document.getElementById(location.hash.slice(1));
+  const notice = $("#family-arrival");
+  if (!row) {
+    notice.classList.remove("sr-only");
+    notice.textContent = familyLanguage === "en" ? "This item is no longer available" : "Este elemento ya no está";
+    return;
+  }
+  row.tabIndex = -1;
+  row.focus({ preventScroll: true });
+  row.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  row.setAttribute("data-hoard-arrived", "");
+  notice.textContent = (familyLanguage === "en" ? "Opened from the family: " : "Abierto desde la familia: ") + row.dataset.projectTitle;
+  setTimeout(() => row.removeAttribute("data-hoard-arrived"), 4000);
+}
+
+function localProjectUrl(value, module) {
+  try {
+    const target = new URL(value, location.origin);
+    if (target.origin === location.origin && !target.username && !target.password && target.pathname.startsWith("/" + module + "/")) return target.href;
+  } catch { /* use the module page */ }
+  return "/" + encodeURIComponent(module) + "/";
+}
+
 async function projects() {
   const [data, modules] = await Promise.all([
     request("/api/studio/projects"),
@@ -171,7 +200,7 @@ async function projects() {
         "a",
         `${link.title || link.native_id} · ${link.module}${link.revision ? " · revisión " + link.revision : ""}`,
       );
-      target.href = link.url || `/${link.module}/`;
+      target.href = localProjectUrl(link.url, link.module);
       row.append(target, element("br", ""));
     }
     project.artifacts.forEach((artifact, index) => {
@@ -354,6 +383,7 @@ async function projects() {
       if (draftField.focused) { field.focus(); if (typeof draftField.start === 'number') field.setSelectionRange(draftField.start, draftField.end); }
     }
   }
+  showProjectArrival();
 }
 $("#project-form").onsubmit = async (event) => {
   event.preventDefault();

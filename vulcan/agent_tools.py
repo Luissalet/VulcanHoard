@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field
 
 from .hoard_link.agentkit import Empty, Tool, ann, call_tool as run_tool, tool_catalog as catalog_of
+from .family_related import folder_uri, model_uri
 from .organize import plan_view
 from .search import SORT_NAMES, Filters
 from .services import Services
@@ -197,6 +198,7 @@ HIT_KEYS = ("id", "name", "format", "bbox", "triangles", "volume_cm3", "watertig
 
 def _hit(model: dict) -> dict:
     hit = {k: model[k] for k in HIT_KEYS}
+    hit["ref"] = model_uri(model["id"])
     hit["thumb_url"] = f"/api/models/{model['id']}/thumb" if model["has_thumb"] else None
     return hit
 
@@ -257,8 +259,11 @@ def _find(services: Services, args: InfoArgs) -> dict:
 def run_info(services: Services, args: InfoArgs) -> dict:
     model = _find(services, args)
     root = services.roots.get(model["root_id"])
+    ref = model_uri(model["id"])
+    services.knowledge.observe(ref)
     return {
         **model,
+        "ref": ref,
         "thumb_url": f"/api/models/{model['id']}/thumb" if model["has_thumb"] else None,
         "root": root.to_dict() if root else None,
         "listing": services.listings.get(model["id"]),
@@ -271,7 +276,7 @@ def run_listing_get(services: Services, args: IdArgs) -> dict:
     if services.models.get(args.id) is None:
         raise LookupError(f"Model {args.id} does not exist.")
     listing = services.listings.get(args.id)
-    return {"id": args.id, "listing": listing, "note": None if listing else "This model has no listing yet."}
+    return {"id": args.id, "ref": model_uri(args.id), "listing": listing, "note": None if listing else "This model has no listing yet."}
 
 
 def run_listing_set(services: Services, args: ListingSetArgs) -> dict:
@@ -301,6 +306,7 @@ def run_stats(services: Services, _: Empty) -> dict:
     counts = services.stats.counts()
     worker = status["worker"]
     return {"counts": status["counts"], "by_format": counts["by_format"], "roots": counts["by_root"], "collections": counts["by_collection"][:100],
+            "knowledge": services.knowledge.summary(),
             "albums": counts["albums"], "scanning": worker["busy"], "current_root": worker["current"], "queue": worker["queued"],
             "progress": {k: {f: p[f] for f in ("phase", "files_done", "files_total", "jobs_done", "jobs_total", "rate", "eta_s", "error_count", "workers")} for k, p in worker["progress"].items()},
             "watching": status["watching"], "thumbnails": status["thumbnails"], "scan_workers": status["scan_workers"],
@@ -371,7 +377,7 @@ def run_folder_listing_get(services: Services, args: FolderPathArgs) -> dict:
     listing = services.folder_listings.get(root_id, rel)
     if listing is None:
         raise LookupError(f"No folder listing at '{rel or '(root)'}'. Call folder_listing_set or folder_listing_draft to create one.")
-    return {"listing": listing}
+    return {"listing": {**listing, "ref": folder_uri(listing["id"])}}
 
 
 def run_folder_listing_set(services: Services, args: FolderListingSetArgs) -> dict:

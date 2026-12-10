@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from ..family_related import model_uri
 from ..search import SORT_NAMES, Filters
 from .deps import services
 from ..model_comparison import CompareArgs, Units, compare_models, read_model
@@ -103,7 +104,9 @@ def search(request: Request, query: Annotated[ListQuery, Query()]):
 def get_model(request: Request, model_id: int):
     svc = services(request)
     model = _model_or_404(svc, model_id)
-    return {**model, "listing": svc.listings.get(model_id), "dupes": svc.dupes.for_model(model), "albums": svc.albums.for_model(model_id)}
+    ref = model_uri(model_id)
+    svc.knowledge.observe(ref)
+    return {**model, "ref": ref, "listing": svc.listings.get(model_id), "dupes": svc.dupes.for_model(model), "albums": svc.albums.for_model(model_id)}
 
 
 @router.get("/models/{model_id}/similar")

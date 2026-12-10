@@ -62,7 +62,7 @@ Entrega las vistas y las distancias de agarre por clave, una escena editable
 y un GLB animado. El mismo ID sirve para congelar el doble agarre o exportar
 su guía de vídeo. La toma, la pose estática y la guía tienen deshacer.
 
-Family addresses (wave C, 09-12-2026): `x-family.open` maps `hoard://vulcan/model/<id>` and the hosted modules' work (daedalus job, gepetto project, platos document, heron build, gulliver model) to their pages; the model page carries `<hoard-related>` served by `vulcan/family_related.py` (question = stored name + collection, personal scope imposed). Tests: `tests/test_family_addresses.py`.
+`x-family.open` resuelve fichas, anuncios y notas de modelos, carpetas y proyectos de Studio. «Relacionado en la familia» usa el nombre guardado y la colección cuando procede. `album_package_get` ofrece el manifiesto con los modelos y los archivos ausentes. El ZIP se descarga desde la ficha del álbum.
 
 ## Skills for the agents that connect
 

@@ -15,6 +15,7 @@ from .folder_listings import DraftWorker, FolderListingStore
 from .hoard_link import paths
 from .studio.global_link import GlobalLink as Link
 from .hoard_link.tokens import read_or_create_token
+from .knowledge_shadow import KnowledgeShadow
 from .listings import AlbumStore, ListingStore
 from .mesh_index import mesh_index_status
 from .model_backend import load_link_config
@@ -43,6 +44,7 @@ class Services:
         self.listings = ListingStore(self.db, self.models)
         self.albums = AlbumStore(self.db)
         self.search = Search(self.db)
+        self.knowledge = KnowledgeShadow()
         self.dupes = Dupes(self.db)
         self.folder_listings = FolderListingStore(self.db, self.roots, config.data_dir / "exports")
         self.organizer = Organizer(config.data_dir / "organize")
@@ -130,6 +132,7 @@ class Services:
             "service": "vulcan-hoard",
             "version": __version__,
             "mesh_index": mesh_index_status(),
+            "knowledge": self.knowledge.summary(),
             "data_dir": str(self.config.data_dir),
             "thumbs_dir": str(self.config.thumbs_dir),
             "thumbnails": self.config.thumbnails,

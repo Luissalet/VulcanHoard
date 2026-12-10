@@ -16,7 +16,7 @@ async function request(method, path, { params, body, raw = false } = {}) {
   } catch {
     data = { error: text };
   }
-  if (!response.ok) throw new Error((data && data.error) || `Error ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error((data && data.error) || `Error ${response.status}`), { status: response.status });
   return raw ? text : data;
 }
 
@@ -48,6 +48,7 @@ export const api = {
   removeListing: (id) => request("DELETE", `/api/models/${id}/listing`),
   dupes: (kind, limit) => request("GET", "/api/dupes", { params: { kind, limit } }),
   folderListings: (params) => request("GET", "/api/folder-listings", { params }),
+  folderListingById: (id) => request("GET", "/api/folder-listings/by-id/" + id),
   folderListing: (rootId, path) => request("GET", `/api/folder-listings/${rootId}/${encodeURIComponent(path || ".")}`),
   saveFolderListing: (rootId, path, body) => request("PUT", `/api/folder-listings/${rootId}/${encodeURIComponent(path || ".")}`, { body }),
   checkFolderListing: (rootId, path) => request("POST", `/api/folder-listings/${rootId}/${encodeURIComponent(path || ".")}/check`),

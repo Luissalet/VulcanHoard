@@ -4,6 +4,8 @@ import App from "./App.jsx";
 import { tr } from "./components/animationI18n.js";
 import "./index.css";
 
+document.documentElement.lang = tr("es", "en");
+
 const studioBar = document.querySelector(".fusion-bar");
 if (studioBar) {
   const title = tr("Biblioteca 3D", "3D Library");
