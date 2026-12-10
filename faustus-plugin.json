@@ -202,11 +202,7 @@
   },
   "skills": {"slugs": ["print-ready-3d-model", "web-3d-asset-pipeline", "blender-asset-production", "verification-loop", "studio-vulcan-image-to-3d", "studio-figure-print-and-slice"], "limit": 6},
   "x-knowledge": {
-    "writes": [
-      "model-card",
-      "model-listing",
-      "note"
-    ],
+    "writes": [],
     "catalog": {
       "engine": "sqlite",
       "path": "{DATA_DIR}/vulcan-hoard.db",
