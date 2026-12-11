@@ -12,6 +12,7 @@ import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import CadParameters from "../components/CadParameters.jsx";
 import ModelComparison from '../components/ModelComparison.jsx';
 import { LookPanel, PhotosPanel, SimplifyPanel, WebGlbPanel } from "../components/MeshTools.jsx";
+import UvInspection from "../components/UvInspection.jsx";
 import TexturePanel from "../components/TexturePanel.jsx";
 import CodeModelLink from "../components/CodeModelLink.jsx";
 import SlicerButton from "../components/SlicerButton.jsx";
@@ -229,6 +230,7 @@ export default function Modelo({ param, query }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(280px,2fr)]">
         <div className="min-w-0">
           {model.status === "ok" ? <Suspense fallback={<div className="viewer"><div className="hud">Cargando visor…</div></div>}><Viewer model={model} glbUrl={glbUrl} onCloseGlb={() => setGlbUrl(null)} overlay={overlay} /></Suspense> : <Thumb model={model} className="rounded-lg border" />}
+          {model.status === "ok" && model.format === "glb" && <UvInspection key={id} id={id} />}
           <CadParameters key={id} id={id} onRegenerated={() => load({ preserve: true })} />
           {model.status === "ok" && <SimplifyPanel model={model} />}
           {model.status === "ok" && <AssetInspectionPanel model={model} onPreview={setGlbUrl} onOverlay={(o) => { setGlbUrl(null); setOverlay(o); }} />}

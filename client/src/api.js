@@ -111,6 +111,7 @@ export const api = {
   createAssetTarget: (body) => request("POST", "/api/asset-targets", { params: { lang: "es" }, body }),
   saveAssetTarget: (id, body) => request("PUT", `/api/asset-targets/${encodeURIComponent(id)}`, { params: { lang: "es" }, body }),
   deleteAssetTarget: (id) => request("DELETE", `/api/asset-targets/${encodeURIComponent(id)}`, { params: { lang: "es" } }),
+  inspectUv: (id, lang) => request("GET", `/api/models/${id}/uv-inspection`, { params: { lang } }),
   assetInspect: (id, target) => request("GET", `/api/models/${id}/inspection`, { params: { target, lang: "es" } }),
   assetPrepare: (body) => request("POST", "/api/asset-preparations", { params: { lang: "es" }, body }),
   assetPreparations: (modelId) => request("GET", "/api/asset-preparations", { params: { model_id: modelId, lang: "es" } }),

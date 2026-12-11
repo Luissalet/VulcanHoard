@@ -46,6 +46,14 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 
 La pantalla principal del estudio está en castellano. El espacio de figuras y las partes traducidas de la biblioteca, como la navegación, la animación y el modelado con código, usan inglés si el navegador está en inglés y castellano en los demás casos.
 
+## Inspeccionar un atlas UV
+
+Abre un GLB en la biblioteca y pulsa **Medir UV** debajo del visor. Selecciona un material para ver su atlas. El verde marca las zonas cubiertas una vez y el naranja los solapes. Una arista compartida cuenta una vez. La simetría y las repeticiones pueden ser intencionadas. Revisa el material señalado antes de mover islas o volver a desplegar caras sin área.
+
+El informe cuenta los triángulos sin UV, sin área o fuera del cuadro por primitiva de malla. La ocupación y el solape se estiman sobre todo el cuadro con 128 × 128 centros de muestra. La ocupación incluye el solape. Pueden pasar inadvertidos detalles pequeños. Se mide el canal `TEXCOORD_0` original una vez por definición de malla, sin aplicar transformaciones de textura, repetir instancias ni cruzar materiales. El original queda intacto.
+
+Admite GLB sin compresión con triángulos y datos internos, hasta un millón de triángulos, 128 materiales y 2048 primitivas. El mismo informe está disponible en `GET /library/api/models/{id}/uv-inspection` y en MCP con `asset_uv_inspect` y el `id` de biblioteca o la ruta absoluta `path` del GLB.
+
 ## Cómo ejecutarlo
 
 El paquete declara Python 3.11 o superior y requiere SQLite con FTS5. Para compilar la interfaz y usar las herramientas basadas en Node, usa Node 22.13 o superior. El escaneo y las miniaturas usan la CPU. Blender, ComfyUI, el motor de modelado con código y el entorno GPU y los pesos de Daedalus solo hacen falta para las operaciones que los usan. Consulta [la instalación del estudio](docs/STUDIO.md).

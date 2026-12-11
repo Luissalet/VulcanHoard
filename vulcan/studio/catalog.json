@@ -2442,6 +2442,60 @@
     "native_name": "asset_target_save"
   },
   {
+    "module": "library",
+    "native_name": "asset_uv_inspect",
+    "name": "asset_uv_inspect",
+    "description": "Inspect raw GLB TEXCOORD_0 per material. Sampled coverage and overlap as percentages of the whole unit tile, PNG preview and per-primitive missing UV, out-of-range and zero-area triangle counts. Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "lang": {
+          "default": "en",
+          "description": "Language of the human-readable texts: en (default) or es (Spain). Codes and numbers do not change.",
+          "pattern": "^(es|en)$",
+          "title": "Lang",
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Library model id.",
+          "title": "Id"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Or an absolute path to a GLB.",
+          "title": "Path"
+        }
+      },
+      "title": "UVArgs",
+      "type": "object"
+    }
+  },
+  {
     "name": "asset_inspect",
     "description": "Draft report: what stops a 3D asset meeting a destination profile, measured. Keywords: inspeccionar activo.\nMeasures a library model or file (STL/OBJ/3MF/GLB/glTF) on CPU: triangles, bytes, bodies, open edges, units, UVs, materials, textures, animations (3MF colour groups/textures included); each marked observed, not available in the format or not measured. The FDM wall rule is a sampled inward-ray estimate (p5) on closed meshes. The report locates defects: open-edge loops, bodies, thin regions (coordinates in mm). Checks link to measurements; separates defects, recommendations (with losses) and the plan. Writes nothing.\nSinónimos: qué le impide, auditar activo, comprobar para web, para imprimir.",
     "annotations": {

@@ -20,6 +20,17 @@ class LangArgs(BaseModel):
     lang: str = LANG_FIELD
 
 
+class UVArgs(LangArgs):
+    id: int | None = Field(None, ge=1, description="Library model id.")
+    path: str | None = Field(None, max_length=2000, description="Or an absolute path to a GLB.")
+
+
+def run_uv(services: Services, args: UVArgs):
+    from .asset_uv import inspect_uv
+
+    return inspect_uv(services, args.id, args.path, args.lang)
+
+
 class SourceArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -128,6 +139,9 @@ ASSET_TOOLS: list[Tool] = [
          "Fields given replace the stored ones; rules merge with the current rules. clone_from copies another profile first. A GLB profile "
          "must use metres. Deleting is only in the app.\nSinónimos: nuevo perfil, clonar perfil, cambiar presupuesto, límite de triángulos.",
          TargetSaveArgs, ann(False, False, True), run_target_save),
+    Tool("asset_uv_inspect", "Inspect raw GLB TEXCOORD_0 per material. Sampled coverage and overlap as percentages of "
+         "the whole unit tile, PNG preview and per-primitive missing UV, out-of-range and zero-area triangle counts. "
+         "Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.", UVArgs, ann(True), run_uv),
     Tool("asset_inspect", "Draft report: what stops a 3D asset meeting a destination profile, measured. Keywords: inspeccionar activo.\n"
          "Measures a library model or file (STL/OBJ/3MF/GLB/glTF) on CPU: triangles, bytes, bodies, open edges, units, UVs, materials, textures, "
          "animations (3MF colour groups/textures included); each marked observed, not available in the format or not measured. The FDM wall rule is a sampled inward-ray estimate (p5) on closed meshes. The report locates defects: open-edge loops, bodies, thin regions (coordinates in mm). Checks link to measurements; separates defects, "

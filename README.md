@@ -46,6 +46,14 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 
 The studio shell is in Spanish. The figure workspace and translated parts of the library, including navigation, animation and code modelling, use English when the browser language is English and Spanish otherwise.
 
+## Inspect a UV atlas
+
+Open a GLB in the library and choose **Measure UVs** below the viewer. Select a material to see its atlas. Green marks single coverage and orange marks overlap. Shared edges count once. Mirroring and tiling can be intentional, so check the marked material before moving islands or unwrapping zero-area faces.
+
+The report counts triangles with missing UVs, zero area or coordinates outside the unit tile per mesh primitive. Coverage and overlap are estimates over the entire tile using 128 × 128 sample centres. Coverage includes overlap. Small features may be missed. The report uses raw `TEXCOORD_0` once per mesh definition, excluding texture transforms, scene instances and cross-material comparisons. It leaves the original unchanged.
+
+Use an uncompressed GLB with embedded triangle meshes, up to 1 million triangles, 128 materials and 2,048 primitives. The same report is available through `GET /library/api/models/{id}/uv-inspection` and MCP `asset_uv_inspect` with a library `id` or absolute GLB `path`.
+
 ## Run it
 
 The source package declares Python 3.11 or newer and requires SQLite with FTS5. For the frontend build and the Node-based tools, use Node 22.13 or newer. The library scan and thumbnails use the CPU. Blender, ComfyUI, the code-modelling engine and the Daedalus GPU environment and weights are needed only for the operations that use them. See [studio setup](docs/STUDIO.md).

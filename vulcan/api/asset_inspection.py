@@ -88,6 +88,13 @@ def inspect(request: Request, body: SourceBody, lang: str = LANG):
     return _guard(lambda: asset_inspection.inspect_asset(svc, body.target, body.model_id, body.path, lang))
 
 
+@router.get("/models/{model_id}/uv-inspection")
+def inspect_model_uv(request: Request, model_id: int, lang: str = LANG):
+    from ..asset_uv import inspect_uv
+
+    return _guard(lambda: inspect_uv(services(request), model_id=model_id, lang=lang))
+
+
 @router.get("/models/{model_id}/inspection")
 def inspect_model(request: Request, model_id: int, target: str = Query("web-configurator", max_length=48), lang: str = LANG):
     svc = services(request)
