@@ -154,11 +154,12 @@ ASSET_TOOLS: list[Tool] = [
          "Fields given replace the stored ones; rules merge with the current rules. clone_from copies another profile first. A GLB profile "
          "must use metres. Deleting is only in the app.\nSinónimos: nuevo perfil, clonar perfil, cambiar presupuesto, límite de triángulos.",
          TargetSaveArgs, ann(False, False, True), run_target_save),
-    Tool("asset_uv_inspect", "Inspect raw GLB TEXCOORD_0 per material. Sampled coverage and overlap as percentages of "
+    Tool("asset_uv_inspect", "Inspect raw GLB TEXCOORD_0 per material.\n"
+         "Sampled coverage and overlap as percentages of "
          "the whole unit tile, PNG preview and per-primitive missing UV, out-of-range and zero-area triangle counts. "
          "Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.\n"
          "Sinónimos: evaluar las UV, medir la cobertura de textura, localizar caras sin UV.", UVArgs, ann(True), run_uv),
-    Tool("asset_uv_layout", "Create a new GLB with planar UV islands and one transparent PNG guide per material. "
+    Tool("asset_uv_layout", "Create a new GLB with planar UV islands and one transparent PNG guide per material.\n"
          "Rigid untextured triangles only, one instance per mesh, positions, normals, vertex colors and optional UV0. "
          "Replaces UV0 only on the variant. Returns model ID, density, GLB and template URLs. Keywords: unwrap UVs.\n"
          "Sinónimos: desplegar UV, crear un atlas por material, preparar plantillas para pintar.",

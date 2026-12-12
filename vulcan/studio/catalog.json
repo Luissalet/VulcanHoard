@@ -2445,7 +2445,7 @@
     "module": "library",
     "native_name": "asset_uv_inspect",
     "name": "asset_uv_inspect",
-    "description": "Inspect raw GLB TEXCOORD_0 per material. Sampled coverage and overlap as percentages of the whole unit tile, PNG preview and per-primitive missing UV, out-of-range and zero-area triangle counts. Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.\nSinónimos: evaluar las UV, medir la cobertura de textura, localizar caras sin UV.",
+    "description": "Inspect raw GLB TEXCOORD_0 per material.\nSampled coverage and overlap as percentages of the whole unit tile, PNG preview and per-primitive missing UV, out-of-range and zero-area triangle counts. Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.\nSinónimos: evaluar las UV, medir la cobertura de textura, localizar caras sin UV.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -2499,7 +2499,7 @@
     "module": "library",
     "native_name": "asset_uv_layout",
     "name": "asset_uv_layout",
-    "description": "Create a new GLB with planar UV islands and one transparent PNG guide per material. Rigid untextured triangles only, one instance per mesh, positions, normals, vertex colors and optional UV0. Replaces UV0 only on the variant. Returns model ID, density, GLB and template URLs. Keywords: unwrap UVs.\nSinónimos: desplegar UV, crear un atlas por material, preparar plantillas para pintar.",
+    "description": "Create a new GLB with planar UV islands and one transparent PNG guide per material.\nRigid untextured triangles only, one instance per mesh, positions, normals, vertex colors and optional UV0. Replaces UV0 only on the variant. Returns model ID, density, GLB and template URLs. Keywords: unwrap UVs.\nSinónimos: desplegar UV, crear un atlas por material, preparar plantillas para pintar.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
