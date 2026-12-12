@@ -78,7 +78,7 @@ def test_agent_tools_catalog_and_calls(scanned):
                       "collection_plan", "collection_apply", "collection_undo", "sheets_batch", "model_import_file", "listings_export_catalog",
                      "cad_spec_schema", "cad_from_text", "cad_regenerate", "copilot_context_get", "model_delete", "model_compare",
                      "model_simplify", "model_look", "model_render_photos", "model_scene_info", "model_export_web_glb", "slicers_list", "model_open_in_slicer",
-                     "cad_fit_parameters", "cad_design_intent", "asset_targets_list", "asset_target_save", "asset_uv_inspect", "asset_inspect", "asset_prepare", "asset_preparations", "album_package_get",
+                     "cad_fit_parameters", "cad_design_intent", "asset_targets_list", "asset_target_save", "asset_uv_inspect", "asset_uv_layout", "asset_inspect", "asset_prepare", "asset_preparations", "album_package_get",
                      "anim_targets_list", "anim_target_save", "anim_inspect", "anim_prepare", "anim_preparations",
                      "anim_fbx_import", "anim_fbx_export", "anim_fbx_exports", "anim_retarget",
                      "spatial_example", "spatial_layers_check", "spatial_coverage", "spatial_screen", "spatial_scenarios", "spatial_scenario_save", "spatial_export", "gltf_validate", "gltf_report",

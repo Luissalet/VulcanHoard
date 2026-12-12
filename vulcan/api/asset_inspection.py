@@ -95,6 +95,21 @@ def inspect_model_uv(request: Request, model_id: int, lang: str = LANG):
     return _guard(lambda: inspect_uv(services(request), model_id=model_id, lang=lang))
 
 
+@router.post("/models/{model_id}/uv-layout")
+def layout_model_uv(request: Request, model_id: int, resolution: int = 1024):
+    from ..uv_layout import layout
+
+    return _guard(lambda: layout(services(request), model_id, resolution))
+
+
+@router.get("/models/{model_id}/uv-layout/{tile}.png")
+def model_uv_template(request: Request, model_id: int, tile: int):
+    from ..uv_layout import template_path
+
+    path = _guard(lambda: template_path(services(request), model_id, tile))
+    return FileResponse(path, filename=path.name, media_type="image/png")
+
+
 @router.get("/models/{model_id}/inspection")
 def inspect_model(request: Request, model_id: int, target: str = Query("web-configurator", max_length=48), lang: str = LANG):
     svc = services(request)

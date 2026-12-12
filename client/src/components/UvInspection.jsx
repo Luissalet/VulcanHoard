@@ -49,11 +49,55 @@ function Surface({ group, grid }) {
   );
 }
 
+function LayoutSheet({ layout, current }) {
+  const [tile, setTile] = useState(0);
+  const material = layout.materials[tile];
+  return <div data-uv-layout className="mt-4 space-y-3 text-[13px]" aria-live="polite">
+    <h3 className="font-semibold">{tr("Plantillas de la variante", "Variant templates")} #{layout.id}</h3>
+    <p>{layout.resolution} × {layout.resolution} px · {layout.texels_per_m.toLocaleString()} px/m · {tr("Margen", "Padding")} {layout.padding_px} px</p>
+    <select className="input w-full min-w-0" aria-label={tr("Plantilla de material", "Material template")}
+      value={tile} onChange={(e) => setTile(Number(e.target.value))}>
+      {layout.materials.map((group, i) => <option key={i} value={i}>{title(group)}</option>)}
+    </select>
+    <div className="flex flex-wrap gap-3">
+      <img width={164} height={164} className="rounded bg-white" src={material.template_url}
+        alt={tr("Guía de pintura", "Paint guide") + " · " + title(material)} />
+      <div className="min-w-0 flex-1 basis-40 space-y-2">
+        <p>{material.islands} {tr("islas", "islands")}</p>
+        <p>{tr("Ocupación", "Coverage")} {material.coverage_pct}% · {tr("Solape", "Overlap")} {material.overlap_pct}%</p>
+        <a className="btn btn-sm" href={material.template_url} download>{tr("Descargar PNG", "Download PNG")}</a>
+      </div>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <a className="btn btn-sm" href={layout.glb_url} download>{tr("Descargar GLB", "Download GLB")}</a>
+      {current
+        ? <a className="btn btn-sm" href={`#/modelo/${layout.source_id}`}>{tr("Abrir original", "Open original")}</a>
+        : <a className="btn btn-sm" href={`#/modelo/${layout.id}`}>{tr("Abrir variante", "Open variant")}</a>}
+    </div>
+  </div>;
+}
+
 export default function UvInspection({ id }) {
   const [report, setReport] = useState(null);
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [layout, setLayout] = useState(null);
+  const [resolution, setResolution] = useState(1024);
+  const [packing, setPacking] = useState(false);
+  const sheet = layout || report?.layout;
+
+  async function unfold() {
+    setPacking(true);
+    setError("");
+    try {
+      setLayout(await api.layoutUv(id, resolution));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setPacking(false);
+    }
+  }
 
   async function inspect() {
     setBusy(true);
@@ -73,7 +117,7 @@ export default function UvInspection({ id }) {
     <section className="panel-white mt-4" data-uv-inspection>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[16px] font-semibold">{tr("Atlas UV por material", "UV atlas by material")}</h2>
-        <button className="btn btn-sm" type="button" onClick={inspect} disabled={busy}>
+        <button className="btn btn-sm" type="button" onClick={inspect} disabled={busy || packing}>
           {busy ? tr("Midiendo…", "Measuring…") : tr("Medir UV", "Measure UVs")}
         </button>
       </div>
@@ -89,6 +133,20 @@ export default function UvInspection({ id }) {
           <Surface group={report.materials[selected]} grid={report.grid} />
         </div>
       )}
+      <p className="help mt-3 text-[12px]">{tr(
+        "Para piezas rígidas sin textura. Crea otro GLB con proyección plana por isla y la misma escala en todos los materiales. Solo cambia las UV de la variante.",
+        "For rigid meshes without textures. Creates a separate GLB with planar islands at one scale across all materials. Only the variant gets new UVs.")}</p>
+      <div className="mt-2 flex flex-wrap items-end gap-2">
+        <label><span className="label">{tr("Lado de la plantilla", "Template size")}</span>
+          <select className="input" value={resolution} disabled={packing} onChange={(e) => setResolution(Number(e.target.value))}>
+            {[512, 1024, 2048, 4096].map(size => <option key={size} value={size}>{size} px</option>)}
+          </select>
+        </label>
+        <button className="btn btn-sm" type="button" onClick={unfold} disabled={busy || packing}>
+          {packing ? tr("Desplegando…", "Unwrapping…") : tr("Crear variante UV", "Create UV variant")}
+        </button>
+      </div>
+      {sheet && <LayoutSheet key={sheet.id} layout={sheet} current={Number(id) === sheet.id} />}
     </section>
   );
 }

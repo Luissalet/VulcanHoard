@@ -47,7 +47,9 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 
 La pantalla principal del estudio está en castellano. El espacio de figuras y las partes traducidas de la biblioteca, como la navegación, la animación y el modelado con código, usan inglés si el navegador está en inglés y castellano en los demás casos.
 
-## Inspeccionar un atlas UV
+## Inspeccionar y crear atlas UV
+
+En un GLB rígido sin texturas, elige la resolución y pulsa **Crear variante UV**. El nuevo modelo tiene islas planas a la misma escala en todos los materiales. Descarga el GLB y una guía de pintura PNG transparente por material. Al pulsar **Medir UV** en la variante guardada recuperas sus plantillas. Consulta la [guía de atlas UV](docs/UV-LAYOUT.md) para conocer los límites y la geometría admitida.
 
 Abre un GLB en la biblioteca y pulsa **Medir UV** debajo del visor. Selecciona un material para ver su atlas. El verde marca las zonas cubiertas una vez y el naranja los solapes. Una arista compartida cuenta una vez. La simetría y las repeticiones pueden ser intencionadas. Revisa el material señalado antes de mover islas o volver a desplegar caras sin área.
 

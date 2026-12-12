@@ -2496,6 +2496,47 @@
     }
   },
   {
+    "module": "library",
+    "native_name": "asset_uv_layout",
+    "name": "asset_uv_layout",
+    "description": "Create a new GLB with planar UV islands and one transparent PNG guide per material. Rigid untextured triangles only, one instance per mesh, positions, normals, vertex colors and optional UV0. Replaces UV0 only on the variant. Returns model ID, density, GLB and template URLs. Keywords: unwrap UVs.\nSinónimos: desplegar UV, crear un atlas por material, preparar plantillas para pintar.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Source model in the library.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "resolution": {
+          "default": 1024,
+          "enum": [
+            512,
+            1024,
+            2048,
+            4096
+          ],
+          "title": "Resolution",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "UVLayoutArgs",
+      "type": "object",
+      "x-timeout-s": 300.0
+    },
+    "x-timeout-s": 300.0
+  },
+  {
     "name": "asset_inspect",
     "description": "Draft report: what stops a 3D asset meeting a destination profile, measured. Keywords: inspeccionar activo.\nMeasures a library model or file (STL/OBJ/3MF/GLB/glTF) on CPU: triangles, bytes, bodies, open edges, units, UVs, materials, textures, animations (3MF colour groups/textures included); each marked observed, not available in the format or not measured. The FDM wall rule is a sampled inward-ray estimate (p5) on closed meshes. The report locates defects: open-edge loops, bodies, thin regions (coordinates in mm). Checks link to measurements; separates defects, recommendations (with losses) and the plan. Writes nothing.\nSinónimos: qué le impide, auditar activo, comprobar para web, para imprimir.",
     "annotations": {

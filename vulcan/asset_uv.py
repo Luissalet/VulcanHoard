@@ -137,7 +137,13 @@ def inspect_uv(services, model_id=None, path=None, lang="en"):
         try:
             if source.suffix.lower() != ".glb":
                 raise ValueError
-            return _inspect(Doc.load(source))
+            report = _inspect(Doc.load(source))
+            if model_id is not None:
+                from .uv_layout import saved_layout
+                saved = saved_layout(services, model_id)
+                if saved:
+                    report["layout"] = saved
+            return report
         except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError, OverflowError) as exc:
             raise ValueError(
                 "Se necesita un GLB válido sin compresión, con triángulos y datos internos "

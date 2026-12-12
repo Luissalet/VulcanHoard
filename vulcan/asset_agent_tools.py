@@ -4,6 +4,8 @@ studio catalogue."""
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from .asset_texts import language
@@ -23,6 +25,19 @@ class LangArgs(BaseModel):
 class UVArgs(LangArgs):
     id: int | None = Field(None, ge=1, description="Library model id.")
     path: str | None = Field(None, max_length=2000, description="Or an absolute path to a GLB.")
+
+
+class UVLayoutArgs(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: int = Field(ge=1, description="Source model in the library.")
+    resolution: Literal[512, 1024, 2048, 4096] = 1024
+
+
+def run_uv_layout(services: Services, args: UVLayoutArgs):
+    from .uv_layout import layout
+
+    return layout(services, args.id, args.resolution)
 
 
 def run_uv(services: Services, args: UVArgs):
@@ -143,6 +158,11 @@ ASSET_TOOLS: list[Tool] = [
          "the whole unit tile, PNG preview and per-primitive missing UV, out-of-range and zero-area triangle counts. "
          "Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.\n"
          "Sinónimos: evaluar las UV, medir la cobertura de textura, localizar caras sin UV.", UVArgs, ann(True), run_uv),
+    Tool("asset_uv_layout", "Create a new GLB with planar UV islands and one transparent PNG guide per material. "
+         "Rigid untextured triangles only, one instance per mesh, positions, normals, vertex colors and optional UV0. "
+         "Replaces UV0 only on the variant. Returns model ID, density, GLB and template URLs. Keywords: unwrap UVs.\n"
+         "Sinónimos: desplegar UV, crear un atlas por material, preparar plantillas para pintar.",
+         UVLayoutArgs, ann(False, False, False), run_uv_layout, timeout_s=300, capped=False),
     Tool("asset_inspect", "Draft report: what stops a 3D asset meeting a destination profile, measured. Keywords: inspeccionar activo.\n"
          "Measures a library model or file (STL/OBJ/3MF/GLB/glTF) on CPU: triangles, bytes, bodies, open edges, units, UVs, materials, textures, "
          "animations (3MF colour groups/textures included); each marked observed, not available in the format or not measured. The FDM wall rule is a sampled inward-ray estimate (p5) on closed meshes. The report locates defects: open-edge loops, bodies, thin regions (coordinates in mm). Checks link to measurements; separates defects, "

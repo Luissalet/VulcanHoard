@@ -47,7 +47,9 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 
 The studio shell is in Spanish. The figure workspace and translated parts of the library, including navigation, animation and code modelling, use English when the browser language is English and Spanish otherwise.
 
-## Inspect a UV atlas
+## Inspect and create UV atlases
+
+For a rigid GLB without textures, choose a resolution and **Create UV variant**. The new library model has planar UV islands with the same scale across materials. Download the GLB and a transparent PNG painting guide for each material. **Measure UVs** on the saved variant reopens its guides. See [UV layout](docs/UV-LAYOUT.md) for supported geometry and limits.
 
 Open a GLB in the library and choose **Measure UVs** below the viewer. Select a material to see its atlas. Green marks single coverage and orange marks overlap. Shared edges count once. Mirroring and tiling can be intentional, so check the marked material before moving islands or unwrapping zero-area faces.
 
