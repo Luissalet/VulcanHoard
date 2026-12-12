@@ -141,7 +141,8 @@ ASSET_TOOLS: list[Tool] = [
          TargetSaveArgs, ann(False, False, True), run_target_save),
     Tool("asset_uv_inspect", "Inspect raw GLB TEXCOORD_0 per material. Sampled coverage and overlap as percentages of "
          "the whole unit tile, PNG preview and per-primitive missing UV, out-of-range and zero-area triangle counts. "
-         "Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.", UVArgs, ann(True), run_uv),
+         "Zero-based indices. Keywords: inspeccionar ocupación y solapes UV. No writes.\n"
+         "Sinónimos: evaluar las UV, medir la cobertura de textura, localizar caras sin UV.", UVArgs, ann(True), run_uv),
     Tool("asset_inspect", "Draft report: what stops a 3D asset meeting a destination profile, measured. Keywords: inspeccionar activo.\n"
          "Measures a library model or file (STL/OBJ/3MF/GLB/glTF) on CPU: triangles, bytes, bodies, open edges, units, UVs, materials, textures, "
          "animations (3MF colour groups/textures included); each marked observed, not available in the format or not measured. The FDM wall rule is a sampled inward-ray estimate (p5) on closed meshes. The report locates defects: open-edge loops, bodies, thin regions (coordinates in mm). Checks link to measurements; separates defects, "

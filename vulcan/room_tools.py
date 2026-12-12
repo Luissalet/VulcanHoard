@@ -1,6 +1,7 @@
 """Native room tools shared by API, studio and MCP."""
 from pydantic import BaseModel, Field
 from . import room_sketch as room
+from .room_resize import ResizeArgs, resize
 from .hoard_link.agentkit import Tool, ann
 
 
@@ -9,6 +10,12 @@ class RoomId(BaseModel):
 
 
 ROOM_TOOLS = [
+    Tool('room_resize', 'Preview a partition position and the resulting floor areas. Keywords: tabique, cota, superficie.\n'
+         'Use a reviewed plan from room_get or a manual plan, a zero-based horizontal or vertical partition index, '
+         'and offset_m from the minimum outline X (vertical) or Y (horizontal) to its centerline. '
+         'Returns the revised plan for room_build and per-room area changes. Preserves openings and furniture.\n'
+         'Sinónimos: mover un tabique, corregir una cota, recalcular las estancias contiguas.',
+         ResizeArgs, ann(True), lambda services, args: resize(args), capped=False),
     Tool('room_plan', 'Interpret a room sketch as a measured plan. Keywords: boceto, planta, habitación.\n'
          'Uses the configured global vision model. '
          'Returns a measured editable plan, volumes, openings, materials and explicit assumptions. '

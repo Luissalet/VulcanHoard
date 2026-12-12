@@ -53,6 +53,66 @@ function OpeningFields({ opening, onChange, walls }) {
   </div>;
 }
 
+function PartitionDimension({ plan, busy, preview, setPreview, apply, undo }) {
+  const [index, setIndex] = useState(0);
+  const [input, setInput] = useState('');
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const selected = Math.min(index, plan.partitions.length - 1);
+  const part = plan.partitions[selected];
+  const axis = [0, 1].find((n) => Math.abs(part.start[n] - part.end[n]) < 1e-8);
+  const current = axis == null ? null : part.start[axis] - Math.min(...plan.outline.map((p) => p[axis]));
+  const clear = () => { setPreview(null); setFailure(null); };
+  const inspect = async (event) => {
+    event.preventDefault();
+    clear();
+    setPending(true);
+    try {
+      const report = await request('/api/rooms/resize', { plan, partition: selected, offset_m: Number(input) });
+      setPreview({ source: plan, ...report });
+    } catch (error) {
+      setFailure({ source: plan, message: error.message });
+    } finally { setPending(false); }
+  };
+  return <form className="room-dimension" onSubmit={inspect} aria-label="Corregir cota de tabique">
+    <h3>Corregir cota de tabique</h3>
+    <div className="room-field-pair">
+      <label><span className="label">Tabique</span>
+        <select className="field" disabled={pending || busy} value={selected} onChange={(e) => {
+          clear(); setIndex(Number(e.target.value)); setInput('');
+        }}>
+          {plan.partitions.map((p, i) => <option key={i} value={i}>T{i + 1}</option>)}
+        </select>
+      </label>
+      {axis != null && <NumberField label="Nueva cota (m)" min="0" step="any" value={input} disabled={pending || busy}
+        placeholder={String(Number(current.toFixed(4)))} onChange={(value) => { clear(); setInput(value); }} />}
+    </div>
+    {axis == null ? <p className="help">Tabique oblicuo. Edita sus extremos en «Estancias y tabiques».</p>
+      : <p className="help">Ahora mide {displayArea(current)} m desde el borde {axis === 0 ? 'izquierdo' : 'inferior'} de la planta hasta el eje de T{selected + 1}.</p>}
+    {failure?.source === plan && <p className="room-error" role="alert">{failure.message}</p>}
+    {preview && <div role="status">
+      <p className="help">La línea discontinua indica la nueva posición. La planta sigue sin cambios.</p>
+      <table><thead><tr><th>Estancia</th><th>Actual</th><th>Propuesta</th></tr></thead>
+        <tbody>{preview.rooms.map((room) => <tr key={room.before_index}>
+          <th scope="row">{room.name}</th><td>{displayArea(room.before_m2)} m²</td><td>{displayArea(room.after_m2)} m²</td>
+        </tr>)}</tbody>
+      </table>
+      {!!preview.adjusted_partitions.length && <p className="help">Se ajustarán las uniones de {preview.adjusted_partitions.map((n) => 'T' + (n + 1)).join(', ')}.</p>}
+    </div>}
+    <div className="room-actions">
+      {preview ? <>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { apply(); setInput(''); }}>Aplicar cota</button>
+        <button type="button" className="btn" onClick={clear}>Descartar</button>
+      </> : <>
+        {axis != null && <button className="btn" type="submit" disabled={busy || pending || !input || input <= 0 || Math.abs(current - input) < 1e-8}>
+          {pending ? 'Calculando…' : 'Comparar superficies'}
+        </button>}
+        {undo && <button type="button" className="btn-link" disabled={busy || pending} onClick={() => { undo(); setInput(''); }}>Deshacer cota</button>}
+      </>}
+    </div>
+  </form>;
+}
+
 export default function Habitacion({ param }) {
   const [draft] = useState(() => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || {}; } catch { return {}; } });
   const [plan, setPlan] = useState(draft.plan || clone(EXAMPLE));
@@ -72,6 +132,10 @@ export default function Habitacion({ param }) {
   const [placement, setPlacement] = useState('');
   const [partitionStart, setPartitionStart] = useState(null);
   const [rectifying, setRectifying] = useState(false);
+  const [comparison, setComparison] = useState(null);
+  const [lastMove, setLastMove] = useState(null);
+  const preview = comparison?.source === plan && !placement && !tracing && !rectifying ? comparison : null;
+  const proposed = preview?.plan.partitions[preview.partition];
   const [corners, setCorners] = useState([]);
   const [aspect, setAspect] = useState(1.414);
   const [originalImage, setOriginalImage] = useState(null);
@@ -112,6 +176,14 @@ export default function Habitacion({ param }) {
   }, [textureJob]);
 
   const edit = (patch) => { revision.current += 1; setPlan((value) => ({ ...value, ...patch })); setChanged(true); setError(''); };
+  const usePlan = (next, previous) => {
+    revision.current += 1;
+    setComparison(null);
+    setLastMove(previous);
+    setPlan(next);
+    setChanged(true);
+    setError('');
+  };
   const editItem = (key, index, patch) => edit({ [key]: plan[key].map((item, i) => i === index ? { ...item, ...patch } : item) });
   const place = (kind) => { setPlacement(kind); setPartitionStart(null); setRectifying(false); setTracing(false); svg.current?.scrollIntoView({block:'center'}); };
   const perform = async (kind, callback) => {
@@ -231,9 +303,17 @@ export default function Habitacion({ param }) {
               return <g key={i}><circle cx={x / width * 1000} cy={(width * ratio - y) / width * 1000} r="8" fill="var(--accent)" />
                 <text x={(x + next[0]) / 2 / width * 1000 + (vertical ? left ? 14 : -14 : 0)} y={(width * ratio - (y + next[1]) / 2) / width * 1000 - 12} textAnchor={vertical ? left ? 'start' : 'end' : 'middle'}>P{i + 1} · {Math.hypot(next[0] - x, next[1] - y).toFixed(2)} m</text></g>;
             })}
+            {proposed && <line x1={proposed.start[0] / width * 1000} y1={(ratio - proposed.start[1] / width) * 1000}
+              x2={proposed.end[0] / width * 1000} y2={(ratio - proposed.end[1] / width) * 1000}
+              stroke="var(--accent)" strokeWidth="9" strokeDasharray="18 10" />}
             </g>
           </svg>
         </div>
+        {!!plan.partitions?.length && <div hidden={!!(tracing || rectifying || placement)}>
+          <PartitionDimension plan={plan} busy={!!busy} preview={preview} setPreview={setComparison}
+            apply={() => usePlan(preview.plan, preview)}
+            undo={lastMove?.plan === plan ? () => usePlan(lastMove.source, null) : null} />
+        </div>}
         {image && <details className="room-details"><summary>Corregir perspectiva de la foto</summary>
           <p className="help">Rectifica el plano del papel antes de trazar. Introduce su proporción real para conservar las medidas; después, el ancho de imagen corresponde al papel recortado. La imagen rectificada se guarda con la planta.</p>
           <NumberField label="Proporción del papel (ancho / alto)" value={aspect} min="0.1" max="10" onChange={setAspect}/>

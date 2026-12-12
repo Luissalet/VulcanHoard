@@ -73,6 +73,13 @@ class Block(BaseModel):
     material: Material = 'oak'
     kind: Literal['box', 'bed', 'table', 'chair', 'sofa', 'shelf', 'wardrobe'] = 'box'
 
+    def footprint(self):
+        from shapely.affinity import rotate, translate
+        from shapely.geometry import box
+
+        w, d, _ = self.size
+        return translate(rotate(box(-w / 2, -d / 2, w / 2, d / 2), self.angle, origin=(0, 0)), *self.center)
+
 
 class RoomPlan(BaseModel):
     model_config = ConfigDict(extra='forbid')
@@ -139,13 +146,10 @@ class RoomPlan(BaseModel):
                 if index is None or index in assigned:
                     raise ValueError('Place one space label inside each separate room, away from partitions.')
                 assigned.add(index)
-        from shapely.affinity import rotate, translate
-        from shapely.geometry import box
         for block in self.blocks:
             if any(v <= 0 or v > 200 for v in block.size) or block.size[2] > self.height:
                 raise ValueError('Volumes must have positive dimensions and fit below the ceiling.')
-            w, d, _ = block.size
-            footprint = translate(rotate(box(-w / 2, -d / 2, w / 2, d / 2), block.angle, origin=(0, 0)), *block.center)
+            footprint = block.footprint()
             if not polygon.buffer(1e-8).covers(footprint):
                 raise ValueError(f'Volume {block.name!r} is outside the room outline.')
             if any(footprint.intersection(line.buffer(self.thickness / 2 - 1e-8)).area > 1e-8 for line in lines):
@@ -317,9 +321,18 @@ def _textured(mesh, kind, materials):
     return result
 
 
-def room_scene(plan: RoomPlan):
-    from shapely.geometry import Polygon, LineString, Point as ShapePoint
+def room_zones(plan: RoomPlan):
+    """Keep the plan preview and generated floor mesh indexes in sync."""
+    from shapely.geometry import Polygon, LineString
     from shapely.ops import polygonize, unary_union
+
+    lines = [LineString([p.start, p.end]) for p in plan.partitions]
+    return sorted(polygonize(unary_union([Polygon(plan.outline).boundary, *lines])),
+                  key=lambda p: (p.centroid.x, p.centroid.y))
+
+
+def room_scene(plan: RoomPlan):
+    from shapely.geometry import Polygon, Point as ShapePoint
     from .room_furniture import furniture_parts
 
     materials = {kind: trimesh.visual.material.PBRMaterial(name=kind, baseColorTexture=material_image(kind),
@@ -330,8 +343,7 @@ def room_scene(plan: RoomPlan):
     materials['glass'].roughnessFactor = .15
     scene = trimesh.Scene()
     polygon = Polygon(plan.outline)
-    lines = [LineString([p.start, p.end]) for p in plan.partitions]
-    zones = sorted(polygonize(unary_union([polygon.boundary, *lines])), key=lambda p: (p.centroid.x, p.centroid.y))
+    zones = room_zones(plan)
     rooms = []
     for i, zone in enumerate(zones):
         label = next((s for s in plan.spaces if zone.contains(ShapePoint(s.center))), None)

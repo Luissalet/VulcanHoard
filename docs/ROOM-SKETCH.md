@@ -36,6 +36,22 @@ room and choose its floor finish. The report includes each room's area and the
 adjacent room indexes for every interior doorway. Furniture crossing partitions,
 floating partition ends, overlapping walls and invalid apertures are rejected.
 
+Under the drawing, choose a horizontal or vertical partition in **Corregir cota
+de tabique**. Enter the distance from the leftmost (vertical partition) or
+bottommost (horizontal partition) outline coordinate to its centre line.
+**Comparar superficies** marks the proposed position with a dashed line and
+shows each room's area before and after the move. These figures use wall axes,
+without subtracting wall thickness. **Aplicar cota** updates the draft.
+**Deshacer cota** restores it until the next plan edit. **Descartar** leaves
+the draft unchanged.
+
+The selected partition carries its own openings. Perpendicular walls terminating
+on it change length while their openings stay in place. The calculation checks
+furniture footprints and wall openings, without simulating door swings. Moving
+through a corner, another parallel wall or an opening requires manual editing,
+as do angled junctions. For **Ejemplo de dos estancias**, a change from 4 to
+4.4 metres gives 22 and 18 m² instead of 20 m² each.
+
 **Construir habitación** writes a new GLB with a concave floor, ceiling, real
 wall apertures and separate furniture parts. Doors have jambs, lintel and a leaf
 rotated around its hinge; windows have sill, frame, mullion and transparent
@@ -72,7 +88,7 @@ Procedural materials do not require those engines.
 
 ## API and MCP
 
-Four native tools are available through the library API and the studio's cold
+Five native tools are available through the library API and the studio's cold
 MCP catalogue. Discovery starts no module or model.
 
 | MCP tool | Library REST endpoint | Purpose |
@@ -80,6 +96,7 @@ MCP catalogue. Discovery starts no module or model.
 | `room_plan` | `POST /api/rooms/plan` | Interpret an image using the global vision model. Accepts exactly one of `image_path` (absolute path) or `image_base64`, plus `width_m` and optional `description`. |
 | `room_build` | `POST /api/rooms/build` | Build a reviewed `plan`, optionally retaining `image_base64` and `sketch_width_m`. Returns the library ID, recipe, report, validation and `downloads`. |
 | `room_get` | `GET /api/rooms/{id}` | Read the saved recipe and download URLs. |
+| `room_resize` | `POST /api/rooms/resize` | Pass a measured `plan`, a zero-based `partition` and the target `offset_m`. Returns a new `plan` for `room_build`, adjusted partition indexes and `rooms` with before/after indexes and areas in m². This preview writes no files. |
 | `room_rectify` | `POST /api/rooms/rectify` | Rectify `image_path` or `image_base64` with four normalized `corners` and the true paper `aspect` (width/height). Returns PNG data URL and pixel dimensions. |
 
 Files are served from `GET /api/rooms/{id}/files/{glb|plan|code|sketch}`. Studio MCP

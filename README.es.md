@@ -28,7 +28,8 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Colecciones por carpeta y álbumes manuales. Descarga un álbum en ZIP con sus archivos principales y un manifiesto con referencias, dimensiones y archivos ausentes. Las etiquetas y notas se conservan al reescanear.
 - Comparación de revisiones de dos STL, OBJ o 3MF en unidades físicas, con alineación rígida opcional y vista de desviación.
 - Variantes LOD con desviación máxima medida sobre muestras, renders multivista, fotos de ficha renderizadas con Blender, exportación GLB para web, validación glTF con el validador de Khronos y detección del laminador.
-- Texturizado con IA por proyección de vistas (Blender y ComfyUI), una mesa 3D con muchos modelos mediante impostores octaédricos y habitaciones construidas desde un boceto o un plano fotografiado hasta un GLB texturizado.
+- Texturizado con IA por proyección de vistas (Blender y ComfyUI) y mesa 3D con muchos modelos mediante impostores octaédricos.
+- Habitaciones texturizadas a partir de un boceto o un plano fotografiado. Permite ajustar un tabique horizontal o vertical, comparar las superficies y guardar un nuevo GLB conservando el original.
 
 **Fichas de marketplace**
 - Una ficha por modelo (título, descripción en markdown, etiquetas, categoría, precio orientativo, idioma) y un botón de copiar ficha.

@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import FileResponse
 from .. import room_sketch as room
+from ..room_resize import ResizeArgs, resize
 from .deps import services
 
 router = APIRouter(prefix='/api/rooms')
@@ -19,6 +20,11 @@ def guarded(call):
 @router.post('/plan')
 def plan(request: Request, body: room.SketchArgs):
     return guarded(lambda: room.interpret(services(request), body))
+
+
+@router.post('/resize')
+def preview_resize(body: ResizeArgs):
+    return guarded(lambda: resize(body))
 
 
 @router.post('/build')

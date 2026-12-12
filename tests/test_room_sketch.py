@@ -160,7 +160,7 @@ def test_cold_studio_catalog_has_exact_room_schemas():
     from vulcan.studio.catalog import native_catalog
     live = {tool['name']: tool for tool in tool_catalog() if tool['name'].startswith('room_')}
     cold = {tool['name']: tool for tool in native_catalog() if tool['name'].startswith('room_')}
-    assert set(cold) == set(live) == {'room_plan', 'room_build', 'room_get', 'room_rectify'}
+    assert set(cold) == set(live) == {'room_plan', 'room_build', 'room_get', 'room_rectify', 'room_resize'}
     for name, tool in live.items():
         schema = dict(tool['inputSchema'])
         if 'x-timeout-s' in tool:

@@ -102,8 +102,17 @@ oculta techo y paredes cercanas según la cámara; se puede desactivar para ver
 el conjunto completo. Las luces son del visor; el GLB conserva la geometría.
 Construir siempre crea una variante nueva y conserva el modelo anterior.
 
-API/MCP nativos: room_plan, room_build, room_get y room_rectify; catálogo frío
-del estudio226 (218 entradas más ocho controles). Descargas MCP con /library/.
+Para corregir un tabique usa `room_resize` con `plan` de `room_get`, `partition`
+desde cero y `offset_m` hasta su eje, medido desde el mínimo X del contorno si
+es vertical o el mínimo Y si es horizontal. Equivale a «Comparar superficies» y
+`POST /api/rooms/resize`. Devuelve la planta revisada y las superficies anteriores
+y propuestas en `rooms`. Ajusta las uniones perpendiculares, conserva las
+aberturas y detecta muebles o huecos que impiden el movimiento. Para guardar
+una variante pasa la nueva planta a `room_build`. Las uniones oblicuas se
+editan manualmente. El cálculo usa ejes de pared y omite el barrido de las hojas.
+
+El catálogo del estudio incluye también `room_plan` y `room_rectify`.
+Las descargas por MCP llevan el prefijo `/library/`.
 Rectificar, trazar y construir no requieren LLM ni GPU. Interpretar requiere el
 servicio global con visión; no se fabrica una planta si falla. Texturizar por
 proyección conserva su flujo opcional y motores habituales.

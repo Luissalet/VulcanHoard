@@ -17,6 +17,13 @@
 .room-drawing svg { display: block; width: 100%; max-height: 65vh; }
 .room-drawing text { fill: var(--ink); font: 24px 'Segoe UI', sans-serif; paint-order: stroke; stroke: var(--white); stroke-width: 7px; stroke-linejoin: round; }
 .room-drawing.is-tracing { cursor: crosshair; outline: 2px solid var(--focus); }
+.room-dimension { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.room-dimension h3 { margin-top: 0; }
+.room-dimension .room-actions { margin-bottom: 0; }
+.room-dimension table { width: 100%; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.room-dimension th, .room-dimension td { border-bottom: 1px solid var(--line); padding: 7px 3px; text-align: right; }
+.room-dimension th:first-child { text-align: left; overflow-wrap: anywhere; }
+.room-dimension td { white-space: nowrap; }
 .room-details { margin: 18px 0; padding-top: 16px; border-top: 1px solid var(--line); }
 .room-details summary { font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
 .room-item { min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 14px 0; }
