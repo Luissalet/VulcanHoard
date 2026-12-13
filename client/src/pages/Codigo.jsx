@@ -55,7 +55,12 @@ const exampleTitle = ({ id, title }) => tr(title, ENGLISH_EXAMPLE_TITLES[id] ?? 
 const mm = (v) => (v === null || v === undefined ? tr("nada", "none") : Array.isArray(v) ? `${v.map((x) => Math.round(x * 10) / 10).join(" × ")} mm` : `${Math.round(v * 10) / 10} mm`);
 const REQUIREMENT = {
   size: (i) => `${tr("Tamaño", "Size")} ${mm(i.wanted)}`,
-  extent: (i) => `${tr("Una medida de", "One dimension of")} ${mm(i.wanted)}`,
+  extent: (i) => {
+    const axis = { depth: tr("Profundidad", "Depth"), width: tr("Ancho", "Width"),
+      length: tr("Largo", "Length"), height: tr("Altura", "Height") };
+    const label = i.scope === "ambiguous" ? tr("Fondo o profundidad", "Floor thickness or depth") : axis[i.axis];
+    return `${label || tr("Una medida de", "One dimension of")} ${mm(i.wanted)}`;
+  },
   thickness: (i) => `${tr("Paredes de", "Walls of")} ${mm(i.wanted)}`,
   hole: (i) => `${tr("Agujero de", "Hole of")} ${mm(i.wanted)}`,
   round: (i) => `${tr("Encaje redondo de", "Round fit of")} ${mm(i.wanted)}`,
@@ -64,13 +69,19 @@ const REQUIREMENT = {
 /** The measures asked for in the description, and what the built part measured for each. */
 function RequirementsCheck({ check }) {
   if (!check?.items?.length) return <p className="help">{tr("La descripción no pedía medidas concretas, así que no se ha comprobado ninguna.", "The description did not request specific dimensions, so none were checked.")}</p>;
+  const pending = check.items.filter((item) => item.ok == null).length;
   return (
     <div data-requirements>
-      <p className="help font-semibold">{tr(`Medidas pedidas: ${check.met} de ${check.total} cumplidas`, `Requested dimensions met: ${check.met} of ${check.total}`)}</p>
+      <p className="help font-semibold">
+        {tr(`Se cumplen ${check.met} de ${check.items.length} medidas`, `${check.met} of ${check.items.length} dimensions met`)}
+        {pending > 0 && tr(` · Sin comprobar ${pending}`, ` · Unverified ${pending}`)}
+      </p>
       <ul className="text-[13px]" style={{ listStyle: "none", padding: 0 }}>
         {check.items.map((item, index) => (
           <li key={index} data-requirement-ok={String(item.ok)} style={{ color: item.ok === false ? "var(--danger-ink)" : undefined }}>
-            {item.ok === true ? "✓" : item.ok === false ? "✗" : "?"} {(REQUIREMENT[item.kind] || ((x) => x.requirement))(item)}{tr(": medida", ": measured")} {mm(item.actual)}
+            {item.ok === true ? "✓" : item.ok === false ? "✗" : "?"} {item.scope === "interior" && tr("Interior · ", "Interior · ")}
+            {(REQUIREMENT[item.kind] || ((x) => x.requirement))(item)}
+            {item.ok == null ? tr(" · Sin comprobar", " · Unverified") : tr(": medida", ": measured") + " " + mm(item.actual)}
             {item.tolerance_mm !== undefined && <span className="help"> ({tr("tolerancia", "tolerance")} ± {Array.isArray(item.tolerance_mm) ? item.tolerance_mm[0] : item.tolerance_mm} mm)</span>}
           </li>
         ))}
@@ -304,7 +315,7 @@ export default function Codigo({ param }) {
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" disabled={!!busy || !ready || !code.trim()} onClick={() => runNow("run", { code, name: name.trim() || undefined, description: description.trim() || undefined })}>{busy === "run" ? tr("Ejecutando…", "Running…") : tr("Ejecutar este código", "Run this code")}</button>
           <button type="button" className="btn" disabled={!!busy || !ready || !modeled} onClick={() => runNow("regen", {})}>{busy === "regen" ? tr("Regenerando…", "Regenerating…") : tr("Regenerar", "Regenerate")}</button>
-          <button type="button" className="btn" disabled={!!busy || !ready || !code.trim()} onClick={() => runNow("measure", { code, requirements: description.trim() || undefined })}>{busy === "measure" ? tr("Midiendo…", "Measuring…") : tr("Solo medir", "Measure only")}</button>
+          <button type="button" className="btn" disabled={!!busy || !ready || !code.trim()} onClick={() => runNow("measure", { code, description: description.trim() || undefined })}>{busy === "measure" ? tr("Midiendo…", "Measuring…") : tr("Solo medir", "Measure only")}</button>
           {dirty && modeled && <button type="button" className="btn-link" onClick={() => setCode(saved)}>{tr("Volver al código guardado", "Revert to saved code")}</button>}
           <button type="button" className="btn-link" onClick={() => setCode(STARTER)}>{tr("Ejemplo: placa con agujeros", "Example: plate with holes")}</button>
           {status?.examples?.length > 0 && (

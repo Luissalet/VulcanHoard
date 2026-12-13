@@ -97,6 +97,13 @@ They go into the user message, and after each successful run the STL is measured
 
 - bounding box of the part and of each body (biggest first): a size matches the part **or its main body**, so a box printed beside its lid
   passes as 60 x 40 x 30; tolerance max(0.5 mm, 2 %);
+- interior dimensions such as "inside 110 x 62 mm, 13 mm deep" or "interior 110 x 62 mm con 13 mm de profundidad".
+  A single closed tray with a rectangular opening on top, straight axis-aligned walls and a flat floor can be checked
+  from its sixteen corners, face normals and volume. The opening can rotate in XY. Its depth runs along Z.
+  Named width and length use different horizontal axes. Near a cavity, the Spanish word *fondo* alone
+  could mean the floor thickness or the cavity depth and stays unverified. Use *profundidad* for the depth.
+  Complex or uncertain cavities stay unverified. Their items have a null result and count towards `unverified`.
+  A measured miss still fails the check. Otherwise a pending dimension leaves the overall result null and does not trigger a retry.
 - wall thickness: 600 points spread evenly over the surface (seeded), a ray inward from each along the face normal; a thickness passes
   when at least 12 % of the samples are within max(0.3 mm, 12 %) of it (the plates and walls of the part, not every edge);
   only on closed meshes;
@@ -147,7 +154,7 @@ This is defence in depth for model-written code, not a hardened sandbox: the pro
 ## Limits
 
 - The shape is still the language model's: the examples and the measure check make it follow the right patterns and hit the numbers
-  asked for, but the check only covers what the description states (overall size, wall thickness, round features); it says nothing
+  asked for, but the check only covers what the description states (overall size, simple rectangular cavities, wall thickness, round features); it says nothing
   about whether a hook holds headphones well.
 - A thickness passes on its share of matching samples, so a part with mostly 3 mm plates and one thin rib still passes "3 mm"; the thinnest
   sampled wall (p5) is in the note.

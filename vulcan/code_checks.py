@@ -227,7 +227,29 @@ _EXTENT = {"largo": "length", "longitud": "length", "long": "length", "length": 
            "height": "height", "fondo": "depth", "profundidad": "depth", "deep": "depth", "depth": "depth"}
 _DIAM = r"(?:diametro|diameter)"
 _QUALIFIER = r"(?:exterior|interior|interno|externo|pasantes?|outer|outside|inner|inside|through|clearance)"
+_INNER = r"(?:interior(?:es)?|intern[oa]s?|inner|inside|internal|cavidad(?:es)?|huecos?|vaciado|cavity|pocket|recess|opening)"
+_OUTER = r"(?:exterior(?:es)?|extern[oa]s?|outer|outside|external|overall|total(?:es)?)"
+_SCOPE = re.compile(rf"\b(?:(?P<inner>{_INNER})|{_OUTER})\b")
 _METRIC_SCREW = {2: 2.4, 2.5: 2.9, 3: 3.4, 4: 4.5, 5: 5.5, 6: 6.6, 8: 9.0, 10: 11.0}
+
+
+def _interior(raw: str, match: re.Match, kind: str) -> bool:
+    """Keep local qualifiers, including 'interior 60 x 40 mm, 10 mm deep'."""
+    after = raw[match.end():].lstrip()
+    suffix = _SCOPE.match(after)
+    if suffix and re.match(r"\s*(?:$|[.,;!?)]|\b(?:and|y|with|con|depth|profundidad)\b)", after[suffix.end():]):
+        return bool(suffix["inner"])
+    clause = re.split(r"[\n;!?]|\.(?!\d)", raw[max(0, match.start() - 90):match.end()])[-1]
+    qualifiers = list(_SCOPE.finditer(clause))
+    if not qualifiers or not qualifiers[-1]["inner"]:
+        return False
+    tail = clause[qualifiers[-1].end():]
+    if re.search(r"\b(?:caja|bandeja|box|tray|part|pieza|divider|separador)\b", tail):
+        return False
+    if kind == "size":
+        # A qualifier on a previous size can carry over to its depth, not to another size.
+        return not re.search(r"\d", tail[:-len(match.group(0))])
+    return True
 
 
 def parse_requirements(text: str) -> list[dict]:
@@ -243,6 +265,9 @@ def parse_requirements(text: str) -> list[dict]:
     def take(match, item: dict) -> None:
         used.append((match.start(), match.end()))
         item["text"] = match.group(0).strip()
+        if item["kind"] in ("size", "extent") and _interior(raw, match, item["kind"]):
+            # "fondo" beside a cavity may be either its floor thickness or its depth.
+            item["scope"] = "ambiguous" if re.search(r"\bfondo\b", item["text"]) else "interior"
         found.append(item)
 
     for match in re.finditer(NUMBER + UNIT + r"\s*x\s*" + NUMBER + UNIT + r"(?:\s*x\s*" + NUMBER + UNIT + r")?", raw):
@@ -260,8 +285,8 @@ def parse_requirements(text: str) -> list[dict]:
         ("round", _ROUND + r"\s*(?:" + _QUALIFIER + r"\s+)?(?:de|of|:|=)?\s*" + NUMBER + UNIT),
         ("round", NUMBER + UNIT + r"\s*(?:de\s+)?" + _DIAM),
         ("round", _DIAM + r"\s*(?:" + _QUALIFIER + r"\s+)?(?:de|of|:|=)?\s*" + NUMBER + UNIT),
-        ("extent", NUMBER + UNIT + r"\s*(?:de\s+)?(" + "|".join(_EXTENT) + r")\b"),
-        ("extent", r"\b(" + "|".join(_EXTENT) + r")\s*(?:de|of|:|=)?\s*" + NUMBER + UNIT),
+        ("extent", NUMBER + UNIT + rf"\s*(?:de\s+)?(?:(?:{_INNER}|{_OUTER})\s+)?(" + "|".join(_EXTENT) + r")\b"),
+        ("extent", r"\b(" + "|".join(_EXTENT) + rf")\s*(?:(?:{_INNER}|{_OUTER})\b\s*)?(?:de|of|:|=)?\s*" + NUMBER + UNIT),
     ]
     for kind, pattern in patterns:
         for match in re.finditer(pattern, raw):
@@ -292,23 +317,26 @@ def parse_requirements(text: str) -> list[dict]:
 
 
 def describe_requirement(req: dict) -> str:
+    if req.get("scope") == "ambiguous":
+        return f"fondo {req['value']:g} mm (base thickness or depth, unspecified)"
+    prefix = "interior " if req.get("scope") == "interior" else ""
     if req["kind"] == "size":
-        return "size " + " x ".join(f"{v:g}" for v in req["values"]) + " mm"
+        return prefix + "size " + " x ".join(f"{v:g}" for v in req["values"]) + " mm"
     if req["kind"] == "thickness":
         return f"walls {req['value']:g} mm thick"
     if req["kind"] == "hole":
         return f"hole of {req['value']:g} mm" + (f" (clearance for {req['screw']})" if req.get("screw") else "")
     if req["kind"] == "round":
         return f"something round of {req['value']:g} mm (a socket, bore or spigot that fits it)"
-    return f"{req.get('axis', 'one dimension')} {req['value']:g} mm"
+    return prefix + f"{req.get('axis', 'one dimension')} {req['value']:g} mm"
 
 
 def requirements_prompt(reqs: list[dict]) -> str:
     if not reqs:
         return ""
     lines = "\n".join(f"- {describe_requirement(r)}" for r in reqs)
-    return ("\n\nMeasures the part must meet (the app measures the built mesh and checks them; sizes are the outside of the part "
-            "or of its main body):\n" + lines)
+    return ("\n\nMeasures the part must meet (sizes are external unless marked interior. "
+            "Interior sizes refer to the opening and optional depth of the cavity):\n" + lines)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -344,6 +372,32 @@ def _round_loops(mesh, axis: int, fractions=(0.15, 0.35, 0.5, 0.65, 0.85)) -> tu
     return holes, outlines
 
 
+def _rectangular_cavity(mesh) -> list[float] | None:
+    """Recognise one open-top box from its actual corners and orthogonal faces.
+
+    Require the four outer corners at the base and rim and the four inner
+    corners at the floor and rim. Reject chamfers, through holes, multiple
+    compartments and ambiguous meshes instead of guessing from the bounds.
+    """
+    if len(mesh.vertices) != 16 or len(mesh.faces) != 28 or not mesh.is_volume or mesh.body_count != 1:
+        return None
+    points = np.round(mesh.vertices, 4)
+    x, y, z = (np.unique(axis) for axis in points.T)
+    if (len(x), len(y), len(z)) != (4, 4, 3):
+        return None
+    outer = {(a, b, c) for a in x[[0, 3]] for b in y[[0, 3]] for c in z[[0, 2]]}
+    inner = {(a, b, c) for a in x[1:3] for b in y[1:3] for c in z[1:]}
+    if set(map(tuple, points)) != outer | inner:
+        return None
+    if not np.all(np.max(np.abs(mesh.face_normals), axis=1) > 1 - 1e-8):
+        return None
+    opening = [float(x[2] - x[1]), float(y[2] - y[1]), float(z[2] - z[1])]
+    removed = float(np.prod(mesh.extents)) - float(mesh.volume)
+    if not math.isclose(removed, math.prod(opening), rel_tol=1e-5, abs_tol=1e-5):
+        return None
+    return [round(v, 4) for v in opening]
+
+
 def measure_part(vertices: np.ndarray, faces: np.ndarray, want_rounds: bool = True, want_walls: bool = True) -> dict:
     """What a built part measures, in mm: bbox, bodies (bbox each, biggest first), wall thickness (sampled) and round features."""
     import trimesh
@@ -361,6 +415,9 @@ def measure_part(vertices: np.ndarray, faces: np.ndarray, want_rounds: bool = Tr
     bodies = [([round(float(v), 3) for v in part.extents], float(abs(part.volume))) for part in parts]
     bodies.sort(key=lambda item: item[1], reverse=True)
     out["bodies_bbox_mm"] = [b for b, _ in bodies[:8]]
+    cavity = _rectangular_cavity(mesh)
+    if cavity:
+        out["cavity_mm"] = cavity
     if want_walls:
         samples = _wall_samples(mesh) if mesh.is_watertight else None
         if samples:
@@ -412,7 +469,7 @@ def _wall_samples(mesh, samples: int = 600) -> list[float]:
 def _size_error(wanted: list[float], box: list[float]) -> tuple[float, list[float]]:
     """Smallest relative error matching the wanted values to distinct axes of the box (order free), and the matched values."""
     best, matched = math.inf, []
-    for axes in permutations(range(3), len(wanted)):
+    for axes in permutations(range(len(box)), len(wanted)):
         values = [box[a] for a in axes]
         error = max(abs(v - w) / max(w, 1e-6) for v, w in zip(values, wanted))
         if error < best:
@@ -425,12 +482,44 @@ def size_tolerance(value: float) -> float:
 
 
 def verify(reqs: list[dict], measured: dict) -> dict:
-    """{checked, ok, items:[{kind, wanted, actual, ok, tolerance_mm, note}]}; ok is None when nothing was asked for."""
+    """A miss fails the check. Otherwise unmeasured requirements leave it undecided."""
     items = []
+    cavity = measured.get("cavity_mm")
+    # Commit to one orientation for the opening. The same side cannot serve
+    # both named dimensions, even when both requested values are identical.
+    horizontal = [r for r in reqs if r.get("scope") == "interior" and r.get("axis") in ("width", "length")]
+    if cavity and horizontal:
+        def error(pair):
+            return sum(abs(pair[0 if r["axis"] == "width" else 1] - r["value"]) for r in horizontal)
+
+        width, length = min(permutations(cavity[:2]), key=error)
+        opening = {"width": width, "length": length}
     for req in reqs:
         kind = req["kind"]
         item = {"kind": kind, "requirement": describe_requirement(req), "text": req.get("text")}
-        if kind == "size":
+        if req.get("scope") == "ambiguous":
+            item.update(scope="ambiguous", wanted=req["value"], actual=None, ok=None,
+                        note="Specify cavity depth or floor thickness")
+        elif req.get("scope") == "interior":
+            wanted = req["values"] if kind == "size" else req["value"]
+            item.update(scope="interior", wanted=wanted, actual=None, ok=None,
+                        note="No single rectangular open-top cavity could be measured")
+            if kind == "extent":
+                item["axis"] = req["axis"]
+            if cavity:
+                # Only axes in the opening may be swapped. Depth is always Z.
+                if kind == "size":
+                    _, actual = _size_error(wanted[:2], cavity[:2])
+                    if len(wanted) == 3:
+                        actual.append(cavity[2])
+                    tolerance = [size_tolerance(v) for v in wanted]
+                    ok = all(abs(a - w) <= t for a, w, t in zip(actual, wanted, tolerance))
+                else:
+                    actual = cavity[2] if req["axis"] in ("depth", "height") else opening[req["axis"]]
+                    tolerance = size_tolerance(wanted)
+                    ok = abs(actual - wanted) <= tolerance
+                item.update(actual=actual, ok=ok, tolerance_mm=tolerance, note="measured inside the rectangular cavity")
+        elif kind == "size":
             wanted = req["values"]
             candidates = [("part", measured["bbox_mm"])] + [("main body", b) for b in measured.get("bodies_bbox_mm", [])[:1]]
             best = None
@@ -475,7 +564,9 @@ def verify(reqs: list[dict], measured: dict) -> dict:
                         note=("round openings found: " + ", ".join(f"{v:g}" for v in measured.get("round_holes_mm", [])[:8]) if pool else "no round feature found in sections along X, Y and Z"))
         items.append(item)
     judged = [i["ok"] for i in items if i["ok"] is not None]
-    return {"checked": bool(items), "ok": (all(judged) if judged else None) if items else None, "items": items,
+    pending = len(items) - len(judged)
+    outcome = False if False in judged else None if pending or not judged else True
+    return {"checked": bool(items), "ok": outcome, "items": items, "unverified": pending,
             "met": sum(1 for v in judged if v), "total": len(judged)}
 
 

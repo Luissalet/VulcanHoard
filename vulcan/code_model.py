@@ -303,6 +303,9 @@ def save_result(services, run: dict, code: str, name: str, description: str, *, 
     if check and check.get("ok") is False:
         missed = [i["requirement"] for i in check["items"] if i["ok"] is False]
         warnings.append("requested measures not met: " + "; ".join(missed))
+    if check and check.get("unverified"):
+        pending = [i["requirement"] for i in check["items"] if i["ok"] is None]
+        warnings.append("dimensions not measured: " + "; ".join(pending))
     history = list((previous or {}).get("history", []))
     history.append({"at": _now(), "kind": kind, "instruction": instruction, "attempts": attempts, "bbox_mm": measures["bbox_mm"], "volume_mm3": measures["volume_mm3"],
                     "measures_ok": check.get("ok") if check else None, **({"parameters_changed": extra["parameter_edit"]["changed"]}
@@ -721,6 +724,16 @@ def start_edit(services, model_id: int, instruction: str, wait: bool = False) ->
     return _start(services, "edit", messages, name, description, model_id, instruction, wait, requirements=requirements, extra=extra)
 
 
+def _stored_requirements(record: dict) -> list[dict]:
+    """Recover missing scope when an older part's requirements match its description."""
+    saved = list(record.get("requirements") or [])
+    if saved and "unverified" not in (record.get("requirements_check") or {}):
+        parsed = checks.parse_requirements(record.get("description") or "")
+        if [{k: v for k, v in r.items() if k != "scope"} for r in parsed] == saved:
+            return parsed
+    return saved
+
+
 def run_code(services, code: str, name: str | None = None, model_id: int | None = None, description: str | None = None, save: bool = True,
              params: dict | None = None, requirements: str | None = None) -> dict:
     """Run a given program (no language model). With ``model_id`` the part is rebuilt in place (same library id); without ``code`` the
@@ -739,7 +752,7 @@ def run_code(services, code: str, name: str | None = None, model_id: int | None 
     if params:
         code, changed = checks.set_parameters(code, params)
     dimensions = requirements or (description or "").strip()
-    reqs = checks.parse_requirements(dimensions) if dimensions else list((previous or {}).get("requirements") or [])
+    reqs = checks.parse_requirements(dimensions) if dimensions else _stored_requirements(previous or {})
     run = run_engine(services.config.data_dir, code)
     try:
         check = check_run(run, reqs)[1] if reqs else None
