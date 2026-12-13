@@ -155,6 +155,19 @@
   },
   "notes": "All six modules and automation initially OFF. Explicitly start Vulcan, then vulcan_set_module for a requested function. Discovery uses the complete owned static catalogue without starting any server or native store. Library tool names are preserved; other module tools retain native names/schemas under namespaces. Shared projects retain IDs/revisions/artifact hashes. Text and vision use Faustus global stateless inference only. Native HTTP editors/APIs use /library/, /gepetto/, /daedalus/, /plato/, /heron/, /gulliver/; host control/project/MCP routes remain /api/. Compatibility aliases and real data migration are coordinated separately.",
   "x-family": {
+    "compiled_ui": [
+      {
+        "output": "vulcan/static",
+        "sources": ["client", "vite.config.js", "package.json", "package-lock.json"],
+        "route": "/library/",
+        "asset_base": "/library/",
+        "html_inserts": {
+          "head_start": {"bytes": 106, "sha256": "b8e11aa312fa66cbf41bb0daf475a566c428db91aa3c39fee627be3458cadc51"},
+          "body_start": {"bytes": 419, "sha256": "fbce68169c55da3dca6c79ba8d111d4ee998ccdc6f02a3ba89581bba91f5071f"},
+          "body_end": {"bytes": 70, "sha256": "e178f2cd69692da3829fa3084f2acfbdef28fa8962358369ccbd728fb5c636f9"}
+        }
+      }
+    ],
     "open": [
       {"uri": "hoard://vulcan/model/{id}", "path": "/library/#/modelo/{id}?family=1"},
       {"uri": "hoard://vulcan/model-listing/{id}", "path": "/library/#/modelo/{id}?family=1&focus=listing"},

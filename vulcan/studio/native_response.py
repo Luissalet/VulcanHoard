@@ -27,9 +27,14 @@ class NativeResponse(Response):
             body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
             extra = b'<link rel="stylesheet" href="/fusion-static/hoard-theme.css"><link rel="stylesheet" href="/fusion-static/product-theme.css"><link rel="stylesheet" href="/fusion-static/module-shell.css">'
-            body = body.replace(b"</head>", extra + b"</head>", 1)
             bar = (f'<nav class="fusion-bar" aria-label="{name}"><a href="/"><img src="/fusion-static/icon-192.png" width="28" height="28" alt="">{name}</a>'
                    f'<span>{self.module.spec["name"]}</span><a class="fusion-functions" href="/">Funciones</a></nav>').encode()
+            if key == "library":
+                # Keep the host styles after the module styles and before the
+                # first visible element in one verifiable insertion.
+                bar = extra + bar
+            else:
+                body = body.replace(b"</head>", extra + b"</head>", 1)
             body = re.sub(rb'(<body[^>]*>)', lambda m: m[0] + bar, body, count=1)
             body = body.replace(b'"/api/copilot/', f'"/{key}/api/copilot/'.encode()).replace(b"'/api/copilot/", f"'/{key}/api/copilot/".encode())
         if 'javascript' in ctype or 'text/css' in ctype:

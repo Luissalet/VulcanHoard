@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   root: 'client',
+  base: './',
   plugins: [react(), tailwindcss()],
   build: {
     outDir: '../vulcan/static',
