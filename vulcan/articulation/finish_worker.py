@@ -40,7 +40,21 @@ def projection(obj, edit):
     return uv, points @ normal, facing
 
 
-def sample(image, uv, crop):
+def gaussian(raster, radius):
+    """Separable blur of a premultiplied raster, clamping at the image edges."""
+    reach = max(1, int(np.ceil(radius * 3)))
+    offsets = np.arange(-reach, reach + 1)
+    kernel = np.exp(-0.5 * (offsets / radius) ** 2).astype(np.float32)
+    kernel /= kernel.sum()
+    for axis in (0, 1):
+        last = raster.shape[axis] - 1
+        rows = np.arange(last + 1)
+        raster = sum(weight * np.take(raster, np.clip(rows + offset, 0, last), axis=axis)
+                     for weight, offset in zip(kernel, offsets))
+    return raster
+
+
+def sample(image, uv, crop, blur=0):
     width, height = image.size
     x0, y0, x1, y1 = crop or (0, 0, width, height)
     if not (0 <= x0 < x1 <= width and 0 <= y0 < y1 <= height):
@@ -56,6 +70,12 @@ def sample(image, uv, crop):
     if not image.is_float and image.colorspace_settings.name == "sRGB":
         rgb = raster[:, :, :3]
         rgb[:] = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    if blur:
+        # Keep the crop's own pixels: what lies outside must not bleed into the projection.
+        area = raster[height - y1:height - y0, x0:x1]
+        area[:, :, :3] *= area[:, :, 3:]
+        area[:] = gaussian(area, blur)
+        area[:, :, :3] /= np.maximum(area[:, :, 3:], 1e-6)
     return ((raster[bottom, left] * (1 - fx) + raster[bottom, right] * fx) * (1 - fy)
             + (raster[top, left] * (1 - fx) + raster[top, right] * fx) * fy)
 
@@ -81,7 +101,7 @@ def paint_colour(mesh, image, edit, uv, depth, facing, loft_start=None):
     selected = np.flatnonzero(chosen)
     if not len(selected):
         raise FinishError("The colour patch missed the surface. / La proyección de color no alcanza la superficie.")
-    pixels = sample(image, uv[selected], edit["crop"])
+    pixels = sample(image, uv[selected], edit["crop"], edit.get("blur_px", 0))
     opacity = pixels[:, 3] * edit["opacity"]
     if edit["feather"]:
         fade = np.clip(distance[selected] / edit["feather"], 0, 1)

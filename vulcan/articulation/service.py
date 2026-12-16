@@ -9,6 +9,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
 
+from PIL import Image
+
 from ..asset_inspection import read_gltf, sha256_of
 from ..blender_render import find_blender
 from ..hoard_link import proc
@@ -18,6 +20,7 @@ from .dossier import resolve_panel
 WORKER = Path(__file__).with_name("worker.py")
 FINISH_WORKER = Path(__file__).with_name("finish_worker.py")
 PICK_WORKER = Path(__file__).with_name("pick_worker.py")
+PIXEL_WORKER = Path(__file__).with_name("pixel_worker.py")
 MISSING_PACKAGE = "Articulation package unavailable. / El paquete de articulación no está disponible."
 MISSING_VIEW = "View unavailable. / La vista no está disponible."
 
@@ -203,6 +206,34 @@ def pick(selection):
         return {"sha256": digest, **json.loads(receipt.read_text(encoding="utf-8"))}
 
 
+def view_pixel(data_dir, package_id, file, box):
+    """Which part and material a box of one view shows, resolved against the same scene and camera."""
+    package = get(data_dir, package_id)
+    if file not in package["views"]:
+        raise LookupError(MISSING_VIEW)
+    framing = (package.get("cameras") or {}).get("views") or {}
+    camera = max((name for name in framing if file == f"{name}.png" or file.endswith(f"-{name}.png")), key=len, default=None)
+    if camera is None or "matrix" not in framing[camera]:
+        raise LookupError("This view has no stored camera. / Esta vista no conserva su cámara.")
+    with Image.open(package["views"][file]) as picture:
+        width, height = picture.size
+    if box[2] > width or box[3] > height:
+        raise ValueError(f"The view is {width} × {height} pixels. / La vista mide {width} × {height} píxeles.")
+    prefix = file.removesuffix(f"-{camera}.png")
+    poses = package["poses"]
+    frame = poses.get(prefix) if isinstance(poses, dict) else None
+    if frame is None and prefix in ("before", "after"):
+        frame = package.get("frame")
+    source = prefix in ("source", "source-neutral")
+    request = {"box": list(box), "size": [width, height], "camera": framing[camera], "frame": frame, "pose": prefix, "source": source}
+    with TemporaryDirectory(prefix="vulcan-pixel-") as staging:
+        receipt = Path(staging) / "hit.json"
+        run_worker(PIXEL_WORKER, (package["files"]["scene"], receipt, json.dumps(request)), receipt, timeout=75)
+        found = json.loads(receipt.read_text(encoding="utf-8"))
+    return {"id": package_id, "file": file, "camera": camera, "box": list(box), **found,
+            **({"note": "The scene is the one saved after the edits. / La escena es la guardada tras los retoques."} if prefix == "before" else {})}
+
+
 def view(data_dir, package_id, file):
     previews = get(data_dir, package_id)["views"]
     if file not in previews:
@@ -212,6 +243,43 @@ def view(data_dir, package_id, file):
     except FileNotFoundError as exc:
         raise LookupError(MISSING_VIEW) from exc
     return {"id": package_id, "file": file, "_image": {"mime": "image/png", "data": image}}
+
+
+def packages(data_dir, include_archived=False):
+    """Every package with what it was made from; `superseded_by` names the later packages that start from it."""
+    root = data_dir / "articulation"
+    rows = []
+    for folder, archived in ((root, False), (root / ".undone", True)):
+        if archived and not include_archived or not folder.is_dir():
+            continue
+        for entry in folder.iterdir():
+            try:
+                receipt = json.loads((entry / "receipt.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            artifacts = {**receipt.get("artifacts", {}), **receipt.get("view_artifacts", {})}
+            rows.append({"id": entry.name, "kind": "finish" if "edits" in receipt else "build", "archived": archived,
+                         "created_at": (entry / "receipt.json").stat().st_mtime, "source": receipt.get("source"),
+                         "bytes": sum(item["size"] for item in artifacts.values()),
+                         "scene_sha256": (artifacts.get("scene") or {}).get("sha256")})
+    rows.sort(key=lambda row: -row["created_at"])
+    for row in rows:
+        row["superseded_by"] = [other["id"] for other in rows if row["scene_sha256"]
+                                and not other["archived"] and (other["source"] or {}).get("sha256") == row["scene_sha256"]]
+        del row["scene_sha256"]
+    return {"packages": rows, "count": len(rows), "bytes": sum(row["bytes"] for row in rows)}
+
+
+def retire(data_dir, ids, restore=False):
+    results = []
+    for package_id in dict.fromkeys(ids):
+        try:
+            results.append(undo(data_dir, package_id, restore))
+        except (LookupError, AppError) as exc:
+            results.append({"ok": False, "id": package_id, "error": str(exc)})
+    changed = [item["id"] for item in results if item.get("changed")]
+    return {"ok": all(item["ok"] for item in results), "results": results, "changed": len(changed),
+            "undo": {"ids": changed, "restore": not restore} if changed else None}
 
 
 def undo(data_dir, package_id, restore):

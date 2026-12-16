@@ -139,7 +139,7 @@ def colour_selection(mesh, attribute, loops, hits, exclusive):
 def replace_colour(layer, indices, points, uv, edit, sample):
     image = bpy.data.images.load(edit["file"])
     try:
-        pixels = sample(image, uv[points], edit["crop"])
+        pixels = sample(image, uv[points], edit["crop"], edit.get("blur_px", 0))
     finally:
         bpy.data.images.remove(image)
     # Transparent pixels protect the surface. Opaque samples replace it instead

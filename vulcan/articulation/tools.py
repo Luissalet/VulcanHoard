@@ -18,6 +18,11 @@ View = Annotated[str, Field(pattern=r"^[A-Za-z][A-Za-z0-9_-]{0,100}\.png$")]
 Digest = Annotated[str, Field(pattern=r"^[0-9a-fA-F]{64}$")]
 
 
+Blur = Annotated[FiniteFloat, Field(ge=0, le=64)]
+BLUR_HELP = ("Gaussian blur of the artwork before it is projected, as a radius in image pixels. Use it when sharp artwork looks "
+             "speckled on a coarse surface. / Desenfoque gaussiano de la ilustración antes de proyectarla, en píxeles de la imagen.")
+
+
 class Args(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -266,6 +271,7 @@ class ColourProjection(Projection):
         description="Convex counterclockwise polygon in projection UV (v points up). / Polígono convexo antihorario en UV de proyección (v hacia arriba).")
     feather: Unit = Field(0.08, description="Inward edge blend in normalized projection units. / Fundido hacia dentro en unidades normalizadas de proyección.")
     opacity: Annotated[FiniteFloat, Field(gt=0, le=1)] = 1.0
+    blur_px: Blur = Field(0, description=BLUR_HELP)
     surface: SurfaceFinish | None = Field(
         None, description="Repair and smooth this region before applying colour. / Repara y alisa esta zona antes de aplicar el color.")
 
@@ -324,6 +330,7 @@ class LocalPaint(LocalEdit):
     reference: str | None = Field(None, max_length=500)
     crop: tuple[FaceIndex, FaceIndex, FaceIndex, FaceIndex] | None = None
     attribute: str | None = Field(None, max_length=100)
+    blur_px: Blur = Field(0, description=BLUR_HELP)
 
     visibility_directions: list[Vec] = Field(default_factory=list, max_length=4,
         description="Additional directions towards the viewer. All samples use the same artwork projection. / Direcciones adicionales hacia el visor. Todas las muestras usan la misma proyección de la ilustración.")
@@ -428,13 +435,11 @@ class Finish(Args):
     frame: int | None = Field(None, description="Projection frame; defaults to the saved frame. / Fotograma de proyección. Por defecto usa el guardado.")
     edits: list[Annotated[ColourProjection | ImageProjection | LocalPaint | Despeckle | LocalSmooth | RebuildPatch | ReplaceMesh,
                           Field(discriminator="mode")]] = Field(min_length=1, max_length=16)
-    cameras: list[Camera] = Field(default_factory=list, max_length=8)
+    cameras: list[Camera] = Field(default_factory=list, max_length=8, description="Optional before and after views. Leave it empty to get the package only. / Vistas de antes y después, opcionales. Vacío entrega solo el paquete.")
     view_size: int = Field(384, ge=256, le=1024)
 
     @model_validator(mode="after")
     def check_views(self):
-        if any(isinstance(edit, LocalEdit) for edit in self.edits) and not self.cameras:
-            raise ValueError("Provide comparison cameras. / Indica las cámaras para la comparación.")
         if len({camera.name for camera in self.cameras}) != len(self.cameras):
             raise ValueError("Use distinct camera names. / Usa nombres de cámara distintos.")
         return self
@@ -450,6 +455,30 @@ class Picture(Lookup):
 
 class Undo(Lookup):
     restore: bool = False
+
+
+class PackageList(Args):
+    include_archived: bool = Field(False, description="Also list withdrawn packages. / Incluye también los paquetes retirados.")
+
+
+class Retire(Args):
+    ids: list[PackageId] = Field(min_length=1, max_length=64)
+    restore: bool = Field(False, description="Bring the packages back. / Recupera los paquetes.")
+
+
+class ViewPixel(Lookup):
+    file: View = Field(description="A view name from articulation_get. / Nombre de una vista de articulation_get.")
+    pixel: tuple[FaceIndex, FaceIndex] | None = Field(None, description="Pixel [x, y] from the top left. / Píxel [x, y] desde arriba a la izquierda.")
+    box: tuple[FaceIndex, FaceIndex, FaceIndex, FaceIndex] | None = Field(
+        None, description="Pixel box [left, top, right, bottom], right and bottom excluded. / Caja [izquierda, arriba, derecha, abajo], con derecha y abajo excluidos.")
+
+    @model_validator(mode="after")
+    def check_area(self):
+        if (self.pixel is None) == (self.box is None):
+            raise ValueError("Give one pixel or one box. / Indica un píxel o una caja.")
+        if self.box and (self.box[0] >= self.box[2] or self.box[1] >= self.box[3]):
+            raise ValueError("The box needs a positive width and height. / La caja necesita anchura y altura positivas.")
+        return self
 
 
 class SourcePick(Args):
@@ -493,6 +522,18 @@ def undo(services, args):
     return service.undo(services.config.data_dir, args.id, args.restore)
 
 
+def packages(services, args):
+    return service.packages(services.config.data_dir, args.include_archived)
+
+
+def retire(services, args):
+    return service.retire(services.config.data_dir, args.ids, args.restore)
+
+
+def view_pixel(services, args):
+    return service.view_pixel(services.config.data_dir, args.id, args.file, args.box or (*args.pixel, args.pixel[0] + 1, args.pixel[1] + 1))
+
+
 def pick(services, args):
     return service.pick(args.model_dump(mode="json"))
 
@@ -521,6 +562,21 @@ TOOLS = [
     Tool("articulation_pick", "Resolve a viewer ray to a source face. Resuelve un rayo del visor a una cara de origen.\n"
          "Sinónimos: localizar una cara de origen, identificar el triángulo señalado, seleccionar desde el visor.",
          SourcePick, ann(True), pick, timeout_s=90),
+    Tool("articulation_view_pixel", "Name the part and material under a pixel of a view. Qué pieza ocupa un píxel de una vista.\n"
+         "Casts rays from the camera of that view into the posed scene. For a box it returns every part with its share. "
+         "Lanza rayos desde la cámara de esa vista sobre la escena en su pose. Con una caja devuelve cada pieza y su proporción.\n"
+         "Sinónimos: qué malla es esto, qué hay en este punto, identificar una mancha, pieza y material de un píxel.",
+         ViewPixel, ann(True), view_pixel, timeout_s=90),
+    Tool("articulation_packages", "List articulation packages, newest first. Lista los paquetes de articulación.\n"
+         "Marks the intermediate ones that a later package already uses as its source, with their size on disk. "
+         "Señala los intermedios que otro paquete posterior ya usa como origen, con lo que ocupan.\n"
+         "Sinónimos: paquetes descartados, limpiar articulaciones, qué ocupa, versiones del rig.",
+         PackageList, ann(True), packages),
+    Tool("articulation_retire", "Withdraw or restore several packages at once. Retira o recupera varios paquetes a la vez.\n"
+         "Files move to an archive folder and stay there, and the result carries the arguments that bring them back. "
+         "Los ficheros pasan a una carpeta de archivo y se conservan. La respuesta incluye los argumentos para recuperarlos.\n"
+         "Sinónimos: retirar intermedios, deshacer la limpieza, recuperar un paquete.",
+         Retire, ann(idempotent=True), retire),
     Tool("articulation_undo", "Withdraw or restore a package. Deshacer articulación.\nReturns arguments to reverse the operation. "
          "Retira o restaura un paquete generado.\n"
          "Sinónimos: deshacer la articulación, retirar el paquete articulado, restaurar el rig.", Undo, ann(idempotent=True), undo),
