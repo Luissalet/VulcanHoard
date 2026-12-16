@@ -61,6 +61,7 @@
     }
   },
   "x-family": {
+    "link_check": {"health_tool": "heron_link_health"},
     "standalone": false,
     "agent_contract": true,
     "absorbed_by": {

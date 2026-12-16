@@ -23,6 +23,8 @@ LINK_HEALTH_IDS = {
     'daedalus': 'daedalus',
     'gepetto': 'gepetto',
     'gulliver': 'gulliver',
+    'heron': 'heron',
+    'plato': 'platos',
 }
 
 
