@@ -32,7 +32,6 @@ import os
 import re
 import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 import time
@@ -45,6 +44,7 @@ from .family_tools import import_file, model_ref
 from .geometry import _load
 from .gltf_validate import validate_export
 from .hoard_link import atomic
+from .hoard_link._process import run_hidden
 
 
 def _app_root() -> Path:
@@ -126,8 +126,8 @@ def _run_meshopt(vertices: np.ndarray, faces: np.ndarray, target_faces: int, tar
                 handle.write(lock.tobytes())
         options = {"mode": mode, "target_index_count": int(target_faces) * 3, "target_error_mm": float(target_error or 0),
                    "keep_borders": bool(keep_borders)}
-        done = subprocess.run([_node(), str(MESHOPT_SCRIPT), str(source), str(target), json.dumps(options)], cwd=str(REPO),
-                              capture_output=True, text=True, timeout=NODE_TIMEOUT_S, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        done = run_hidden([_node(), str(MESHOPT_SCRIPT), str(source), str(target), json.dumps(options)], cwd=str(REPO),
+                              capture_output=True, text=True, timeout=NODE_TIMEOUT_S)
         if done.returncode != 0:
             raise RuntimeError(f"meshoptimizer failed: {(done.stderr or done.stdout).strip()[-400:]}")
         report = json.loads(done.stdout.strip().splitlines()[-1])
@@ -549,8 +549,8 @@ def export_web_glb(services, model_id: int, force: bool = False) -> dict:
         with tempfile.TemporaryDirectory(prefix="vulcan-glb-") as tmp:
             source, target = Path(tmp) / "in.glb", Path(tmp) / "out.glb"
             source.write_bytes(plain)
-            done = subprocess.run([_node(), str(GLTFPACK_CLI), "-i", str(source), "-o", str(target), "-cc"], cwd=str(REPO),
-                                  capture_output=True, text=True, timeout=NODE_TIMEOUT_S, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            done = run_hidden([_node(), str(GLTFPACK_CLI), "-i", str(source), "-o", str(target), "-cc"], cwd=str(REPO),
+                                  capture_output=True, text=True, timeout=NODE_TIMEOUT_S)
             if done.returncode == 0 and target.is_file():
                 atomic.write_bytes_atomic(path, target.read_bytes())
                 compressed, tool = True, "gltfpack -cc (meshoptimizer)"

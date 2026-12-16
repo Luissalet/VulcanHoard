@@ -29,6 +29,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 from .hoard_link import atomic
+from .hoard_link._process import run_hidden
 
 FILE_NAME = 'anim_targets.json'
 ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{1,47}$')
@@ -1254,7 +1255,7 @@ def reimport(path):
     script = REPO / 'scripts' / 'anim_reimport.mjs'
     if not node or not script.is_file() or not (REPO / 'node_modules' / 'three' / 'package.json').is_file():
         return {'ok': False, 'available': False, 'reason': 'node and the three package are needed for the independent reimport'}
-    done = subprocess.run([node, str(script), str(path)], capture_output=True, text=True, timeout=NODE_TIMEOUT_S, cwd=str(REPO))
+    done = run_hidden([node, str(script), str(path)], capture_output=True, text=True, timeout=NODE_TIMEOUT_S, cwd=str(REPO))
     if done.returncode:
         return {'ok': False, 'available': True, 'reason': (done.stderr or done.stdout)[-800:]}
     return {'ok': True, 'available': True, **json.loads(done.stdout)}

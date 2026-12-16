@@ -3,6 +3,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from vulcan.hoard_link._process import run_hidden
+
 ROOT=Path(__file__).resolve().parents[1]
 RUNTIMES=(Path('E:/Development/Tools/engines') if os.name=='nt'
           else Path.home()/'.local/share/daedalus/engines')
@@ -36,9 +38,9 @@ class Config:
     @staticmethod
     def devices():
         try:
-            result=subprocess.run(
+            result=run_hidden(
                 ['nvidia-smi','--query-gpu=index,uuid,name,memory.total,memory.used','--format=csv,noheader,nounits'],
-                capture_output=True,text=True,check=True,timeout=5,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                capture_output=True,text=True,check=True,timeout=5)
             devices=[]
             for line in result.stdout.splitlines():
                 index,uuid,name,total,used=[value.strip() for value in line.split(',')]

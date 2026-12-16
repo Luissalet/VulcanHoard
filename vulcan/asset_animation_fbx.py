@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 
 from .hoard_link import atomic
+from .hoard_link._process import run_hidden
 
 WORKER = Path(__file__).with_name('blender_anim_worker.py')
 TIMEOUT_S = 900
@@ -49,10 +50,9 @@ def run_blender(mode, source, target, timeout=TIMEOUT_S):
         raise RuntimeError('Blender not found: install it or set VULCAN_BLENDER to blender.exe.')
     with tempfile.TemporaryDirectory(prefix='vulcan-fbx-') as tmp:
         summary = Path(tmp) / 'summary.json'
-        flags = 0x08000000 if os.name == 'nt' else 0  # no console window
-        done = subprocess.run([blender, '-b', '--factory-startup', '--python-exit-code', '3', '--python', str(WORKER), '--', mode,
-                               str(source), str(target), str(summary)], capture_output=True, text=True, timeout=timeout,
-                              creationflags=flags, encoding='utf-8', errors='replace')
+        done = run_hidden([blender, '-b', '--factory-startup', '--python-exit-code', '3', '--python', str(WORKER), '--', mode,
+                           str(source), str(target), str(summary)], capture_output=True, text=True, timeout=timeout,
+                          encoding='utf-8', errors='replace')
         if done.returncode or not summary.is_file() or not Path(target).is_file():
             tail = '\n'.join((done.stdout or '').splitlines()[-6:] + (done.stderr or '').splitlines()[-6:])
             raise RuntimeError(f'Blender could not convert the file ({mode}): {tail[-700:]}')

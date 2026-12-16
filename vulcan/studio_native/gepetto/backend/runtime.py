@@ -1,6 +1,7 @@
 """Observed Ollama and GPU state; model operations remain asynchronous."""
 
-import csv, io, json, re, subprocess, threading, time
+import csv, io, json, re, threading, time
+from vulcan.hoard_link._process import run_hidden
 from vulcan.studio import global_http as httpx
 from .vision import OLLAMA
 
@@ -41,7 +42,7 @@ def snapshot():
         except Exception as e:
             data["ollamaError"] = str(e)[:200]
         try:
-            result = subprocess.run(
+            result = run_hidden(
                 [
                     "nvidia-smi",
                     "--query-gpu=index,name,memory.total,memory.used,utilization.gpu,temperature.gpu",
@@ -50,7 +51,6 @@ def snapshot():
                 capture_output=True,
                 text=True,
                 timeout=3,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 check=True,
             )
 

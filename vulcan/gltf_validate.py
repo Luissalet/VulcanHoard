@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 from .hoard_link import atomic
+from .hoard_link._process import run_hidden
 
 
 def _app_root() -> Path:
@@ -82,9 +83,8 @@ def validate_path(path, timeout: int = TIMEOUT_S, max_issues: int = MAX_ISSUES) 
     if not available():
         return {"status": "not_installed", "message": status()["note"]}
     try:
-        done = subprocess.run([_node(), str(SCRIPT), str(file), "--max-issues", str(max_issues)], cwd=str(REPO), capture_output=True,
-                              text=True, encoding="utf-8", errors="replace", timeout=timeout,
-                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        done = run_hidden([_node(), str(SCRIPT), str(file), "--max-issues", str(max_issues)], cwd=str(REPO), capture_output=True,
+                              text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return {"status": "timeout", "message": f"The validator took more than {timeout} s."}
     except OSError as error:

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from shutil import copyfile
-import subprocess
 import tempfile
 from pathlib import Path
 from typing import Annotated, Literal
@@ -14,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .asset_inspection import read_gltf, sha256_of
 from .blender_render import find_blender
+from .hoard_link._process import run_hidden
 from .hoard_link.agentkit import Tool, ann
 
 Coordinate = Annotated[float, Field(ge=-5, le=5)]
@@ -195,11 +195,10 @@ def build(services, args: Build) -> dict:
         recipe.write_text(json.dumps(spec), encoding="utf-8")
         output = Path(scratch) / "output"
         output.mkdir()
-        result = subprocess.run(
+        result = run_hidden(
             [blender, "--background", "--factory-startup", "--threads", "2", "--python-exit-code", "1",
              "--python", str(worker), "--", str(recipe), str(output)],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if result.returncode:
             raise RuntimeError("Blocking failed. / Falló el bloqueo.\n" + (result.stdout + result.stderr)[-2400:])
@@ -260,12 +259,11 @@ def freeze(services, args: Freeze) -> dict:
         copyfile(source, pinned)
         if sha256_of(pinned) != digest:
             raise ValueError("The animation changed. / Ha cambiado la animación.")
-        result = subprocess.run(
+        result = run_hidden(
             [blender, "--background", "--factory-startup", "--disable-autoexec", "--threads", "2",
              "--python-exit-code", "1", "--python", str(worker), "--", "freeze", str(pinned), str(output),
              str(args.frame), str(fps), str(args.print_size_mm or 0), str(args.sheet_wall_mm or 0)],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=85,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if result.returncode or not (output / "pose.glb").is_file():
             raise RuntimeError("Freezing failed. / Ha fallado la congelación.\n" + (result.stdout + result.stderr)[-2400:])

@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from .closed_loop import BLENDER,ROOT
 from .hoard_link.atomic import write_json_atomic
 from . import vision
+from vulcan.hoard_link._process import popen_hidden, run_hidden
 from vulcan.studio import global_http
 
 TERMINAL={'succeeded','failed','cancelled'}
@@ -105,8 +106,8 @@ class PoseQueue:
     def stop_process(self,proc):
         if proc.poll() is not None: return
         if os.name=='nt':
-            subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],capture_output=True,
-                           creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),timeout=10)
+            run_hidden(['taskkill','/PID',str(proc.pid),'/T','/F'],capture_output=True,
+                           timeout=10)
         else:
             proc.terminate()
         try: proc.wait(timeout=10)
@@ -134,11 +135,10 @@ class PoseQueue:
             self.update(rid,provider='global',model=selection['model'])
             self.update(rid,status='running',message='Abriendo el personaje en Blender…')
             with (p/'worker.log').open('w',encoding='utf-8') as log:
-                proc=subprocess.Popen([str(BLENDER),'--background','--factory-startup','--disable-autoexec',
+                proc=popen_hidden([str(BLENDER),'--background','--factory-startup','--disable-autoexec',
                                        '--threads','4',item['source'],'--python-exit-code','1','--python',
                                        str(ROOT/'blender/reference_pose_worker.py'),'--',str(config.resolve())],
-                                      cwd=str(ROOT),env=env,stdout=log,stderr=subprocess.STDOUT,
-                                      creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+                                      cwd=str(ROOT),env=env,stdout=log,stderr=subprocess.STDOUT)
                 message=''
                 while proc.poll() is None:
                     if cancel.wait(.5):
