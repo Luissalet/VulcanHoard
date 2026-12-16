@@ -75,7 +75,7 @@ class SendArgs(BaseModel):
     to: Literal["remodel", "colour", "thermal", "batch", "enclosure"] = Field(
         description="remodel = editable sculpting project; colour = colouring project; thermal = thermal study; batch = workshop plan; enclosure = case of a sensor record.")
     project: str = Field("", max_length=500, description="hoard://atlas/project/<id> that keeps the files. Defaults to the last one used for this piece.")
-    material: str = Field("PLA", max_length=80, description="thermal: material name.")
+    material: str = Field("abs", max_length=80, description="thermal: material id of the study app, e.g. abs, aluminium_6061_t6, copper, fr4_board or steel_s235.")
     ambient_c: float = Field(20.0, ge=-273.15, le=2000, allow_inf_nan=False, description="thermal: ambient temperature in °C.")
     quantity: int = Field(1, ge=1, le=100000, description="batch: how many finished sets.")
     requested_by: str = Field("", max_length=10, pattern=r"^(\d{4}-\d{2}-\d{2})?$", description="batch: date needed, YYYY-MM-DD.")
@@ -449,6 +449,9 @@ def receive(services, delivery: VariantDelivery) -> dict:
             path.unlink(missing_ok=True)
             return _failed(delivery.request_id, "invalid_geometry", message=str(error)[:300])
         model_id = indexed["id"]
+        if indexed["created"]:      # the stored file name carries digests; the person sees the name it was sent with
+            sent_name = re.sub(r"\s*\(\d+\)$", "", Path(filename).stem).replace("_", " ").replace("-", " ").strip()
+            services.models.patch(model_id, {"name": sent_name[:1].upper() + sent_name[1:] or "Variant"})
         model = services.models.get(model_id)
         origin_app = (fam_open.parse(delivery.origin.uri) or {}).get("app") or ""
         base = services.models.get(parent) if parent and parent != model_id else None
@@ -600,7 +603,7 @@ def _payload(services, args: SendArgs, model: dict, project: dict) -> dict:
     if args.to == "remodel":
         return {"mesh": asset, "unit": "mm", "up": "+Z", "handedness": "right"}
     if args.to == "thermal":
-        return {"mesh": asset, "unit": "mm", "material": args.material.strip() or "PLA", "ambient_c": args.ambient_c}
+        return {"mesh": asset, "unit": "mm", "material": args.material.strip() or "abs", "ambient_c": args.ambient_c}
     colours = [c.upper() for c in args.palette if re.fullmatch(r"#[0-9a-fA-F]{6}", c)]
     if not colours:
         row = _row(services, model["id"]) or {}

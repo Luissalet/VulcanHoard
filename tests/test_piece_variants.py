@@ -99,6 +99,7 @@ def test_a_coloured_variant_is_catalogued_next_to_its_original_once(services, tm
     assert answer["status"] == "done" and answer["details"]["kind"] == "colour" and answer["details"]["linked"]
     variant = variants.model_id_of(answer["result"]["uri"])
     stored = services.models.get(variant)
+    assert stored["name"] == "Bracket variant"
     assert answer["result"]["revision"] == stored["sha256"] and stored["volume_cm3"] == pytest.approx(8)
     assert call_tool(services, "catalogue_variant", request) == answer
     assert call_tool(services, "family_delivery_get", {"request_id": "r1"}) == answer

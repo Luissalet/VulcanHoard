@@ -48,6 +48,12 @@ En la biblioteca, `asset_uv_inspect` recibe `id` o `path` absoluto. Equivale a *
 
 En `materials`, `coverage_pct` incluye `overlap_pct`. Ambos estiman el porcentaje del cuadro 0–1 sobre una rejilla de 128 × 128 centros y son nulos si no hay UV. `preview_png` es un PNG en base64. Los recuentos en `pieces` indican primitivas sin UV y caras sin área o fuera del cuadro. Los índices de malla, primitiva y ejemplos de caras parten de cero. No se comparan materiales distintos. Confirma la intención de simetría o repetición antes de recomendar cambios.
 
+## Variantes de una pieza
+
+`piece_get` recibe el `id` o la `uri` de cualquier modelo y devuelve la pieza: original, variantes de forma y de color, medidas, revisión, colores, procedencia y lo que otras apps han hecho con cada una. `piece_link` relaciona o separa un modelo y `piece_compare` da la tabla de diferencias (`surface=true` mide la separación entre superficies). `catalogue_variant` recibe STL, OBJ, 3MF o GLB de un proyecto compartido, comprueba tamaño y huella, convierte a milímetros y lo relaciona con su origen. `family_delivery_get` recupera la respuesta. `variant_send` lleva la variante exacta a `remodel`, `colour`, `thermal`, `batch` o `enclosure`, y `variant_projects` lista los proyectos compartidos. La carcasa de sensor depende de que la app de destino publique `attach_enclosure`; mientras falte responde `not_supported_yet`. Guía en docs/PIECE-VARIANTS.md.
+
+En los acabados articulados, `cameras` es opcional, `blur_px` desenfoca la ilustración antes de proyectarla, `articulation_view_pixel` dice qué pieza y material ocupan un píxel o una caja de una vista, `articulation_packages` lista los paquetes y señala los intermedios, y `articulation_retire` retira o recupera varios.
+
 ## Bloqueo de primitivas
 
 En Windows, `VULCAN_BLENDER_VERSION=4.3` fija la versión de Blender para los

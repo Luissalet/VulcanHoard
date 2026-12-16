@@ -59,6 +59,10 @@ El informe cuenta los triángulos sin UV, sin área o fuera del cuadro por primi
 
 Admite GLB sin compresión con triángulos y datos internos, hasta un millón de triángulos, 128 materiales y 2048 primitivas. El mismo informe está disponible en `GET /library/api/models/{id}/uv-inspection` y en MCP con `asset_uv_inspect` y el `id` de biblioteca o la ruta absoluta `path` del GLB.
 
+## Variantes de una pieza
+
+La ficha de un modelo muestra las variantes hechas desde el mismo original: copias simplificadas, atlas UV y las versiones coloreadas o remodeladas que entregan otras apps de la familia. Cada una lleva su imagen, medidas, volumen, colores y el cambio respecto al original. Compara dos lado a lado con una sola cámara y mide la separación entre sus superficies. **Llevar a otra app** envía la variante exacta a un estudio térmico, a un proyecto de color, a uno de escultura, a un plan de taller o al registro de un sensor, y la respuesta queda enlazada en ella. En [variantes de una pieza](docs/PIECE-VARIANTS.md) están las herramientas MCP y las rutas HTTP.
+
 ## Cómo ejecutarlo
 
 El paquete declara Python 3.11 o superior y requiere SQLite con FTS5. Para compilar la interfaz y usar las herramientas basadas en Node, usa Node 22.13 o superior. El escaneo y las miniaturas usan la CPU. Blender, ComfyUI, el motor de modelado con código y el entorno GPU y los pesos de Daedalus solo hacen falta para las operaciones que los usan. Consulta [la instalación del estudio](docs/STUDIO.md).

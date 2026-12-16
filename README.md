@@ -59,6 +59,10 @@ The report counts triangles with missing UVs, zero area or coordinates outside t
 
 Use an uncompressed GLB with embedded triangle meshes, up to 1 million triangles, 128 materials and 2,048 primitives. The same report is available through `GET /library/api/models/{id}/uv-inspection` and MCP `asset_uv_inspect` with a library `id` or absolute GLB `path`.
 
+## Variants of a piece
+
+A model page shows every variant made from the same original: simplified copies, UV layouts and the coloured or remodelled versions that other apps of the family deliver. Each one has its picture, size, volume, colours and the change against the original. Compare two side by side with one camera and measure the gap between their surfaces. **Take to another app** sends the exact variant to a thermal study, a colouring project, a sculpting project, a workshop plan or a sensor record, and the answer stays linked to it. See [variants of a piece](docs/PIECE-VARIANTS.md) for the MCP tools and the HTTP routes.
+
 ## Run it
 
 The source package declares Python 3.11 or newer and requires SQLite with FTS5. For the frontend build and the Node-based tools, use Node 22.13 or newer. The library scan and thumbnails use the CPU. Blender, ComfyUI, the code-modelling engine and the Daedalus GPU environment and weights are needed only for the operations that use them. See [studio setup](docs/STUDIO.md).

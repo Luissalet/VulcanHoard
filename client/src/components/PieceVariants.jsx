@@ -94,7 +94,7 @@ function LinkForm({ id, onLinked }) {
 
 function SendForm({ variant, project, onSent }) {
   const [to, setTo] = useState("thermal"), [projects, setProjects] = useState(null), [busy, setBusy] = useState(false), [answer, setAnswer] = useState(null);
-  const [fields, setFields] = useState({ project: project?.uri || "", material: "PLA", ambient_c: "20", quantity: "1", requested_by: "", design: "", study: "" });
+  const [fields, setFields] = useState({ project: project?.uri || "", material: "abs", ambient_c: "20", quantity: "1", requested_by: "", design: "", study: "" });
   const edit = (key) => (event) => setFields((previous) => ({ ...previous, [key]: event.target.value }));
   useEffect(() => {
     api.sharedProjects().then((reply) => {
@@ -123,7 +123,8 @@ function SendForm({ variant, project, onSent }) {
         {projects && !projects.projects.length && <option value="">{projects.ok ? tr("No hay proyectos activos", "No active projects") : tr("Los proyectos no responden", "The projects do not answer")}</option>}
         {projects?.projects.map((item) => <option key={item.uri} value={item.uri}>{item.name}</option>)}
       </select></div>
-    {to === "thermal" && <><div><label className="label" htmlFor="send-material">{tr("Material", "Material")}</label><input id="send-material" {...text} required value={fields.material} onChange={edit("material")} /></div>
+    {to === "thermal" && <><div><label className="label" htmlFor="send-material">{tr("Material", "Material")}</label><input id="send-material" list="send-materials" {...text} required value={fields.material} onChange={edit("material")} />
+        <datalist id="send-materials">{["abs", "aluminium_6061_t6", "copper", "fr4_board", "steel_s235"].map((name) => <option key={name} value={name} />)}</datalist></div>
       <div><label className="label" htmlFor="send-ambient">{tr("Temperatura ambiente (°C)", "Ambient temperature (°C)")}</label><input id="send-ambient" {...text} type="number" step="any" required value={fields.ambient_c} onChange={edit("ambient_c")} /></div></>}
     {to === "batch" && <><div><label className="label" htmlFor="send-quantity">{tr("Unidades", "Units")}</label><input id="send-quantity" {...text} type="number" min="1" required value={fields.quantity} onChange={edit("quantity")} /></div>
       <div><label className="label" htmlFor="send-date">{tr("Para cuándo", "Needed by")}</label><input id="send-date" {...text} type="date" required value={fields.requested_by} onChange={edit("requested_by")} /></div></>}
@@ -134,7 +135,7 @@ function SendForm({ variant, project, onSent }) {
       {answer && <span role="status" className="text-[13px]" data-send-status={answer.status}>
         {answer.status === "done" ? <hoard-links endpoint={familyUrl("open").pathname} describe="false" fallback="tab"><a href={answer.result.uri}>{tr("Abrir el resultado", "Open the result")}</a></hoard-links>
           : answer.status === "pending" ? tr("En curso. Aparecerá en la ficha de la variante.", "In progress. It will appear on the variant.")
-            : answer.text || (ERRORS[answer.code] || (() => answer.message || answer.code))()}</span>}
+            : answer.text || answer.details?.questions?.join(" ") || (ERRORS[answer.code] || (() => answer.message || answer.code))()}</span>}
     </div>
   </form>;
 }

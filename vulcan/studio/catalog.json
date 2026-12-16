@@ -17700,8 +17700,8 @@
           "type": "string"
         },
         "material": {
-          "default": "PLA",
-          "description": "thermal: material name.",
+          "default": "abs",
+          "description": "thermal: material id of the study app, e.g. abs, aluminium_6061_t6, copper, fr4_board or steel_s235.",
           "maxLength": 80,
           "title": "Material",
           "type": "string"
