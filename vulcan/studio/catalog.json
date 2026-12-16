@@ -17507,6 +17507,500 @@
   },
   {
     "module": "library",
+    "native_name": "piece_get",
+    "name": "piece_get",
+    "description": "One piece with its geometric and colour variants. Keywords: variantes, ficha de la pieza.\nEvery model made from the same original, with size, volume, triangles, whether it is closed, colours, where it came from, the change against the base and what has been made with it in other apps (studies, plans, colour projects).\nSinónimos: versiones de esta pieza, variantes de color, variantes de forma, qué estudios tiene.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Any model of the piece.",
+          "title": "Id"
+        },
+        "uri": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Or its address, hoard://vulcan/model/<id>.",
+          "title": "Uri"
+        }
+      },
+      "title": "PieceArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "piece_link",
+    "name": "piece_link",
+    "description": "Relate two library models as variants of one piece, or separate one (write). Keywords: relacionar variantes.\nWith variant_of the model joins that piece. Without it the model leaves the piece it was in. Files and notes do not change.\nSinónimos: es una variante de, agrupar versiones, separar una variante, misma pieza.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "The model that is the variant.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "variant_of": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The model it comes from. Omit it to take the model out of its piece.",
+          "title": "Variant Of"
+        },
+        "kind": {
+          "default": "",
+          "description": "What changed. Empty works it out from the meshes.",
+          "enum": [
+            "",
+            "geometry",
+            "colour"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "Short name of the variant, such as 'walnut' or '2 mm wall'.",
+          "maxLength": 120,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "LinkArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "piece_compare",
+    "name": "piece_compare",
+    "description": "Compare two variants: measures, differences and colours. Keywords: comparar variantes.\nReturns each size, volume, area and triangle count with the difference in value and percent, and the colours they share or not. surface=true adds the measured distance between both surfaces.\nSinónimos: qué cambia entre estas dos, lado a lado, diferencia de medidas, diferencia de color.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "minimum": 1,
+          "title": "A",
+          "type": "integer"
+        },
+        "b": {
+          "minimum": 1,
+          "title": "B",
+          "type": "integer"
+        },
+        "surface": {
+          "default": false,
+          "description": "Also measure the distance between both surfaces as they are placed.",
+          "title": "Surface",
+          "type": "boolean"
+        },
+        "tolerance_mm": {
+          "default": 0.1,
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Tolerance Mm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "CompareVariantsArgs",
+      "type": "object",
+      "x-timeout-s": 120.0
+    },
+    "x-timeout-s": 120.0
+  },
+  {
+    "module": "library",
+    "native_name": "variant_send",
+    "name": "variant_send",
+    "description": "Send one exact variant to another app and keep its answer (write). Keywords: enviar variante.\nremodel opens it as an editable sculpting project, colour as a colouring project with its separate bodies as regions, thermal as a thermal study, batch as a workshop plan and enclosure attaches it to a sensor record. Repeating a request returns the same result.\nSinónimos: colorear esta pieza, estudio térmico, planificar la fabricación, carcasa del sensor, remodelar.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Library model id: the exact variant to send.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "to": {
+          "description": "remodel = editable sculpting project; colour = colouring project; thermal = thermal study; batch = workshop plan; enclosure = case of a sensor record.",
+          "enum": [
+            "remodel",
+            "colour",
+            "thermal",
+            "batch",
+            "enclosure"
+          ],
+          "title": "To",
+          "type": "string"
+        },
+        "project": {
+          "default": "",
+          "description": "hoard://atlas/project/<id> that keeps the files. Defaults to the last one used for this piece.",
+          "maxLength": 500,
+          "title": "Project",
+          "type": "string"
+        },
+        "material": {
+          "default": "PLA",
+          "description": "thermal: material name.",
+          "maxLength": 80,
+          "title": "Material",
+          "type": "string"
+        },
+        "ambient_c": {
+          "default": 20.0,
+          "description": "thermal: ambient temperature in °C.",
+          "maximum": 2000,
+          "minimum": -273.15,
+          "title": "Ambient C",
+          "type": "number"
+        },
+        "quantity": {
+          "default": 1,
+          "description": "batch: how many finished sets.",
+          "maximum": 100000,
+          "minimum": 1,
+          "title": "Quantity",
+          "type": "integer"
+        },
+        "requested_by": {
+          "default": "",
+          "description": "batch: date needed, YYYY-MM-DD.",
+          "maxLength": 10,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "title": "Requested By",
+          "type": "string"
+        },
+        "also": {
+          "description": "batch: other model ids to make in the same plan.",
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 60,
+          "title": "Also",
+          "type": "array"
+        },
+        "palette": {
+          "description": "colour: starting colours as #RRGGBB. Defaults to the variant's own.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Palette",
+          "type": "array"
+        },
+        "design": {
+          "default": "",
+          "description": "enclosure: hoard:// address of the sensor record.",
+          "maxLength": 500,
+          "title": "Design",
+          "type": "string"
+        },
+        "study": {
+          "default": "",
+          "description": "enclosure: hoard:// address of the thermal study, if any.",
+          "maxLength": 500,
+          "title": "Study",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "to"
+      ],
+      "title": "SendArgs",
+      "type": "object",
+      "x-timeout-s": 180.0
+    },
+    "x-timeout-s": 180.0
+  },
+  {
+    "module": "library",
+    "native_name": "variant_projects",
+    "name": "variant_projects",
+    "description": "Shared projects that can keep the files of a delivery. Keywords: proyecto compartido.\nSinónimos: a qué proyecto envío, proyectos activos.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "default": "",
+          "maxLength": 200,
+          "title": "Query",
+          "type": "string"
+        }
+      },
+      "title": "ProjectsArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "catalogue_variant",
+    "name": "catalogue_variant",
+    "description": "Receive a geometry from another app as a library variant (write). Keywords: catalogar variante.\nDownloads the exact revision, checks its size and digest, converts it to millimetres, measures it and relates it to the variant it comes from. The same request returns the same result.\nSinónimos: recibir una variante, catalogar un 3MF coloreado, añadir la pieza remodelada.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Asset": {
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/Ref"
+            },
+            "mime": {
+              "title": "Mime",
+              "type": "string"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-fA-F]{64}$",
+              "title": "Sha256",
+              "type": "string"
+            },
+            "size_bytes": {
+              "minimum": 0,
+              "title": "Size Bytes",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "file",
+            "mime",
+            "sha256",
+            "size_bytes"
+          ],
+          "title": "Asset",
+          "type": "object"
+        },
+        "Ref": {
+          "properties": {
+            "uri": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Uri",
+              "type": "string"
+            },
+            "revision": {
+              "maxLength": 300,
+              "minLength": 1,
+              "title": "Revision",
+              "type": "string"
+            },
+            "locator": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Locator"
+            }
+          },
+          "required": [
+            "uri",
+            "revision"
+          ],
+          "title": "Ref",
+          "type": "object"
+        },
+        "VariantPayload": {
+          "properties": {
+            "geometry": {
+              "$ref": "#/$defs/Asset"
+            },
+            "preview": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Asset"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "m"
+              ],
+              "title": "Unit",
+              "type": "string"
+            },
+            "variant_of": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Ref"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "geometry",
+            "unit"
+          ],
+          "title": "VariantPayload",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "request_id": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "flow_id": {
+          "default": "",
+          "maxLength": 300,
+          "title": "Flow Id",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Ref"
+        },
+        "scope": {
+          "additionalProperties": true,
+          "title": "Scope",
+          "type": "object"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ref"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "payload": {
+          "$ref": "#/$defs/VariantPayload"
+        }
+      },
+      "required": [
+        "v",
+        "request_id",
+        "origin",
+        "payload"
+      ],
+      "title": "VariantDelivery",
+      "type": "object",
+      "x-timeout-s": 180.0
+    },
+    "x-timeout-s": 180.0
+  },
+  {
+    "module": "library",
+    "native_name": "family_delivery_get",
+    "name": "family_delivery_get",
+    "description": "Recover the result of a received delivery by its request ID. Keywords: entrega recibida.\nSinónimos: recibo, qué pasó con la entrega.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "request_id": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "title": "RequestArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
     "native_name": "articulation_build",
     "name": "articulation_build",
     "description": "Split and rig an inferred mesh. Selección, corte, reparación y articulación.\nSinónimos: separar y articular una malla, preparar piezas móviles, cortar y reparar encastres.\nSelect by region, plane, colour or seed; cap boundaries, repair named seams, discard debris and rig separate pieces. Creates a new editable package with source face provenance, GLB, frozen poses and optional same-camera previews. Build a clipped panel from a pinned dossier. Use articulation_undo to revert. Selecciona por región, plano, color, semilla o caras de origen. Repara encastres, articula piezas y construye paneles desde un expediente fijado.",
@@ -18862,6 +19356,14 @@
               "title": "Opacity",
               "type": "number"
             },
+            "blur_px": {
+              "default": 0,
+              "description": "Gaussian blur of the artwork before it is projected, as a radius in image pixels. Use it when sharp artwork looks speckled on a coarse surface. / Desenfoque gaussiano de la ilustración antes de proyectarla, en píxeles de la imagen.",
+              "maximum": 64,
+              "minimum": 0,
+              "title": "Blur Px",
+              "type": "number"
+            },
             "surface": {
               "anyOf": [
                 {
@@ -19169,6 +19671,14 @@
               ],
               "default": null,
               "title": "Attribute"
+            },
+            "blur_px": {
+              "default": 0,
+              "description": "Gaussian blur of the artwork before it is projected, as a radius in image pixels. Use it when sharp artwork looks speckled on a coarse surface. / Desenfoque gaussiano de la ilustración antes de proyectarla, en píxeles de la imagen.",
+              "maximum": 64,
+              "minimum": 0,
+              "title": "Blur Px",
+              "type": "number"
             },
             "visibility_directions": {
               "description": "Additional directions towards the viewer. All samples use the same artwork projection. / Direcciones adicionales hacia el visor. Todas las muestras usan la misma proyección de la ilustración.",
@@ -19990,6 +20500,7 @@
           "type": "array"
         },
         "cameras": {
+          "description": "Optional before and after views. Leave it empty to get the package only. / Vistas de antes y después, opcionales. Vacío entrega solo el paquete.",
           "items": {
             "$ref": "#/$defs/Camera"
           },
@@ -20171,6 +20682,163 @@
       "x-timeout-s": 90.0
     },
     "x-timeout-s": 90.0
+  },
+  {
+    "module": "library",
+    "native_name": "articulation_view_pixel",
+    "name": "articulation_view_pixel",
+    "description": "Name the part and material under a pixel of a view. Qué pieza ocupa un píxel de una vista.\nCasts rays from the camera of that view into the posed scene. For a box it returns every part with its share. Lanza rayos desde la cámara de esa vista sobre la escena en su pose. Con una caja devuelve cada pieza y su proporción.\nSinónimos: qué malla es esto, qué hay en este punto, identificar una mancha, pieza y material de un píxel.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "file": {
+          "description": "A view name from articulation_get. / Nombre de una vista de articulation_get.",
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,100}\\.png$",
+          "title": "File",
+          "type": "string"
+        },
+        "pixel": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pixel [x, y] from the top left. / Píxel [x, y] desde arriba a la izquierda.",
+          "title": "Pixel"
+        },
+        "box": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pixel box [left, top, right, bottom], right and bottom excluded. / Caja [izquierda, arriba, derecha, abajo], con derecha y abajo excluidos.",
+          "title": "Box"
+        }
+      },
+      "required": [
+        "id",
+        "file"
+      ],
+      "title": "ViewPixel",
+      "type": "object",
+      "x-timeout-s": 90.0
+    },
+    "x-timeout-s": 90.0
+  },
+  {
+    "module": "library",
+    "native_name": "articulation_packages",
+    "name": "articulation_packages",
+    "description": "List articulation packages, newest first. Lista los paquetes de articulación.\nMarks the intermediate ones that a later package already uses as its source, with their size on disk. Señala los intermedios que otro paquete posterior ya usa como origen, con lo que ocupan.\nSinónimos: paquetes descartados, limpiar articulaciones, qué ocupa, versiones del rig.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "include_archived": {
+          "default": false,
+          "description": "Also list withdrawn packages. / Incluye también los paquetes retirados.",
+          "title": "Include Archived",
+          "type": "boolean"
+        }
+      },
+      "title": "PackageList",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "articulation_retire",
+    "name": "articulation_retire",
+    "description": "Withdraw or restore several packages at once. Retira o recupera varios paquetes a la vez.\nFiles move to an archive folder and stay there, and the result carries the arguments that bring them back. Los ficheros pasan a una carpeta de archivo y se conservan. La respuesta incluye los argumentos para recuperarlos.\nSinónimos: retirar intermedios, deshacer la limpieza, recuperar un paquete.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "items": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Ids",
+          "type": "array"
+        },
+        "restore": {
+          "default": false,
+          "description": "Bring the packages back. / Recupera los paquetes.",
+          "title": "Restore",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "title": "Retire",
+      "type": "object"
+    }
   },
   {
     "module": "library",

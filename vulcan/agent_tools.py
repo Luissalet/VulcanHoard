@@ -625,6 +625,10 @@ from .room_tools import ROOM_TOOLS  # noqa: E402 - sketch to a measured textured
 
 TOOLS += ROOM_TOOLS
 
+from .variant_agent_tools import VARIANT_TOOLS  # noqa: E402 - the variants of one piece and the family deliveries
+
+TOOLS += VARIANT_TOOLS
+
 from .articulation.tools import TOOLS as ARTICULATION_TOOLS  # noqa: E402
 
 TOOLS += ARTICULATION_TOOLS

@@ -11,6 +11,7 @@ import { useDraft } from "../useDraft.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import CadParameters from "../components/CadParameters.jsx";
 import ModelComparison from '../components/ModelComparison.jsx';
+import PieceVariants from "../components/PieceVariants.jsx";
 import { LookPanel, PhotosPanel, SimplifyPanel, WebGlbPanel } from "../components/MeshTools.jsx";
 import UvInspection from "../components/UvInspection.jsx";
 import TexturePanel from "../components/TexturePanel.jsx";
@@ -92,6 +93,7 @@ export default function Modelo({ param, query }) {
   const similarRequest = useRef(0);
   const [glbUrl, setGlbUrl] = useState(null);
   const [overlay, setOverlay] = useState(null);
+  const [pieceKey, setPieceKey] = useState(null); // variants of one piece share the point of view
 
   const load = ({ preserve = false } = {}) => {
     const request = ++loadRequest.current;
@@ -225,11 +227,12 @@ export default function Modelo({ param, query }) {
 
       {model.error && <p className="mb-3 text-[13px]" style={{ color: "var(--danger-ink)" }}>{model.error}</p>}
 
+      <PieceVariants model={model} onPiece={setPieceKey} />
       <ModelComparison key={id} model={model} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(280px,2fr)]">
         <div className="min-w-0">
-          {model.status === "ok" ? <Suspense fallback={<div className="viewer"><div className="hud">Cargando visor…</div></div>}><Viewer model={model} glbUrl={glbUrl} onCloseGlb={() => setGlbUrl(null)} overlay={overlay} /></Suspense> : <Thumb model={model} className="rounded-lg border" />}
+          {model.status === "ok" ? <Suspense fallback={<div className="viewer"><div className="hud">Cargando visor…</div></div>}><Viewer model={model} glbUrl={glbUrl} onCloseGlb={() => setGlbUrl(null)} overlay={overlay} pieceKey={pieceKey} /></Suspense> : <Thumb model={model} className="rounded-lg border" />}
           {model.status === "ok" && model.format === "glb" && <UvInspection key={id} id={id} />}
           <CadParameters key={id} id={id} onRegenerated={() => load({ preserve: true })} />
           {model.status === "ok" && <SimplifyPanel model={model} />}

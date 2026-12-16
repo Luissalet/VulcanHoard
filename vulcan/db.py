@@ -112,6 +112,42 @@ MIGRATIONS: list[str] = [
     ALTER TABLE models ADD COLUMN source_ref TEXT;
     ALTER TABLE roots ADD COLUMN imported INTEGER NOT NULL DEFAULT 0;
     """,
+    # 5: geometric and colour variants of one piece, and the deliveries exchanged with the other apps
+    """
+    CREATE TABLE piece_variants (
+      model_id INTEGER PRIMARY KEY REFERENCES models(id) ON DELETE CASCADE,
+      parent_model_id INTEGER REFERENCES models(id) ON DELETE SET NULL,
+      detached INTEGER NOT NULL DEFAULT 0,
+      kind TEXT NOT NULL DEFAULT '',
+      label TEXT NOT NULL DEFAULT '',
+      origin TEXT,
+      variant_of TEXT,
+      palette TEXT,
+      preview_path TEXT,
+      updated_at REAL NOT NULL
+    );
+    CREATE INDEX piece_variants_parent ON piece_variants(parent_model_id);
+    CREATE INDEX models_source_ref ON models(source_ref);
+    CREATE TABLE family_inbox (
+      request_id TEXT NOT NULL,
+      origin TEXT NOT NULL,
+      fingerprint TEXT NOT NULL,
+      response TEXT NOT NULL,
+      created_at REAL NOT NULL,
+      PRIMARY KEY (request_id, origin)
+    );
+    CREATE TABLE family_outbox (
+      request_id TEXT PRIMARY KEY,
+      model_id INTEGER NOT NULL,
+      operation TEXT NOT NULL,
+      app TEXT NOT NULL,
+      arguments TEXT NOT NULL,
+      response TEXT NOT NULL,
+      created_at REAL NOT NULL,
+      updated_at REAL NOT NULL
+    );
+    CREATE INDEX family_outbox_model ON family_outbox(model_id);
+    """,
 ]
 
 

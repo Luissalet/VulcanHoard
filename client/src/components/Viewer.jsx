@@ -11,6 +11,8 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 const MATERIAL = () => new THREE.MeshStandardMaterial({ color: 0xd6cdc0, metalness: 0.05, roughness: 0.65, side: THREE.DoubleSide });
 export const DENSE_TRIANGLES = 300_000; // from here on the dense (virtual geometry) mode is offered when WebGPU exists
 export const WEB_GLB_TO_MM = 1000; // web GLBs are written in metres (glTF units); shown at the library's millimetre scale
+// Moving between variants of one piece keeps the point of view: direction, zoom and framing relative to the model's size.
+let carriedView = null;
 export const hasWebGPU = () => typeof navigator !== "undefined" && !!navigator.gpu;
 
 export function load(format, url) {
@@ -60,7 +62,7 @@ async function makeRenderer(dense) {
 /** three.js viewer: orbit controls, Z-up print orientation, auto-fit, grid at the build plate. `glbUrl` shows a (meshopt
  * compressed) GLB instead of the model file. Dense mode: WebGPU renderer + three-virtual-geometry (cluster LOD picked per
  * frame on the GPU), offered for very dense meshes when the browser has WebGPU; anything failing falls back to WebGL. */
-export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = null, glbNote = null, roomView = false, roomLighting = null }) {
+export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = null, glbNote = null, roomView = false, roomLighting = null, pieceKey = null }) {
   const host = useRef(null);
   const live = useRef({ scene: null, radius: 1, marker: null });
   const [state, setState] = useState({ phase: "loading", error: null });
@@ -149,7 +151,12 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
       camera.position.set(centre.x + distance * (roomView ? 0.38 : 0.62), centre.y - distance * (roomView ? 0.42 : 0.62), centre.z + distance * (roomView ? 0.84 : 0.48));
       camera.updateProjectionMatrix();
       controls.target.copy(centre);
+      if (pieceKey && carriedView?.piece === pieceKey) {
+        controls.target.addScaledVector(carriedView.target, radius);
+        camera.position.copy(controls.target).addScaledVector(carriedView.offset, radius);
+      }
       controls.update();
+      live.current.centre = centre.clone();
       if (!disposed) setShownSize(size.toArray().map((v) => Math.round(v * 100) / 100));
       const span = Math.max(size.x, size.y) * 1.6;
       grid = new THREE.GridHelper(span, 10, 0xd9cfc7, 0xe9e2dc);
@@ -267,6 +274,7 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
         const receipt = {
           source_sha256: model.sha256,
           part: hit.object.userData.articulation_part || hit.object.name,
+          material: (Array.isArray(hit.object.material) ? hit.object.material[hit.face.materialIndex] : hit.object.material)?.name || null,
           displayed_face: hit.faceIndex,
           point: metres(hit.point),
           origin: metres(ray.ray.origin),
@@ -375,6 +383,11 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
     start().catch((error) => !disposed && setState({ phase: "error", error: error.message }));
 
     return () => {
+      if (pieceKey && controls && live.current.centre && !camera.isOrthographicCamera) {
+        const scale = 1 / live.current.radius;
+        carriedView = { piece: pieceKey, target: controls.target.clone().sub(live.current.centre).multiplyScalar(scale),
+          offset: camera.position.clone().sub(controls.target).multiplyScalar(scale) };
+      }
       disposed = true;
       restoreCamera.current = null;
       anim.current.mixer?.stopAllAction();
@@ -508,6 +521,7 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
           </label>
           {cameraError && <span role="status">{tr("Archivo de cámara no válido.", "Invalid camera file.")}</span>}
           {marking && <span role="status">{tr("Selecciona un punto en la malla.", "Select a point on the mesh.")}</span>}
+          {mark && <span role="status" data-marked-part>{tr("Pieza", "Part")}: <b>{mark.part || "—"}</b>{mark.material && <> · {tr("material", "material")}: <b>{mark.material}</b></>}</span>}
           {markUrl && <a className="btn btn-sm" data-contact-receipt download="mesh-contact.json" href={markUrl}>
             {tr("Descargar contacto y recorte", "Download contact and crop")}</a>}
         </div>

@@ -155,6 +155,9 @@
   },
   "notes": "All six modules and automation initially OFF. Explicitly start Vulcan, then vulcan_set_module for a requested function. Discovery uses the complete owned static catalogue without starting any server or native store. Library tool names are preserved; other module tools retain native names/schemas under namespaces. Shared projects retain IDs/revisions/artifact hashes. Text and vision use Faustus global stateless inference only. Native HTTP editors/APIs use /library/, /gepetto/, /daedalus/, /plato/, /heron/, /gulliver/; host control/project/MCP routes remain /api/. Compatibility aliases and real data migration are coordinated separately.",
   "x-family": {
+    "handoffs": [
+      {"v": 1, "tool": "catalogue_variant", "accepts": ["nikias/project", "phidias/project", "seurat/model"], "result_kind": "vulcan/model"}
+    ],
     "compiled_ui": [
       {
         "output": "vulcan/static",
