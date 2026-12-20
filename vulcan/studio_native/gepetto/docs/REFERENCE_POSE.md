@@ -4,7 +4,7 @@ Gepetto’s puede interpretar una carta o fotografía de referencia y guardar un
 
 ## Uso
 
-En **Posar desde imagen**, selecciona una escena Blender o usa la del proyecto actual. Adjunta PNG, JPG o WebP; si no adjuntas nada, se busca `card.png` junto al archivo `.blend`. Elige Codex con sesión iniciada o un modelo visual local de Ollama. Genera, compara referencia y propuesta y descarga la copia. El historial conserva los resultados y permite cancelar un trabajo.
+En **Posar desde imagen**, selecciona una escena Blender o usa la del proyecto actual. Adjunta PNG, JPG o WebP; si no adjuntas nada, se busca `card.png` junto al archivo `.blend`. El análisis usa el modelo global configurado con visión. Genera la propuesta y usa **Ángulo de revisión** para comparar la cámara de referencia con ocho vistas alrededor del personaje y una cenital. Las vistas ortográficas comparten escala y muestran la geometría del rig sin aplicar el relieve. Comprueba los apoyos, la silueta y los solapamientos antes de descargar la copia. El historial conserva los resultados y permite cancelar un trabajo.
 
 En Figure Tools, **Pose from card.png** interpreta directamente la carta de la carpeta del personaje. Guarda un análisis específico de carta y rig en `card_pose.auto.json`; repetir el botón reutiliza ese análisis y la pose de referencia, evitando consumo y deriva acumulativa. No requiere preparar `card_pose.json` a mano. El operador manual anterior sigue disponible para ajustes expertos.
 
@@ -16,13 +16,15 @@ El modelo recibe la referencia y una vista del rig real. Devuelve observaciones 
 
 La cámara usa elevación real; las restricciones de giro siguen el eje anatómico del rig. La pose base persiste para que repetir el proceso no acumule rotaciones. El modo de ajustar solo cámara utiliza la pose real sin resolver articulaciones imaginarias.
 
-Codex utiliza `codex exec`, la sesión existente, un esquema JSON y un entorno temporal sin herramientas de escritura. Envía las dos imágenes al proveedor elegido. Ollama solo se usa al seleccionarlo expresamente y libera el modelo al acabar. `FIGURE_TOOLS_POSE_CPU=1` fuerza ejecución local por CPU. El ajuste geométrico y Blender se ejecutan localmente.
+El ajuste geométrico y Blender se ejecutan localmente.
 
 ## Archivos e integración
 
 El motor compartido está en `pose_engine/`. `scripts/sync_pose_addon.py <carpeta-addon>` actualiza únicamente sus cuatro archivos dentro de una instalación existente de Figure Tools; el registro del operador y el botón pertenecen al addon.
 
-La API ofrece `/api/pose-capabilities`, `/api/pose-runs`, consulta individual, cancelación, descarga de referencia/vista/copia/informe y exportación a una ruta nueva. Las propuestas se guardan en `data/pose-runs/<id>`. El original se abre como entrada, nunca se guarda sobre él. La exportación rechaza sobrescrituras. Las texturas externas conservan rutas absolutas: la copia necesita esos recursos en el equipo; no es un paquete autocontenido.
+La API ofrece `/api/pose-capabilities`, `/api/pose-runs`, consulta individual, cancelación, descarga de referencia/vista/copia/informe y exportación a una ruta nueva. Las propuestas se guardan en `data/pose-runs/<id>`. El original se abre como entrada, nunca se guarda sobre él. La exportación rechaza sobrescrituras. La copia incluye las texturas de imagen estática de los materiales directos. Si una ruta está rota, busca el nombre exacto en `upscaled_chain` junto a la escena. Para otra escena del mismo personaje, activa **Recuperar texturas ausentes** para consultar también el proyecto abierto. Solo se recuperan coincidencias únicas de material y procedencia. Revisa las ausencias indicadas antes de usar el desplazamiento. Las bibliotecas enlazadas, secuencias y otros recursos externos pueden seguir necesitándose.
+
+La consulta de la propuesta por API y MCP devuelve `textures` (incluidas, recuperadas y ausentes) y `views`. Para cada vista, solicita `/api/pose-runs/{rid}/files/{view}.png`. Las propuestas antiguas conservan su vista de referencia.
 
 ## Verificación realizada
 

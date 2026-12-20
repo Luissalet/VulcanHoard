@@ -17,6 +17,7 @@ from PIL import Image,ImageOps
 from pydantic import BaseModel
 
 from .closed_loop import BLENDER,ROOT
+from ..blender.pose_views import DIRECTIONS
 from .hoard_link.atomic import write_json_atomic
 from . import vision
 from vulcan.hoard_link._process import popen_hidden, run_hidden
@@ -24,6 +25,7 @@ from vulcan.studio import global_http
 
 TERMINAL={'succeeded','failed','cancelled'}
 FILES={'reference.png':'card.png','preview.png':'preview.png','posed.blend':'posed.blend','report.json':'result.json'}
+FILES.update({name+'.png':name+'.png' for name in DIRECTIONS})
 
 
 def prepare_reference(content):
@@ -90,7 +92,7 @@ class PoseQueue:
     def busy(self):
         return any(r['status'] not in TERMINAL for r in self.list())
 
-    def start(self,source,content,reference_name,provider,model,project_id=None):
+    def start(self,source,content,reference_name,provider,model,project_id=None,textures=None):
         rid=uuid.uuid4().hex[:12]
         p=self.root/rid
         p.mkdir()
@@ -100,7 +102,7 @@ class PoseQueue:
               'provider':provider,'model':model,'project_id':project_id,'created':time.time()}
         (p/'run.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
         self.cancel_events[rid]=threading.Event()
-        self.pool.submit(self.work,rid)
+        self.pool.submit(self.work,rid,textures or [])
         return self.read(rid)
 
     def stop_process(self,proc):
@@ -115,13 +117,13 @@ class PoseQueue:
             proc.kill();proc.wait(timeout=10)
 
     @global_http.job
-    def work(self,rid):
+    def work(self,rid,textures):
         cancel=self.cancel_events[rid]
         if cancel.is_set(): return
         p=self.folder(rid)
         item=self.read(rid)
         config=p/'config.json'
-        config.write_text(json.dumps({'run_dir':str(p.resolve())}),encoding='utf-8')
+        config.write_text(json.dumps({'run_dir':str(p.resolve()),'textures':textures}),encoding='utf-8')
         env=os.environ.copy()
         env['FIGURE_TOOLS_POSE_PROVIDER']=item['provider']
         env['FIGURE_TOOLS_POSE_MODEL']=item['model']
@@ -162,6 +164,7 @@ class PoseQueue:
                 self.update(rid,status='cancelled',message='Propuesta cancelada')
             else:
                 self.update(rid,status='succeeded',message='Propuesta lista para revisar',
+                            textures=report.get('textures'),views=report.get('views',[]),
                             rms_px=report['rms_px'],seconds=report['seconds'],analysis_notes=report['analysis_notes'])
         except Exception as exc:
             if proc is not None and proc.poll() is None: self.stop_process(proc)
@@ -225,7 +228,12 @@ def router_for(server):
             raw=card.read_bytes();reference_name='card.png'
         try: content=prepare_reference(raw)
         except (ValueError,OSError) as exc: raise HTTPException(400,str(exc))
-        return queue.start(source,content,reference_name,provider,model,project_id or None)
+        textures=[]
+        if project_id:
+            from ..blender.pose_textures import project_textures
+            textures=project_textures(server.read(project_id),server.folder(project_id)/'sources',
+                                      snapshot=not blend_path and source.name=='prepared.blend')
+        return queue.start(source,content,reference_name,provider,model,project_id or None,textures)
 
     @router.post('/api/pose-runs/{rid}/cancel')
     def cancel(rid:str):

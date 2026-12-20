@@ -27,7 +27,20 @@ type PoseRun = {
   has_reference: boolean;
   has_preview: boolean;
   has_blend: boolean;
+  views?: string[];
+  textures?: { packed: number; restored: number; missing: string[] };
   error?: string;
+};
+const angles: Record<string, string> = {
+  front: tr('Frente', 'Front'),
+  'front-left': tr('Tres cuartos izquierdo', 'Front left'),
+  left: tr('Perfil izquierdo', 'Left profile'),
+  'back-left': tr('Trasera izquierda', 'Back left'),
+  back: tr('Espalda', 'Back'),
+  'back-right': tr('Trasera derecha', 'Back right'),
+  right: tr('Perfil derecho', 'Right profile'),
+  'front-right': tr('Tres cuartos derecho', 'Front right'),
+  top: tr('Desde arriba', 'Top'),
 };
 const labels = {
   queued: tr('En espera', 'Queued'),
@@ -48,6 +61,8 @@ export default function ReferencePosePanel({
 }) {
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [source, setSource] = useState(project?.blenderSource ? 'project' : 'path');
+  const [angle, setAngle] = useState('preview');
+  const [recover, setRecover] = useState(false);
   const [blendPath, setBlendPath] = useState('');
   const [reference, setReference] = useState<File | null>(null);
   const referenceInput = useRef<HTMLInputElement>(null);
@@ -124,7 +139,10 @@ export default function ReferencePosePanel({
     try {
       const body = new FormData();
       if (source === 'project' && project?.blenderSource) body.set('project_id', project.id);
-      else body.set('blend_path', blendPath.trim());
+      else {
+        body.set('blend_path', blendPath.trim());
+        if (recover && project?.blenderSource) body.set('project_id', project.id);
+      }
       if (reference) body.set('reference', reference);
       body.set('provider', 'global');
       body.set('model', capabilities?.global_model || '');
@@ -159,6 +177,7 @@ export default function ReferencePosePanel({
     capabilities?.blender &&
     capabilities.global_available &&
     (source === 'project' ? !!project?.blenderSource : !!blendPath.trim());
+  const view = run?.views?.includes(angle) ? angle : 'preview';
   const shownReference = run?.has_reference ? fileUrl(run, 'reference.png') : referenceUrl;
   return (
     <main className="reference-pose">
@@ -196,6 +215,7 @@ export default function ReferencePosePanel({
                   value={source}
                   onChange={(event) => {
                     setSource(event.target.value);
+                    setRecover(false);
                     setRun(null);
                   }}
                 >
@@ -242,6 +262,12 @@ export default function ReferencePosePanel({
                     </button>
                   )}
                 </div>
+              </label>
+            )}
+            {source === 'path' && project?.blenderSource && (
+              <label className="pose-hint">
+                <input type="checkbox" checked={recover} onChange={(e) => setRecover(e.target.checked)} />{' '}
+                {tr('Recuperar texturas ausentes de', 'Recover missing textures from')} {project.name}
               </label>
             )}
           </fieldset>
@@ -375,6 +401,15 @@ export default function ReferencePosePanel({
               </label>
             )}
           </div>
+          {run?.has_preview && !!run.views?.length && (
+            <label className="pose-history pose-angle">
+              {tr('Ángulo de revisión', 'Review angle')}
+              <select value={view} onChange={(e) => setAngle(e.target.value)}>
+                <option value="preview">{tr('Cámara de referencia', 'Reference camera')}</option>
+                {run.views.map((key) => <option key={key} value={key}>{angles[key]}</option>)}
+              </select>
+            </label>
+          )}
           <div className="pose-comparison">
             <figure>
               <figcaption>
@@ -409,7 +444,7 @@ export default function ReferencePosePanel({
               <div className="pose-image">
                 {run?.has_preview ? (
                   <img
-                    src={fileUrl(run, 'preview.png')}
+                    src={fileUrl(run, view + '.png')}
                     alt={tr(
                       `Propuesta de pose para ${run.character}`,
                       `Pose proposal for ${run.character}`,
@@ -452,6 +487,15 @@ export default function ReferencePosePanel({
               <div>
                 <strong>{labels[run.status]}</strong>
                 <p>{serverMessage(run.error || run.message)}</p>
+                {run.textures && (
+                  <p>
+                    {run.textures.packed} {tr('texturas incluidas', 'textures packed')} ·{' '}
+                    {run.textures.restored} {tr('recuperadas', 'recovered')}
+                    {run.textures.missing.length > 0 && (
+                      <strong> · {tr('Faltan', 'Missing')} {run.textures.missing.join(', ')}</strong>
+                    )}
+                  </p>
+                )}
               </div>
               {active && (
                 <button

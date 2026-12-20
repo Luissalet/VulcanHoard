@@ -13,6 +13,8 @@ from mathutils import Matrix
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from pose_engine.ops import auto_card_pose as auto
+from blender.pose_textures import prepare_images
+from blender.pose_views import render_views
 
 
 def main(config):
@@ -23,6 +25,7 @@ def main(config):
         temp.write_text(json.dumps({'message':message}),encoding='utf-8')
         temp.replace(run/'stage.json')
     ctx=bpy.context
+    textures=prepare_images(bpy,config.get("textures", []))
     arm=auto.cpo.find_armature(ctx)
     if arm is None:
         raise ValueError('Selecciona una escena con una única armadura de personaje.')
@@ -55,9 +58,12 @@ def main(config):
     scene=ctx.scene
     camera=auto.cpo.ensure_card_camera(scene,res,str(run/'card.png'))
     scene.camera=camera
+    for background in camera.data.background_images:
+        if background.image and not background.image.packed_file and Path(bpy.path.abspath(background.image.filepath)) == run/"card.png":
+            background.image.pack()
     # Resolve existing external assets before saving the copy elsewhere.
     for image in bpy.data.images:
-        if image.filepath:
+        if image.filepath and not image.packed_file:
             image.filepath=bpy.path.abspath(image.filepath,library=image.library)
     for library in bpy.data.libraries:
         library.filepath=bpy.path.abspath(library.filepath)
@@ -73,7 +79,8 @@ def main(config):
     for obj in scene.objects:
         if obj.type=='MESH':
             for mod in obj.modifiers:
-                if mod.type!='ARMATURE': mod.show_render=False
+                if mod.type!='ARMATURE':
+                    mod.show_render=mod.show_viewport=False
     scene.render.engine='BLENDER_WORKBENCH'
     scene.render.film_transparent=True
     scene.render.use_border=scene.render.use_crop_to_border=False
@@ -90,7 +97,9 @@ def main(config):
             raise ValueError('La vista previa no muestra al personaje; no se entrega la propuesta.')
     finally:
         bpy.data.images.remove(preview)
-    return {'success':True,'rms_px':res.rms_px,'image_size':list(res.image_size),
+    stage('Revisando la pose desde nueve ángulos…')
+    views=render_views(ctx,arm,run)
+    return {'success':True,'textures':textures,'views':views,'rms_px':res.rms_px,'image_size':list(res.image_size),
             'normalized_error':res.rms_px/res.image_size[1],
             'seconds':round(time.monotonic()-start,2),'cached':hit,
             'bones':list(res.bone_basis),'source_unchanged':True,

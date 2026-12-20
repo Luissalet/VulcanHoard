@@ -136,6 +136,10 @@
   font-size: 12px;
   min-width: 0;
 }
+.pose-angle {
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
 .pose-history select {
   max-width: 240px;
 }
