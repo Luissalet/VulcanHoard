@@ -14,6 +14,7 @@ import Estadisticas from "./pages/Estadisticas.jsx";
 import Espacial from "./pages/Espacial.jsx";
 import Disenar from "./pages/Disenar.jsx";
 import Codigo from "./pages/Codigo.jsx";
+import Etiquetas from "./pages/Etiquetas.jsx";
 import Animar from "./pages/Animar.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
 import { installCopilotAdapter } from "./copilot.js";
@@ -30,6 +31,7 @@ const PAGES = [
   { path: "estadisticas", label: tr("Estadísticas", "Statistics"), icon: "M4 20V10m5 10V4m5 16v-8m5 8V7", component: Estadisticas },
   { path: "disenar", label: tr("Diseñar", "Design"), icon: "M4 20h16M6 16l9-9 3 3-9 9H6zM14 8l3 3", component: Disenar },
   { path: "codigo", label: tr("Código", "Code"), icon: "M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14", component: Codigo },
+  { path: "etiquetas", label: tr("Etiquetas", "Labels"), icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z", component: Etiquetas },
   { path: "habitacion", label: tr("Habitación", "Room"), icon: "M3 21V8l9-5 9 5v13H3zM9 21v-8h6v8M3 8l9 5 9-5", component: Habitacion },
   { path: "mesa", label: tr("Mesa 3D", "3D Table"), icon: "M3 9l9-5 9 5-9 5zM3 9v6l9 5 9-5V9M12 14v6", component: Mesa },
   { path: "animar", label: tr("Animaciones", "Animations"), icon: "M12 4a2 2 0 100 4 2 2 0 000-4zM12 8v5m0 0l-4 6m4-6l4 6M7 10l5 1 5-1", component: Animar },

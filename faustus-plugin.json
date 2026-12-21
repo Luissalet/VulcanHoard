@@ -86,6 +86,11 @@
     "gltf-validation",
     "open-in-slicer",
     "slicer-autodetect",
+    "printed-labels",
+    "qr-datamatrix-3d",
+    "print-recipes",
+    "print-again",
+    "parts-of-home-things",
     "dense-mesh-viewer",
     "webgpu-virtual-geometry"
   ],
@@ -303,6 +308,7 @@
     },
     "events": [
       "vulcan.model.added",
+      "vulcan.print.opened",
       "vulcan.model.annotation_changed",
       "vulcan.job.done",
       "gepetto.export.done",

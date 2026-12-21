@@ -30,6 +30,8 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Folder collections and manual albums. Download an album as a ZIP with its indexed source files and a manifest with model references, dimensions and missing files. Tags and notes survive rescans.
 - Revision comparison of two STL, OBJ or 3MF files in physical units, with optional rigid alignment and a deviation view.
 - LOD variants with maximum deviation measured over samples, multi-view renders, listing photos rendered by Blender, web GLB export, glTF validation with the Khronos validator, and slicer discovery.
+- [Printed labels](docs/LABELS.md) with a QR or Data Matrix code, name and a hole or adhesive recess, several on a plate, as STL and as a 3MF with its filament change.
+- Spare parts linked to the thing in HomeHoard they were made for, and printing them again with the layer, walls, infill and supports of the last time, typed or read from the slicer's own files.
 - AI texturing by view projection (Blender and ComfyUI) and a 3D table of many models with octahedral impostors.
 - Build textured rooms from a sketch or photographed plan. Adjust a horizontal or vertical partition, compare floor areas and save a new GLB with the original intact.
 

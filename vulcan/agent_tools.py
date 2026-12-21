@@ -642,6 +642,10 @@ from .piece_edit_tools import PIECE_EDIT_TOOLS  # noqa: E402 - cuts and addition
 
 TOOLS += PIECE_EDIT_TOOLS
 
+from .label_agent_tools import LABEL_TOOLS  # noqa: E402 - printed labels, what a model was made for, printing it again
+
+TOOLS += LABEL_TOOLS
+
 from .articulation.tools import TOOLS as ARTICULATION_TOOLS  # noqa: E402
 
 TOOLS += ARTICULATION_TOOLS

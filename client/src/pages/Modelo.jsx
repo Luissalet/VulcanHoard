@@ -20,6 +20,7 @@ import UvInspection from "../components/UvInspection.jsx";
 import TexturePanel from "../components/TexturePanel.jsx";
 import CodeModelLink from "../components/CodeModelLink.jsx";
 import SlicerButton from "../components/SlicerButton.jsx";
+import PrintAgain from "../components/PrintAgain.jsx";
 import GltfValidationPanel, { GltfChip } from "../components/GltfValidation.jsx";
 import AssetInspectionPanel from "../components/AssetInspection.jsx";
 import { ModelAnimation } from "../components/AnimationPanel.jsx";
@@ -228,6 +229,7 @@ function Part({ id, param, query, model, setModel, load }) {
               {ok && [["agujero", tr("Agujero", "Hole")], ["bloque", tr("Bloque", "Block")], ["corte", tr("Corte plano", "Flat cut")], ["escala", tr("Escala", "Scale")]].map(([key, label]) =>
                 <button key={key} type="button" className="h-btn" onClick={() => { show("cambios"); setTool(key); }}>{label}</button>)}
             </section>
+            {ok && <PrintAgain key={`print-${id}`} model={model} />}
             <section ref={notesSection} tabIndex={-1} className="panel">
               <h2>{tr("Etiquetas y notas", "Tags and notes")}</h2>
               <div className="mt-2"><TagEditor tags={model.tags} onChange={(tags) => patch({ tags })} /></div>

@@ -293,3 +293,8 @@ hoard-links { display: block; min-width: 0; }
   .cabecera .h-btn-1 { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ── Labels and printing again ── */
+.labels-plate svg { display: block; width: 100%; height: auto; max-height: 60vh; }
+.etiqueta-datos { margin: 0; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--hoard-linea-suave); }
+@media (max-width: 767px) { .touch .btn, .touch .field { min-height: 44px; } .touch .field[type="color"] { height: 44px !important; } }

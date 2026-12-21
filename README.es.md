@@ -30,6 +30,8 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Colecciones por carpeta y álbumes manuales. Descarga un álbum en ZIP con sus archivos principales y un manifiesto con referencias, dimensiones y archivos ausentes. Las etiquetas y notas se conservan al reescanear.
 - Comparación de revisiones de dos STL, OBJ o 3MF en unidades físicas, con alineación rígida opcional y vista de desviación.
 - Variantes LOD con desviación máxima medida sobre muestras, renders multivista, fotos de ficha renderizadas con Blender, exportación GLB para web, validación glTF con el validador de Khronos y detección del laminador.
+- [Etiquetas impresas](docs/LABELS.md) con código QR o Data Matrix, nombre y agujero o hueco para adhesivo, varias por placa, en STL y en 3MF con su cambio de filamento.
+- Piezas vinculadas a la cosa de HomeHoard para la que se hicieron, que se vuelven a imprimir con la capa, las paredes, el relleno y los soportes de la última vez, escritos a mano o leídos de los archivos del laminador.
 - Texturizado con IA por proyección de vistas (Blender y ComfyUI) y mesa 3D con muchos modelos mediante impostores octaédricos.
 - Habitaciones texturizadas a partir de un boceto o un plano fotografiado. Permite ajustar un tabique horizontal o vertical, comparar las superficies y guardar un nuevo GLB conservando el original.
 

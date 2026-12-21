@@ -18328,6 +18328,731 @@
   },
   {
     "module": "library",
+    "native_name": "label3d_plan",
+    "name": "label3d_plan",
+    "description": "Measure and draw printed labels with a code, without making them. Keywords: vista previa de etiquetas 3D.\nReturns the size of each label, the symbol it got (QR with the link, or only the code when it is too small), whether a phone camera opens it, and each plate as a drawing.\nSinónimos: cómo queda la etiqueta, cabe el QR, medidas de la etiqueta.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Label": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "default": "",
+              "description": "Short code, also written on the label. It is what a very small label carries.",
+              "maxLength": 60,
+              "title": "Code",
+              "type": "string"
+            },
+            "link": {
+              "default": "",
+              "description": "Address the code opens; in capitals it needs a smaller symbol.",
+              "maxLength": 200,
+              "title": "Link",
+              "type": "string"
+            },
+            "title": {
+              "default": "",
+              "description": "Name in large letters.",
+              "maxLength": 120,
+              "title": "Title",
+              "type": "string"
+            },
+            "lines": {
+              "description": "A second line, such as the place.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "title": "Lines",
+              "type": "array"
+            },
+            "ref": {
+              "default": "",
+              "description": "hoard:// address of the thing.",
+              "maxLength": 300,
+              "title": "Ref",
+              "type": "string"
+            }
+          },
+          "title": "Label",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "maxItems": 300,
+          "minItems": 1,
+          "title": "Labels",
+          "type": "array"
+        },
+        "style": {
+          "default": "relief",
+          "description": "relief: raised code, one filament change by height. engraved: sunken code over a floor of its colour, also one change. inlay: both colours flush, printed face down, needs several filaments at once.",
+          "enum": [
+            "relief",
+            "inlay",
+            "engraved"
+          ],
+          "title": "Style",
+          "type": "string"
+        },
+        "mount": {
+          "default": "none",
+          "description": "hole for a screw or a tie; tape leaves a recess behind for adhesive.",
+          "enum": [
+            "none",
+            "hole",
+            "tape"
+          ],
+          "title": "Mount",
+          "type": "string"
+        },
+        "width_mm": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Empty: what the content needs.",
+          "title": "Width Mm"
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Empty: what the content needs.",
+          "title": "Height Mm"
+        },
+        "thickness_mm": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 0.8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Plate thickness (1.6, or 2 with a recess).",
+          "title": "Thickness Mm"
+        },
+        "raise_mm": {
+          "default": 0.6,
+          "description": "How much the code stands out or sinks.",
+          "maximum": 3,
+          "minimum": 0.4,
+          "title": "Raise Mm",
+          "type": "number"
+        },
+        "module_mm": {
+          "default": 0.8,
+          "description": "Smallest square of the code. 0.8 is what a 0.4 mm nozzle can lay.",
+          "maximum": 4,
+          "minimum": 0.8,
+          "title": "Module Mm",
+          "type": "number"
+        },
+        "symbol": {
+          "default": "auto",
+          "description": "auto: QR with the link, or only the code in a Data Matrix when it does not fit.",
+          "enum": [
+            "auto",
+            "qr",
+            "datamatrix",
+            "short"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "text": {
+          "default": true,
+          "description": "Write the name, the line and the code beside the symbol.",
+          "title": "Text",
+          "type": "boolean"
+        },
+        "hole_mm": {
+          "default": 4,
+          "maximum": 12,
+          "minimum": 2,
+          "title": "Hole Mm",
+          "type": "number"
+        },
+        "tape_width_mm": {
+          "default": 12,
+          "description": "Width of the adhesive strip.",
+          "maximum": 50,
+          "minimum": 6,
+          "title": "Tape Width Mm",
+          "type": "number"
+        },
+        "colour_base": {
+          "default": "#ffffff",
+          "description": "Filament of the plate.",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Colour Base",
+          "type": "string"
+        },
+        "colour_code": {
+          "default": "#111111",
+          "description": "Filament of the code; darker than the plate reads best.",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Colour Code",
+          "type": "string"
+        },
+        "copies": {
+          "default": 1,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Copies",
+          "type": "integer"
+        },
+        "bed_x_mm": {
+          "default": 256,
+          "maximum": 1000,
+          "minimum": 60,
+          "title": "Bed X Mm",
+          "type": "number"
+        },
+        "bed_y_mm": {
+          "default": 256,
+          "maximum": 1000,
+          "minimum": 60,
+          "title": "Bed Y Mm",
+          "type": "number"
+        },
+        "name": {
+          "default": "",
+          "description": "Name of the plate in the library.",
+          "maxLength": 80,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "labels"
+      ],
+      "title": "LabelArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "label3d_make",
+    "name": "label3d_make",
+    "description": "Make printable labels with QR or Data Matrix, many per plate (write). Keywords: etiqueta 3D.\nTwo-colour labels for a 0.4 mm nozzle: closed bodies, squares of 0.8 mm or more, readable text, a hole or a recess for adhesive. Each plate is saved in the library as a 3MF with its filament change (or one filament per colour) and as STL. Only when the user asks.\nSinónimos: imprimir etiquetas, placa con código QR, etiqueta en relieve, dos colores, identificar cajones.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Label": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "default": "",
+              "description": "Short code, also written on the label. It is what a very small label carries.",
+              "maxLength": 60,
+              "title": "Code",
+              "type": "string"
+            },
+            "link": {
+              "default": "",
+              "description": "Address the code opens; in capitals it needs a smaller symbol.",
+              "maxLength": 200,
+              "title": "Link",
+              "type": "string"
+            },
+            "title": {
+              "default": "",
+              "description": "Name in large letters.",
+              "maxLength": 120,
+              "title": "Title",
+              "type": "string"
+            },
+            "lines": {
+              "description": "A second line, such as the place.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 3,
+              "title": "Lines",
+              "type": "array"
+            },
+            "ref": {
+              "default": "",
+              "description": "hoard:// address of the thing.",
+              "maxLength": 300,
+              "title": "Ref",
+              "type": "string"
+            }
+          },
+          "title": "Label",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "maxItems": 300,
+          "minItems": 1,
+          "title": "Labels",
+          "type": "array"
+        },
+        "style": {
+          "default": "relief",
+          "description": "relief: raised code, one filament change by height. engraved: sunken code over a floor of its colour, also one change. inlay: both colours flush, printed face down, needs several filaments at once.",
+          "enum": [
+            "relief",
+            "inlay",
+            "engraved"
+          ],
+          "title": "Style",
+          "type": "string"
+        },
+        "mount": {
+          "default": "none",
+          "description": "hole for a screw or a tie; tape leaves a recess behind for adhesive.",
+          "enum": [
+            "none",
+            "hole",
+            "tape"
+          ],
+          "title": "Mount",
+          "type": "string"
+        },
+        "width_mm": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Empty: what the content needs.",
+          "title": "Width Mm"
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Empty: what the content needs.",
+          "title": "Height Mm"
+        },
+        "thickness_mm": {
+          "anyOf": [
+            {
+              "maximum": 10,
+              "minimum": 0.8,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Plate thickness (1.6, or 2 with a recess).",
+          "title": "Thickness Mm"
+        },
+        "raise_mm": {
+          "default": 0.6,
+          "description": "How much the code stands out or sinks.",
+          "maximum": 3,
+          "minimum": 0.4,
+          "title": "Raise Mm",
+          "type": "number"
+        },
+        "module_mm": {
+          "default": 0.8,
+          "description": "Smallest square of the code. 0.8 is what a 0.4 mm nozzle can lay.",
+          "maximum": 4,
+          "minimum": 0.8,
+          "title": "Module Mm",
+          "type": "number"
+        },
+        "symbol": {
+          "default": "auto",
+          "description": "auto: QR with the link, or only the code in a Data Matrix when it does not fit.",
+          "enum": [
+            "auto",
+            "qr",
+            "datamatrix",
+            "short"
+          ],
+          "title": "Symbol",
+          "type": "string"
+        },
+        "text": {
+          "default": true,
+          "description": "Write the name, the line and the code beside the symbol.",
+          "title": "Text",
+          "type": "boolean"
+        },
+        "hole_mm": {
+          "default": 4,
+          "maximum": 12,
+          "minimum": 2,
+          "title": "Hole Mm",
+          "type": "number"
+        },
+        "tape_width_mm": {
+          "default": 12,
+          "description": "Width of the adhesive strip.",
+          "maximum": 50,
+          "minimum": 6,
+          "title": "Tape Width Mm",
+          "type": "number"
+        },
+        "colour_base": {
+          "default": "#ffffff",
+          "description": "Filament of the plate.",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Colour Base",
+          "type": "string"
+        },
+        "colour_code": {
+          "default": "#111111",
+          "description": "Filament of the code; darker than the plate reads best.",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Colour Code",
+          "type": "string"
+        },
+        "copies": {
+          "default": 1,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Copies",
+          "type": "integer"
+        },
+        "bed_x_mm": {
+          "default": 256,
+          "maximum": 1000,
+          "minimum": 60,
+          "title": "Bed X Mm",
+          "type": "number"
+        },
+        "bed_y_mm": {
+          "default": 256,
+          "maximum": 1000,
+          "minimum": 60,
+          "title": "Bed Y Mm",
+          "type": "number"
+        },
+        "name": {
+          "default": "",
+          "description": "Name of the plate in the library.",
+          "maxLength": 80,
+          "title": "Name",
+          "type": "string"
+        },
+        "slicer": {
+          "anyOf": [
+            {
+              "enum": [
+                "prusaslicer",
+                "bambustudio",
+                "orcaslicer",
+                "cura"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Slicer the 3MF is written for; the default one when empty.",
+          "title": "Slicer"
+        }
+      },
+      "required": [
+        "labels"
+      ],
+      "title": "MakeArgs",
+      "type": "object",
+      "x-timeout-s": 300.0
+    },
+    "x-timeout-s": 300.0
+  },
+  {
+    "module": "library",
+    "native_name": "made_for_link",
+    "name": "made_for_link",
+    "description": "Say which thing of the home a model is a part of, or take it back (write). Keywords: repuesto de, pieza para.\nLinks a library model to hoard://homehoard/item/<id>; HomeHoard shows it on that thing, ready to print again.\nSinónimos: esta pieza es de la lavadora, vincular a una cosa de casa, repuesto.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Model id.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "ref": {
+          "description": "Thing of the home: hoard://homehoard/item/<id>.",
+          "maxLength": 300,
+          "title": "Ref",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "description": "Name of that thing.",
+          "maxLength": 160,
+          "title": "Name",
+          "type": "string"
+        },
+        "label": {
+          "default": "",
+          "description": "What part of it the model is.",
+          "maxLength": 120,
+          "title": "Label",
+          "type": "string"
+        },
+        "remove": {
+          "default": false,
+          "description": "Take the link away.",
+          "title": "Remove",
+          "type": "boolean"
+        },
+        "tell": {
+          "default": true,
+          "description": "Also tell HomeHoard.",
+          "title": "Tell",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "ref"
+      ],
+      "title": "ForLinkArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "made_for_list",
+    "name": "made_for_list",
+    "description": "Models made for a thing of the home, with print settings and last print. Keywords: piezas de este aparato.\nSinónimos: qué repuestos tengo, modelos de la lavadora, qué piezas se hicieron para.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "default": "",
+          "description": "Thing of the home: hoard://homehoard/item/<id>.",
+          "maxLength": 300,
+          "title": "Ref",
+          "type": "string"
+        },
+        "models": {
+          "description": "Also these models, linked or not.",
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 100,
+          "title": "Models",
+          "type": "array"
+        },
+        "thumbs": {
+          "default": false,
+          "description": "Include a small picture of each as a data address.",
+          "title": "Thumbs",
+          "type": "boolean"
+        }
+      },
+      "title": "ForListArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "print_recipe",
+    "name": "print_recipe",
+    "description": "Read or save how a model was printed (write with set). Keywords: ajustes de impresión.\nMaterial, layer, walls, infill, supports, temperatures. Without set or from_file it only reads, with the prints made so far. from_file takes the settings out of a project or a G-code of PrusaSlicer, Bambu Studio or OrcaSlicer.\nSinónimos: con qué ajustes la imprimí, guardar perfil de la pieza, material, relleno, altura de capa.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Model id.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "set": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Settings to change; null clears one: slicer, material, colour, printer, nozzle_mm, layer_mm, walls, infill_pct, top_layers, bottom_layers, supports, brim, nozzle_c, bed_c, orientation, note, project_path (the .3mf project the slicer saved).",
+          "title": "Set"
+        },
+        "from_file": {
+          "anyOf": [
+            {
+              "maxLength": 1000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Read them from a project (.3mf) or a G-code saved by the slicer; absolute path.",
+          "title": "From File"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "RecipeArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "print_again",
+    "name": "print_again",
+    "description": "Open a model in the slicer with the settings of the last time (only when asked). Keywords: volver a imprimir.\nOpens the saved project if there is one; otherwise a 3MF whose object carries the layer, walls, infill, supports and brim, with the copies laid out. The user slices and sends it to the printer. dry_run prepares it without opening anything.\nSinónimos: imprimir otra vez, repetir la impresión, otra copia, mandar a imprimir, mismos ajustes.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Model id.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "copies": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Copies",
+          "type": "integer"
+        },
+        "slicer": {
+          "anyOf": [
+            {
+              "enum": [
+                "prusaslicer",
+                "bambustudio",
+                "orcaslicer",
+                "cura"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Empty: the one of the last time.",
+          "title": "Slicer"
+        },
+        "for_ref": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What it is printed for.",
+          "title": "For Ref"
+        },
+        "dry_run": {
+          "default": false,
+          "description": "Prepare the file and report the command without opening the slicer.",
+          "title": "Dry Run",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "AgainArgs",
+      "type": "object",
+      "x-timeout-s": 120.0
+    },
+    "x-timeout-s": 120.0
+  },
+  {
+    "module": "library",
     "native_name": "articulation_build",
     "name": "articulation_build",
     "description": "Split and rig an inferred mesh. Selección, corte, reparación y articulación.\nSinónimos: separar y articular una malla, preparar piezas móviles, cortar y reparar encastres.\nSelect by region, plane, colour or seed; cap boundaries, repair named seams, discard debris and rig separate pieces. Creates a new editable package with source face provenance, GLB, frozen poses and optional same-camera previews. Build a clipped panel from a pinned dossier. Use articulation_undo to revert. Selecciona por región, plano, color, semilla o caras de origen. Repara encastres, articula piezas y construye paneles desde un expediente fijado.",

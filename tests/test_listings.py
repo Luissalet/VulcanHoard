@@ -87,6 +87,7 @@ def test_agent_tools_catalog_and_calls(scanned):
     room_and_pose_names = ["room_resize", "room_plan", "room_build", "room_get", "room_rectify",
                          "piece_get", "piece_link", "piece_compare", "variant_send", "variant_projects", "catalogue_variant", "family_delivery_get",
                      "piece_edit", "piece_changes_get", "print_weight_set",
+                     "label3d_plan", "label3d_make", "made_for_link", "made_for_list", "print_recipe", "print_again",
                      "articulation_build", "articulation_finish", "articulation_get", "articulation_view",
                      "articulation_pick", "articulation_view_pixel", "articulation_packages", "articulation_retire", "articulation_undo",
                      "blocking_build", "blocking_get", "blocking_freeze", "blocking_pose_get", "blocking_pose_undo",
