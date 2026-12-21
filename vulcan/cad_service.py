@@ -109,6 +109,10 @@ class CadService:
                              "volume_mm3": {"before": before.get("volume_mm3"), "after": result["measures"]["volume_mm3"]}}
         self._write(files["stl"].stem, new_spec, compiled, result, record.get("description", ""), record.get("source", "spec"), previous=record)
         imported = import_file(self.services, str(files["stl"]))
+        from . import piece_edits
+
+        if piece_edits.listed(self.services, model_id):          # the cuts and additions follow the new shape
+            piece_edits.sync(self.services, model_id)
         return {"ok": True, "id": imported["id"], "ref": imported["ref"], "regenerated": True, **self._paths(files, imported["id"]), **result,
                 "library": {k: imported[k] for k in ("status", "bbox", "triangles", "volume_cm3", "watertight", "bodies", "has_thumb")}}
 

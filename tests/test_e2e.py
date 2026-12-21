@@ -62,7 +62,7 @@ def test_subprocess_http_and_mcp_bridge(app_process, library):
     assert health["service"] == "vulcan-hoard" and health["dataDirConfigured"] is True
     tools = httpx.get(f"{url}/api/agent/tools").json()["tools"]
     names = [t["name"] for t in tools]
-    assert names[:2] == ["vulcan_modules", "vulcan_set_module"]
+    assert names[:3] == ["vulcan_link_health", "vulcan_modules", "vulcan_set_module"]
     assert "models_search" in names and "model_info" in names
 
     token = (data_dir / "mcp-token").read_text().strip()

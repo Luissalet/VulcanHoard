@@ -638,6 +638,10 @@ from .variant_agent_tools import VARIANT_TOOLS  # noqa: E402 - the variants of o
 
 TOOLS += VARIANT_TOOLS
 
+from .piece_edit_tools import PIECE_EDIT_TOOLS  # noqa: E402 - cuts and additions over a part, printed weight
+
+TOOLS += PIECE_EDIT_TOOLS
+
 from .articulation.tools import TOOLS as ARTICULATION_TOOLS  # noqa: E402
 
 TOOLS += ARTICULATION_TOOLS

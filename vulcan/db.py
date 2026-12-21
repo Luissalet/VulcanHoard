@@ -148,6 +148,23 @@ MIGRATIONS: list[str] = [
     );
     CREATE INDEX family_outbox_model ON family_outbox(model_id);
     """,
+    # 6: cuts and additions over a part: the file stays as it is, the result is one variant built from it
+    """
+    CREATE TABLE piece_edits (
+      id TEXT PRIMARY KEY,
+      model_id INTEGER NOT NULL REFERENCES models(id) ON DELETE CASCADE,
+      position REAL NOT NULL,
+      op TEXT NOT NULL,
+      shape TEXT NOT NULL,
+      label TEXT NOT NULL DEFAULT '',
+      created_at REAL NOT NULL
+    );
+    CREATE INDEX piece_edits_model ON piece_edits(model_id, position);
+    CREATE TABLE piece_edit_output (
+      model_id INTEGER PRIMARY KEY REFERENCES models(id) ON DELETE CASCADE,
+      output_id INTEGER NOT NULL REFERENCES models(id) ON DELETE CASCADE
+    );
+    """,
 ]
 
 

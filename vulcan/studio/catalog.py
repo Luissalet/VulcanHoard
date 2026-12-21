@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from ..hoard_link.fam_proposals import COMMON_TOOLS
 from .family_tools import TOOLS as FAMILY_TOOLS
 from .projects import TOOLS as PROJECT_TOOLS
 from .specs import SPECS
@@ -24,5 +25,13 @@ def native_catalog():
 
 
 def tool_catalog(catalog=None):
-    return CONTROLS + PROJECT_TOOLS + FAMILY_TOOLS + [{key: value for key, value in tool.items() if key not in ('module', 'native_name', 'rest')}
+    return CONTROLS + PROJECT_TOOLS + FAMILY_TOOLS + proposal_tools() + [{key: value for key, value in tool.items() if key not in ('module', 'native_name', 'rest')}
                                       for tool in (native_catalog() if catalog is None else catalog)]
+
+
+def proposal_tools():
+    """The common ``proposal_*`` tools; the library module answers them."""
+    kinds = 'hoard://vulcan/model/<id>'
+    return [{'name': name, 'description': text.replace('{kinds}', kinds), 'inputSchema': schema, 'x-common': 'proposals',
+             'annotations': {'readOnlyHint': read, 'destructiveHint': False, 'idempotentHint': read, 'openWorldHint': False}}
+            for name, (text, read, schema) in COMMON_TOOLS.items()]

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool
 
@@ -18,6 +18,7 @@ from ..hoard_link.atomic import write_json_atomic
 from ..hoard_link.copilot import install_copilot
 from ..hoard_link.guard import install_guard
 from ..hoard_link import fam_materials, fam_open, family
+from ..hoard_link.fam_proposals import COMMON_TOOLS
 from ..hoard_link.tokens import check_bearer, read_or_create_token
 from ..mesh_index import mesh_index_status
 from . import family_materials, family_tools
@@ -340,13 +341,33 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
             await wake(family_tools.NAMES[name])
             return await family_tools.run(name, modules, args, port)
         spec = by_name.get(name)
+        extra = {key: payload[key] for key in ('mode', 'proposal', 'reason', 'agent', 'session') if payload.get(key)}
+        if spec is None and name in COMMON_TOOLS:               # proposal_open, proposal_add...: the library keeps them
+            spec = {'module': 'library', 'name': name}
+            await wake('library')
         if spec is None:
             raise HTTPException(404, 'Unknown studio tool')
         module = modules[spec['module']]
+        apart = str(args.get('_mode') or extra.get('mode') or request.headers.get('x-hoard-mode') or '').lower() == 'propose'
+        if apart and spec['module'] != 'library' and not (spec.get('annotations') or {}).get('readOnlyHint'):
+            raise HTTPException(409, {'error': f"{module.spec['name']} does not keep proposals yet, so {name} was not run.", 'code': 'proposals_unsupported'})
         if name in shared_tools:
             await wake(spec['module'])
         from .dispatch import dispatch
-        return await dispatch(module, spec, args, port=port, headers=request.headers)
+        return await dispatch(module, spec, args, port=port, headers=request.headers, extra=extra if spec['module'] == 'library' else None)
+
+    @app.api_route('/api/family/proposals', methods=['GET', 'POST'])
+    @app.api_route('/api/family/proposals/{rest:path}', methods=['GET', 'POST'])
+    @app.get('/api/family/proposals.js')
+    async def proposals(request: Request, rest: str = ''):
+        """The library keeps the proposals; the Hub asks for them at the studio's own address."""
+        await wake('library')
+        from .objects import headers
+        module = modules['library']
+        response = await module.request(request.method, request.url.path, params=dict(request.query_params), content=await request.body(),
+                                        headers={**headers(module, port), 'Content-Type': request.headers.get('content-type') or 'application/json'})
+        kept = {key: value for key, value in response.headers.items() if key in ('cache-control', 'x-content-type-options', 'content-security-policy')}
+        return Response(response.content, status_code=response.status_code, media_type=response.headers.get('content-type'), headers=kept)
 
     @app.get('/')
     async def index():

@@ -12193,7 +12193,7 @@
   },
   {
     "name": "heron_cad_templates",
-    "description": "Measured parametric CAD recipes and full schema. Keywords: CAD, medidas, plantilla, sÃƒÂ³lidos.",
+    "description": "Measured parametric CAD recipes and full schema. Keywords: CAD, medidas, plantilla, sólidos.",
     "inputSchema": {
       "type": "object",
       "properties": {},
@@ -12207,7 +12207,7 @@
   },
   {
     "name": "heron_cad_build",
-    "description": "Build a measured CAD recipe, verify STEP/STL and retain artifacts. Keywords: sÃƒÂ³lido, booleanas, fabricaciÃƒÂ³n.",
+    "description": "Build a measured CAD recipe, verify STEP/STL and retain artifacts. Keywords: sólido, booleanas, fabricación.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -12395,7 +12395,7 @@
   },
   {
     "name": "heron_cad_get",
-    "description": "Read a CAD receipt and verified export links. Keywords: STEP, STL, geometrÃƒÂ­a, informe.",
+    "description": "Read a CAD receipt and verified export links. Keywords: STEP, STL, geometría, informe.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -18060,6 +18060,269 @@
         "request_id"
       ],
       "title": "RequestArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "piece_edit",
+    "name": "piece_edit",
+    "description": "Cut, add, trim or scale any library part, STL included (write). Keywords: modificar pieza, agujero.\nThe file of the part is never touched: the edits are kept as a list and the result is one variant. By default they wait as a proposal the person sees over the part, with the measures and the grams that change, and keeps or discards one by one. Find coordinates first with model_look and model_scene_info. Returns before and after measures, the weight change of each edit and a picture.\nSinónimos: hazle un agujero, recorta la base, añade un refuerzo, ensancha, adapta esta pieza, repara la pieza rota.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Edit": {
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cut",
+                    "add",
+                    "trim",
+                    "scale"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "cut takes material away, add joins it, trim cuts flat, scale resizes.",
+              "title": "Op"
+            },
+            "shape": {
+              "anyOf": [
+                {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A CAD node as in cad_spec_schema (box, cylinder, extrude, rotate, translate...) in the file's millimetres; or {type: 'drill', at: [x,y,z], direction: outward normal [x,y,z], diameter, depth? (through when omitted), countersink?: head diameter}; or {type: 'model', model_id, at: [x,y,z] of its foot, angles?, scale?} to use another library part. trim: {axis, at, keep: below|above}. scale: {factor: n or [x,y,z]}.",
+              "title": "Shape"
+            },
+            "label": {
+              "default": "",
+              "description": "A short name the person reads, e.g. «Agujero para el tornillo».",
+              "maxLength": 120,
+              "title": "Label",
+              "type": "string"
+            },
+            "reason": {
+              "default": "",
+              "description": "Why, in one sentence.",
+              "maxLength": 300,
+              "title": "Reason",
+              "type": "string"
+            },
+            "id": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "An edit already kept, to change it.",
+              "title": "Id"
+            },
+            "remove": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The id of a kept edit to take away (alone).",
+              "title": "Remove"
+            }
+          },
+          "title": "Edit",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Library model id.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "edits": {
+          "items": {
+            "$ref": "#/$defs/Edit"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Edits",
+          "type": "array"
+        },
+        "request": {
+          "default": "",
+          "description": "What the person asked for, in their words.",
+          "maxLength": 500,
+          "title": "Request",
+          "type": "string"
+        },
+        "apply": {
+          "default": false,
+          "description": "true writes them at once. By default they wait on the part as a proposal, seen over it, for the person to keep or discard.",
+          "title": "Apply",
+          "type": "boolean"
+        },
+        "image": {
+          "default": true,
+          "description": "Return a picture of the part with what goes in red and what comes in amber.",
+          "title": "Image",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "edits"
+      ],
+      "title": "PieceEditArgs",
+      "type": "object",
+      "x-timeout-s": 180.0
+    },
+    "x-timeout-s": 180.0
+  },
+  {
+    "module": "library",
+    "native_name": "piece_changes_get",
+    "name": "piece_changes_get",
+    "description": "See the changes waiting on a part over it: measures, grams and picture. Keywords: cambios propuestos.\nAlso lists the edits already kept and the variant that carries them.\nSinónimos: qué cambia en la pieza, ver la propuesta, cortes y añadidos.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Library model id.",
+          "minimum": 1,
+          "title": "Id",
+          "type": "integer"
+        },
+        "proposal": {
+          "default": "",
+          "description": "Only this proposal.",
+          "maxLength": 60,
+          "title": "Proposal",
+          "type": "string"
+        },
+        "image": {
+          "default": true,
+          "description": "Return the picture of the change over the part.",
+          "title": "Image",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "PieceChangesArgs",
+      "type": "object",
+      "x-timeout-s": 180.0
+    },
+    "x-timeout-s": 180.0
+  },
+  {
+    "module": "library",
+    "native_name": "print_weight_set",
+    "name": "print_weight_set",
+    "description": "Choose the filament, infill and walls used to estimate printed weight (write). Keywords: peso impreso, material.\nCalled with no arguments it returns the current choice.\nSinónimos: cuánto pesa impreso, cambiar a PETG, relleno, paredes.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "material": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "pla, petg, abs, asa, tpu, pa, pc, pla-cf, petg-cf, resin",
+          "title": "Material"
+        },
+        "infill": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0 to 1; 0.15 is 15 %.",
+          "title": "Infill"
+        },
+        "walls": {
+          "anyOf": [
+            {
+              "maximum": 20,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Walls"
+        },
+        "line_mm": {
+          "anyOf": [
+            {
+              "maximum": 2,
+              "minimum": 0.1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width of a printed line.",
+          "title": "Line Mm"
+        }
+      },
+      "title": "WeightArgs",
       "type": "object"
     }
   },

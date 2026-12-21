@@ -3,7 +3,7 @@ the error envelope and the audit event are the shared agent kit; Vulcan only sup
 
 from __future__ import annotations
 
-from ..agent_tools import AGENT_INSTRUCTIONS, call_tool, tool_catalog
+from ..agent_tools import AGENT_INSTRUCTIONS, TOOLS, call_tool, tool_catalog
 from ..hoard_link.agentkit import AppError, make_agent_router
 from .deps import services
 
@@ -19,10 +19,14 @@ def run(name, arguments, request):
         raise AppError("not_found", str(error), status=404) from error
 
 
-router = make_agent_router(
-    tools_fn=tool_catalog,
-    call_fn=run,
-    token_fn=lambda request: services(request).token,
-    instructions=AGENT_INSTRUCTIONS,
-    app_name="vulcan",
-)
+def make_router(proposals):
+    """The routes of one app instance; ``proposals`` keeps an agent's changes apart (:mod:`vulcan.piece_proposals`)."""
+    return make_agent_router(
+        tools_fn=tool_catalog,
+        call_fn=run,
+        token_fn=lambda request: services(request).token,
+        instructions=AGENT_INSTRUCTIONS,
+        app_name="vulcan",
+        tools=TOOLS,
+        proposals=proposals,
+    )

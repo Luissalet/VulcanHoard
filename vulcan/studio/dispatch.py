@@ -18,11 +18,11 @@ def scoped_urls(value, module, *, urls=False):
     return value
 
 
-async def dispatch(module, spec, arguments, *, port, headers):
+async def dispatch(module, spec, arguments, *, port, headers, extra=None):
     token_path = module.data_dir / 'mcp-token'
     token = token_path.read_text(encoding='utf-8').strip() if token_path.exists() else ''
     forwarded = {'Host': f'127.0.0.1:{port}', 'Authorization': 'Bearer ' + token,
-                 **{key: value for key, value in headers.items() if key.lower() in ('x-agent-id', 'x-agent-session')}}
+                 **{key: value for key, value in headers.items() if key.lower() in ('x-agent-id', 'x-agent-session', 'x-hoard-mode', 'x-hoard-proposal')}}
     if 'rest' in spec:
         rest = spec['rest']
         path, query, body, fields = rest['path'], {}, None, {}
@@ -47,7 +47,7 @@ async def dispatch(module, spec, arguments, *, port, headers):
         response = await module.request(rest['method'], path, headers=forwarded, params=query, json=body)
     else:
         response = await module.request('POST', '/api/agent/call', headers=forwarded,
-            json={'name': spec.get('native_name', spec['name']), 'arguments': arguments})
+            json={'name': spec.get('native_name', spec['name']), 'arguments': arguments, **(extra or {})})
     content_type = response.headers.get('content-type', '').split(';')[0]
     if content_type == 'application/json' or content_type.endswith('+json'):
         result = scoped_urls(response.json(),module.spec['id'])
