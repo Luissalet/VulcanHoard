@@ -187,6 +187,7 @@ class SheetsBatchArgs(BaseModel):
 class ImportFileArgs(BaseModel):
     path: str = Field(..., min_length=1, max_length=2000, description="Absolute path of an STL, 3MF or OBJ file that exists on this PC.")
     source_ref: str | None = Field(None, max_length=500, description="hoard:// reference of the record it comes from (e.g. hoard://plato/export/12); kept on the model and linked in the hub.")
+    variant_of: int | None = Field(None, ge=1, description="Library model id: add the file as a variant of that part.")
 
 
 class CatalogExportArgs(BaseModel):
@@ -449,7 +450,15 @@ def run_sheets_batch(services: Services, args: SheetsBatchArgs) -> dict:
 def run_import_file(services: Services, args: ImportFileArgs) -> dict:
     from .family_tools import import_file
 
-    return import_file(services, args.path, args.source_ref or "")
+    if args.variant_of is not None and services.models.get(args.variant_of) is None:
+        raise LookupError(f"Model {args.variant_of} does not exist.")
+    result = import_file(services, args.path, args.source_ref or "")
+    if args.variant_of is not None and args.variant_of != result["id"]:
+        from .variants import link
+
+        link(services, result["id"], args.variant_of)
+        result["variant_of"] = args.variant_of
+    return result
 
 
 def run_catalog_export(services: Services, args: CatalogExportArgs) -> dict:

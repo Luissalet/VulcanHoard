@@ -17,9 +17,10 @@ from pydantic import BaseModel, StrictBool
 from ..hoard_link.atomic import write_json_atomic
 from ..hoard_link.copilot import install_copilot
 from ..hoard_link.guard import install_guard
-from ..hoard_link import fam_open, family
+from ..hoard_link import fam_materials, fam_open, family
 from ..hoard_link.tokens import check_bearer, read_or_create_token
 from ..mesh_index import mesh_index_status
+from . import family_materials, family_tools
 from .native_response import NativeResponse
 from .projects import Projects, TOOLS as PROJECT_TOOLS
 from .specs import SPECS
@@ -27,6 +28,7 @@ from .catalog import LINK_HEALTH, native_catalog, tool_catalog
 from .cancellation import join_tasks
 
 ROOT = Path(__file__).resolve().parent
+MANIFEST = ROOT.parents[1] / 'faustus-plugin.json'
 
 
 class Toggle(BaseModel):
@@ -195,11 +197,24 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     install_guard(app, port_getter=lambda: port, allowed_env='VULCAN_ALLOWED_HOSTS')
     fam_open.install_fastapi(app)
     install_copilot(app, 'vulcan', data_dir, app_name="Vulcan's Hoard", inject=False)
+    family_materials.install(app, data_dir, lambda key: modules[key].data_dir, projects)
 
     def module_for(key):
         if key not in modules:
             raise HTTPException(404, 'Unknown studio module')
         return modules[key]
+
+    # What another app of the family asks for (the tools of x-family.materials) turns its module on for as long as the studio
+    # runs; the person's own choice of modules does not change.
+    declared = fam_materials.read_declaration(json.loads(MANIFEST.read_text(encoding='utf-8'))) if MANIFEST.is_file() else {}
+    shared_tools = {name for entry in (*declared.get('accepts', []), *declared.get('delivers', []))
+                    for name in (entry['tool'], (entry.get('wait') or {}).get('tool')) if name}
+
+    async def wake(key):
+        module = module_for(key)
+        async with module.configuration_lock:
+            if module.app is None and not module.stopping:
+                await module.set_enabled(True)
 
     @app.get('/api/health')
     async def health():
@@ -321,10 +336,15 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
             return await toggle(args.get('module'), Toggle(enabled=args.get('enabled'), automatic=args.get('automatic')))
         if name in {tool['name'] for tool in PROJECT_TOOLS}:
             return await project_call(name, args)
+        if name in family_tools.NAMES:
+            await wake(family_tools.NAMES[name])
+            return await family_tools.run(name, modules, args, port)
         spec = by_name.get(name)
         if spec is None:
             raise HTTPException(404, 'Unknown studio tool')
         module = modules[spec['module']]
+        if name in shared_tools:
+            await wake(spec['module'])
         from .dispatch import dispatch
         return await dispatch(module, spec, args, port=port, headers=request.headers)
 

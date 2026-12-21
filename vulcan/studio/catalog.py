@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from .family_tools import TOOLS as FAMILY_TOOLS
 from .projects import TOOLS as PROJECT_TOOLS
 from .specs import SPECS
 
@@ -23,5 +24,5 @@ def native_catalog():
 
 
 def tool_catalog(catalog=None):
-    return CONTROLS + PROJECT_TOOLS + [{key: value for key, value in tool.items() if key not in ('module', 'native_name', 'rest')}
+    return CONTROLS + PROJECT_TOOLS + FAMILY_TOOLS + [{key: value for key, value in tool.items() if key not in ('module', 'native_name', 'rest')}
                                       for tool in (native_catalog() if catalog is None else catalog)]

@@ -90,6 +90,7 @@ class CadService:
         files = self._write(stem, spec, compiled, result, description, source)
         imported = import_file(self.services, str(files["stl"]))
         self._label(imported["id"], description, source)
+        self.services.models.patch(imported["id"], {"name": spec["name"]})      # the file keeps its unique suffix; the person sees the part's name
         return {"ok": True, "saved": True, "id": imported["id"], "ref": imported["ref"], **self._paths(files, imported["id"]), **result,
                 "library": {k: imported[k] for k in ("status", "bbox", "triangles", "volume_cm3", "watertight", "bodies", "has_thumb")}}
 

@@ -1289,6 +1289,20 @@
           "default": null,
           "description": "hoard:// reference of the record it comes from (e.g. hoard://plato/export/12); kept on the model and linked in the hub.",
           "title": "Source Ref"
+        },
+        "variant_of": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Library model id: add the file as a variant of that part.",
+          "title": "Variant Of"
         }
       },
       "required": [

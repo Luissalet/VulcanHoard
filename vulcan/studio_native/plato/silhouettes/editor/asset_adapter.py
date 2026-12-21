@@ -283,8 +283,14 @@ def _import_svg(
     # Parse directly — no rasterisation, no re-tracing
     try:
         vec = parse_vector(svg_text, tolerance=PREVIEW_TOLERANCE)
-    except ValueError as exc:
-        raise AssetImportError("SVG_PARSE_ERROR", str(exc), filename)
+    except ValueError:
+        # Not one of our own traced outlines: a drawing with colours, strokes, arcs or basic shapes.
+        from ..artwork import outline_svg
+        try:
+            svg_text = outline_svg(svg_text, tolerance=PREVIEW_TOLERANCE)
+            vec = parse_vector(svg_text, tolerance=PREVIEW_TOLERANCE)
+        except ValueError as exc:
+            raise AssetImportError("SVG_PARSE_ERROR", str(exc), filename)
 
     polygons = vector_to_polygons(vec)
     if not polygons:
