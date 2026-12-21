@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { api } from "../api.js";
 import { tr } from "../components/animationI18n.js";
 import { useApp } from "../App.jsx";
-import ModelCard from "../components/ModelCard.jsx";
-import { Empty, PageHeader } from "../components/ui.jsx";
+import ModelCard, { ModelTable } from "../components/ModelCard.jsx";
+import { Empty } from "../components/ui.jsx";
 import { FORMAT_LABEL, SORT_OPTIONS, num } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import DuplicateGroups from "../components/DuplicateGroups.jsx";
@@ -36,25 +37,23 @@ export function galleryContext(filters, q, range) {
 }
 
 function FilterGroup({ title, children }) {
-  return (
-    <div className="mb-4">
-      <div className="help mb-1 text-[11px] font-semibold uppercase tracking-wide">{title}</div>
-      {children}
-    </div>
-  );
+  return <><h2>{title}</h2>{children}</>;
 }
 
 function Option({ active, onClick, label, count }) {
   return (
-    <button type="button" aria-pressed={active} onClick={onClick}>
-      <span className="truncate">{label}</span>
-      {count != null && <span className="help num">{num(count)}</span>}
+    <button type="button" className="h-fila" aria-pressed={active} onClick={onClick}>
+      <span className="h-crece">{label}</span>
+      {count != null && <small>{num(count)}</small>}
     </button>
   );
 }
 
+const VIEW = "vulcan.view";
+const keptView = () => { try { return localStorage.getItem(VIEW) === "list" ? "list" : "shelf"; } catch { return "shelf"; } };
+
 export default function Galeria({ query }) {
-  const { status } = useApp();
+  const { status, filterSlot } = useApp();
   const filters = useMemo(() => readFilters(query), [query]);
   const [q, setQ] = useState(filters.q || "");
   const [range, setRange] = useState({ bbox_min: filters.bbox_min ?? "", bbox_max: filters.bbox_max ?? "" });
@@ -63,7 +62,7 @@ export default function Galeria({ query }) {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [offset, setOffset] = useState(0);
-  const [showFilters, setShowFilters] = useState(false);
+  const [view, setView] = useState(keptView);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState(null);
   const [retry, setRetry] = useState(0);
@@ -114,104 +113,89 @@ export default function Galeria({ query }) {
   };
   const active = Object.keys(filters).filter((k) => k !== "sort" && k !== "q").length;
   const empty = status && status.counts.models === 0;
+  const sort = filters.sort || (filters.q ? "relevance" : "name");
+  const choose = (next) => { setView(next); try { localStorage.setItem(VIEW, next); } catch { /* private window */ } };
+  // Letters are searched as they are typed; the address keeps the search.
+  useEffect(() => {
+    const text = q.trim();
+    if (text === (filters.q || "")) return undefined;
+    const timer = setTimeout(() => set({ q: text || undefined, sort: text ? "relevance" : undefined }), 260);
+    return () => clearTimeout(timer);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const largest = Math.max(0, ...(shown?.models || []).filter((m) => m.units_guess === "mm").map((m) => Math.max(...(m.bbox || [0]))));
+
+  const panel = !empty && <div data-copilot-editor="search">
+    {active > 0 && <button type="button" className="h-fila" onClick={() => writeFilters({ q: filters.q, sort: filters.sort })}><span className="h-crece">{tr("Quitar filtros", "Clear filters")}</span><small>{active}</small></button>}
+    <FilterGroup title={tr("Estado", "State")}>
+      <Option active={filters.watertight === "1"} onClick={() => toggle("watertight", "1")} label={tr("Cerradas", "Closed")} />
+      <Option active={filters.watertight === "0"} onClick={() => toggle("watertight", "0")} label={tr("Abiertas", "Open mesh")} />
+      <Option active={filters.has_listing === "1"} onClick={() => toggle("has_listing", "1")} label={tr("Con ficha", "With a listing")} />
+      <Option active={filters.has_listing === "0"} onClick={() => toggle("has_listing", "0")} label={tr("Sin ficha", "No listing")} />
+      <Option active={filters.dupes === "1"} onClick={() => toggle("dupes", "1")} label={tr("Repetidas", "Duplicates")} />
+    </FilterGroup>
+    {facets?.collections?.length > 0 && <FilterGroup title={tr("Carpetas", "Folders")}>
+      {facets.collections.map((c) => <Option key={c.collection} active={filters.collection === c.collection} onClick={() => toggle("collection", c.collection)} label={c.collection} count={c.n} />)}
+    </FilterGroup>}
+    {facets?.tags?.length > 0 && <FilterGroup title={tr("Etiquetas", "Tags")}>
+      {facets.tags.map((t) => <Option key={t.tag} active={filters.tag === t.tag} onClick={() => toggle("tag", t.tag)} label={t.tag} count={t.n} />)}
+    </FilterGroup>}
+    <FilterGroup title={tr("Formato", "Format")}>
+      {(facets?.formats || []).map((f) => <Option key={f.format} active={filters.format === f.format} onClick={() => toggle("format", f.format)} label={FORMAT_LABEL[f.format] || f.format} count={f.n} />)}
+    </FilterGroup>
+    {roots.length > 1 && <FilterGroup title={tr("Carpeta raíz", "Root folder")}>
+      {roots.map((r) => <Option key={r.id} active={filters.root === String(r.id)} onClick={() => toggle("root", r.id)} label={r.name} />)}
+    </FilterGroup>}
+    <form className="px-2" onSubmit={(event) => { event.preventDefault(); set(range); }}>
+      <h2 className="!px-0">{tr("Lado mayor, en mm", "Longest side, in mm")}</h2>
+      <div className="grid grid-cols-2 gap-2">
+        <input id="bbox-min" className="field" type="number" min="0" step="any" placeholder={tr("Desde", "From")} aria-label={tr("Lado mayor, desde", "Longest side, from")} value={range.bbox_min} onChange={(event) => setRange((old) => ({ ...old, bbox_min: event.target.value }))} />
+        <input id="bbox-max" className="field" type="number" min="0" step="any" placeholder={tr("Hasta", "To")} aria-label={tr("Lado mayor, hasta", "Longest side, to")} value={range.bbox_max} onChange={(event) => setRange((old) => ({ ...old, bbox_max: event.target.value }))} />
+      </div>
+      <button type="submit" className="btn btn-sm">{tr("Filtrar", "Filter")}</button>
+    </form>
+  </div>;
 
   return (
     <div data-copilot-editor="search">
-      <PageHeader title="Galería" description="Todos tus modelos con su miniatura, medidas y formato. Busca por nombre, etiqueta, carpeta o texto de la ficha.">
-        <div className="flex items-center gap-2">
-          <a className="btn btn-primary" href="#/codigo">{tr("Modelar con código", "Model with code")}</a>
-          <select className="field w-auto" aria-label="Ordenar" value={filters.sort || (filters.q ? "relevance" : "name")} onChange={(e) => set({ sort: e.target.value })}>
-            {filters.q && <option value="relevance">Relevancia</option>}
-            {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-          <button type="button" className="btn md:hidden" onClick={() => setShowFilters((v) => !v)}>Filtros{active ? ` (${active})` : ""}</button>
+      {filterSlot && createPortal(panel, filterSlot)}
+      <header className="cabecera">
+        <form onSubmit={submit} className="flex min-w-0 flex-1 sm:flex-none">
+          <input type="search" className="field sm:!w-64" placeholder={tr("Buscar pieza", "Search parts")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr("Buscar pieza", "Search parts")} />
+        </form>
+        <span className="help num hidden sm:inline">{shown ? `${num(shown.total)} ${shown.total === 1 ? tr("pieza", "part") : tr("piezas", "parts")}` : ""}</span>
+        <span className="h-crece hidden sm:block" />
+        <div className="h-seg" role="group" aria-label={tr("Vista", "View")}>
+          <button type="button" aria-pressed={view === "shelf"} onClick={() => choose("shelf")}>{tr("Balda", "Shelf")}</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => choose("list")}>{tr("Lista", "List")}</button>
         </div>
-      </PageHeader>
+        <select className="field !w-auto" aria-label={tr("Orden", "Order")} value={sort} onChange={(e) => set({ sort: e.target.value })}>
+          {filters.q && <option value="relevance">{tr("Más parecidas", "Best match")}</option>}
+          {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+        <a className="h-btn hidden sm:inline-flex" href="#/carpetas">{tr("Añadir carpeta", "Add a folder")}</a>
+        <a className="h-btn h-btn-1" href="#/codigo">{tr("Modelar", "Model a part")}</a>
+      </header>
 
-      <DuplicateGroups />
 
       {empty ? (
-        <Empty title="Todavía no hay modelos" action={<a className="btn btn-primary" href="#/carpetas">Añadir una carpeta</a>}>
-          Añade la carpeta donde guardas tus STL, 3MF u OBJ. Vulcan la recorre, mide cada modelo, calcula si es estanco y genera una miniatura; después solo vuelve a leer lo que cambia.
-        </Empty>
-      ) : (
-        <div className="md:grid md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
-          <aside className={`side mb-4 p-4 md:mb-0 md:block md:self-start md:sticky md:top-4 ${showFilters ? "block" : "hidden"}`}>
-            <div className="mb-3 flex items-center justify-between md:hidden">
-              <span className="font-semibold">Filtros</span>
-              <button type="button" className="btn btn-sm" onClick={() => setShowFilters(false)}>Cerrar</button>
-            </div>
-            {active > 0 && <button type="button" className="btn-link mb-3 text-[12px]" onClick={() => writeFilters({ q: filters.q, sort: filters.sort })}>Quitar filtros ({active})</button>}
-            <form className="mb-5" onSubmit={(event) => { event.preventDefault(); set(range); }}>
-              <fieldset className="min-w-0">
-                <legend className="mb-2 font-semibold text-[13px]">Tamaño registrado</legend>
-                <label className="label" htmlFor="bbox-min">Lado mayor mínimo (mm)</label>
-                <input id="bbox-min" className="field mb-2" type="number" min="0" step="any" aria-describedby="bbox-help" value={range.bbox_min} onChange={(event) => setRange((old) => ({ ...old, bbox_min: event.target.value }))} />
-                <label className="label" htmlFor="bbox-max">Lado mayor máximo (mm)</label>
-                <input id="bbox-max" className="field" type="number" min="0" step="any" aria-describedby="bbox-help" value={range.bbox_max} onChange={(event) => setRange((old) => ({ ...old, bbox_max: event.target.value }))} />
-                <p id="bbox-help" className="help my-2">Mayor de X, Y y Z de la caja alineada a ejes, en mm registrados. Vacío: sin límite. No garantiza encaje ni unidades físicas correctas.</p>
-                <div className="flex flex-wrap gap-2">
-                  <button type="submit" className="btn btn-sm">Aplicar rango</button>
-                  {(filters.bbox_min !== undefined || filters.bbox_max !== undefined) && <button type="button" className="btn-link text-[12px]" onClick={() => set({ bbox_min: undefined, bbox_max: undefined })}>Quitar sólo rango</button>}
-                </div>
-              </fieldset>
-            </form>
-            {roots.length > 1 && (
-              <FilterGroup title="Carpeta raíz">
-                <div className="filter-list">{roots.map((r) => <Option key={r.id} active={filters.root === String(r.id)} onClick={() => toggle("root", r.id)} label={r.name} />)}</div>
-              </FilterGroup>
-            )}
-            <FilterGroup title="Formato">
-              <div className="filter-list">{(facets?.formats || []).map((f) => <Option key={f.format} active={filters.format === f.format} onClick={() => toggle("format", f.format)} label={FORMAT_LABEL[f.format] || f.format} count={f.n} />)}</div>
-            </FilterGroup>
-            <FilterGroup title="Estado">
-              <div className="filter-list">
-                <Option active={filters.watertight === "1"} onClick={() => toggle("watertight", "1")} label="Estanco" />
-                <Option active={filters.watertight === "0"} onClick={() => toggle("watertight", "0")} label="Con agujeros" />
-                <Option active={filters.has_listing === "1"} onClick={() => toggle("has_listing", "1")} label="Con ficha" />
-                <Option active={filters.has_listing === "0"} onClick={() => toggle("has_listing", "0")} label="Sin ficha" />
-                <Option active={filters.dupes === "1"} onClick={() => toggle("dupes", "1")} label="Solo duplicados" />
-              </div>
-            </FilterGroup>
-            {facets?.tags?.length > 0 && (
-              <FilterGroup title="Etiquetas">
-                <div className="filter-list max-h-64 overflow-auto">{facets.tags.map((t) => <Option key={t.tag} active={filters.tag === t.tag} onClick={() => toggle("tag", t.tag)} label={t.tag} count={t.n} />)}</div>
-              </FilterGroup>
-            )}
-            {facets?.collections?.length > 0 && (
-              <FilterGroup title="Carpetas">
-                <div className="filter-list max-h-64 overflow-auto">{facets.collections.map((c) => <Option key={c.collection} active={filters.collection === c.collection} onClick={() => toggle("collection", c.collection)} label={c.collection} count={c.n} />)}</div>
-              </FilterGroup>
-            )}
-          </aside>
-          <section className="min-w-0">
-            <form onSubmit={submit} className="mb-4 flex gap-2">
-              <input className="field field-lg" placeholder="Buscar: dragón, soporte, cable, ficha…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar modelos" />
-              <button type="submit" className="btn btn-primary">Buscar</button>
-              {filters.q && <button type="button" className="btn" onClick={() => set({ q: undefined, sort: undefined })}>Limpiar</button>}
-            </form>
-            {(filters.bbox_min !== undefined || filters.bbox_max !== undefined) && <p className="help mb-2">Rango aplicado del lado mayor: {filters.bbox_min ?? "sin mínimo"} – {filters.bbox_max ?? "sin máximo"} mm registrados (límites incluidos).</p>}
-            {shownError && <div role="alert" className="panel mb-3"><p>{shownError}</p>{shown && <p className="help">{error.offset > 0 ? "Se conservan los modelos ya cargados de estos filtros; no se pudo cargar la página siguiente." : "Se conservan los modelos de estos filtros; no se pudo actualizar la consulta."}</p>}<button type="button" className="btn btn-sm mt-2" onClick={() => setRetry((value) => value + 1)}>Reintentar</button></div>}
-            {!shown && !shownError && <p role="status" className="help mb-3">Cargando modelos de los filtros aplicados…</p>}
-            {shown && (
-              <p className="help mb-3 num">
-                {num(shown.total)} modelo{shown.total === 1 ? "" : "s"}{filters.q ? ` para «${filters.q}»` : ""}{filters.tag ? ` · etiqueta ${filters.tag}` : ""}{filters.collection ? ` · carpeta ${filters.collection}` : ""}
-              </p>
-            )}
-            {shown && shown.models.length === 0 && !loading && (
-              <Empty title="Ningún modelo coincide">Prueba con menos palabras, otra etiqueta o quita algún filtro.</Empty>
-            )}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {(shown?.models || []).map((m) => <ModelCard key={m.id} model={m} />)}
-            </div>
-            {shown && shown.models.length < shown.total && (
-              <div className="mt-5 text-center">
-                <button type="button" className="btn" disabled={loading} onClick={() => shownError ? setRetry((value) => value + 1) : setOffset(shown.models.length)}>{loading ? "Cargando…" : `Ver más (${num(shown.total - shown.models.length)} restantes)`}</button>
-              </div>
-            )}
-          </section>
-        </div>
-      )}
+        <div className="cuerpo"><Empty title={tr("Todavía no hay piezas", "No parts yet")} action={<a className="btn btn-primary" href="#/carpetas">{tr("Añadir una carpeta", "Add a folder")}</a>} /></div>
+      ) : <>
+        {shownError && <div role="alert" className="aviso-red"><span className="h-crece">{shownError}</span><button type="button" className="h-btn h-btn-s" onClick={() => setRetry((value) => value + 1)}>{tr("Reintentar", "Try again")}</button></div>}
+        {!shown && !shownError && <p role="status" className="h-carga m-5">{tr("Buscando piezas", "Finding parts")}</p>}
+        {shown && shown.models.length === 0 && !loading && (
+          <div className="cuerpo"><Empty title={filters.q ? tr(`Ninguna pieza con «${filters.q}»`, `No part matches “${filters.q}”`) : tr("Ninguna pieza con esos filtros", "No part matches those filters")}
+            action={<button type="button" className="btn" onClick={() => { setQ(""); writeFilters({}); }}>{tr("Verlas todas", "Show them all")}</button>} /></div>
+        )}
+        {filters.dupes === "1" && <div className="cuerpo !pb-0"><DuplicateGroups /></div>}
+        {shown && shown.models.length > 0 && (view === "list"
+          ? <ModelTable models={shown.models} sort={sort} onSort={(value) => set({ sort: value })} />
+          : <div className="balda">{shown.models.map((m) => <ModelCard key={m.id} model={m} largest={largest} />)}</div>)}
+        {shown && shown.models.length < shown.total && (
+          <div className="px-5 pb-20">
+            <button type="button" className="btn" disabled={loading} onClick={() => shownError ? setRetry((value) => value + 1) : setOffset(shown.models.length)}>{loading ? tr("Cargando", "Loading") : tr(`Ver ${num(Math.min(PAGE, shown.total - shown.models.length))} más`, `Show ${num(Math.min(PAGE, shown.total - shown.models.length))} more`)}</button>
+          </div>
+        )}
+      </>}
     </div>
   );
 }

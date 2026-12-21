@@ -62,6 +62,10 @@ def source_id(services, model_id: int) -> int:
     return row["model_id"] if row else model_id
 
 
+#: ``after`` for a new edit: behind every other, whatever they are when it is kept.
+END = "end"
+
+
 def insert(services, model_id: int, edit: dict, after: str | None = None) -> str:
     edit = clean(edit)
     now = listed(services, model_id)
@@ -219,9 +223,21 @@ def sync(services, model_id: int) -> dict | None:
     return services.models.get(result["id"])
 
 
+ROW = "id, model_id, position, op, shape, label, created_at"
+
+
 def change_list(services, model_id: int, change) -> dict:
     """Apply ``change(services, model_id)`` to the kept list and rebuild; a list that cannot be built is left as it was."""
+    with services.db.lock:
+        before = [tuple(row) for row in services.db.conn.execute(f"SELECT {ROW} FROM piece_edits WHERE model_id = ?", (model_id,))]
     with services.db.transaction():
         change()
         state(services, model_id, listed(services, model_id))      # raises before anything is kept
-    return {"edits": listed(services, model_id), "output": sync(services, model_id)}
+    try:
+        output = sync(services, model_id)
+    except Exception:                                              # the file could not be written or listed: the list goes back too
+        with services.db.transaction() as conn:
+            conn.execute("DELETE FROM piece_edits WHERE model_id = ?", (model_id,))
+            conn.executemany(f"INSERT INTO piece_edits({ROW}) VALUES ({', '.join('?' * len(ROW.split(', ')))})", before)
+        raise
+    return {"edits": listed(services, model_id), "output": output}

@@ -758,7 +758,7 @@ def register_variant(services, model: dict, glb: Path, params: dict, key: str, w
     atomic.write_bytes_atomic(target, glb.read_bytes())
     imported = import_file(services, str(target), model_ref(model["id"]))
     short = params["prompt"][:48] + ("…" if len(params["prompt"]) > 48 else "")
-    name = f"{model['name']} · Textura IA · {short}"
+    name = f"{model['name']}, textura IA, {short}"
     label = (validation or {}).get("label") or (validation or {}).get("state") or "not validated"
     note = (f"AI texture of model #{model['id']} ({model['name']}) by view projection: {params['views']} views, workflow {workflow['kind']}, "
             f"texture {params['texture_size']} px, seed {params['seed']}, prompt \"{params['prompt']}\""

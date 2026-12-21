@@ -99,9 +99,9 @@ export default function Colecciones() {
 
   return (
     <div>
-      <PageHeader title="Colecciones" description="Las carpetas agrupan los modelos automáticamente; los álbumes son selecciones manuales (una campaña, un cliente, una serie)." />
+      <PageHeader title="Colecciones" />
       <section className="mb-6">
-        <h2 className="mb-2 text-[16px] font-semibold">Álbumes</h2>
+        <h2 className="mb-2 text-[length:var(--hoard-f3)] font-semibold">Álbumes</h2>
         <form data-copilot-editor="album:new" className="panel mb-3 flex flex-wrap gap-2" onSubmit={create}>
           <input data-copilot-field="name" className="field flex-1" placeholder="Nombre del álbum nuevo" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nombre del álbum" />
           <button type="submit" className="btn btn-primary">Crear álbum</button>
@@ -110,7 +110,7 @@ export default function Colecciones() {
         <div className="space-y-3">{(data?.albums || []).map((a) => <AlbumPanel key={a.id} album={a} onChange={load} />)}</div>
       </section>
       <section>
-        <h2 className="mb-2 text-[16px] font-semibold">Carpetas</h2>
+        <h2 className="mb-2 text-[length:var(--hoard-f3)] font-semibold">Carpetas</h2>
         {data && data.folders.length === 0 && <p className="help">Todavía no hay modelos escaneados.</p>}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {(data?.folders || []).map((f) => (

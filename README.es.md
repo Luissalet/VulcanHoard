@@ -10,7 +10,7 @@ Vulcan's Hoard es un estudio 3D local: una biblioteca con búsqueda de tus model
 
 Vulcan indexa los archivos STL, 3MF, OBJ, GLB y glTF de tu PC, y también los FBX si Blender está disponible. Mide las mallas que puede leer, genera miniaturas en la CPU si están activadas, encuentra duplicados y guarda etiquetas, notas y una ficha de marketplace por modelo. La misma biblioteca está disponible por MCP para buscar modelos, consultar sus dimensiones registradas y redactar fichas.
 
-El estudio tiene seis módulos que se activan por separado: la biblioteca (Vulcan), relieve editable de figuras y proyectos de Blender (Gepetto), generación y refinado de imagen a 3D (Daedalus), composición y extrusión de siluetas (Plato), CAD medido con ensamblajes (Heron) y terreno y ciudades imprimibles (Gulliver). Los seis empiezan apagados en el primer uso y el estudio recuerda tu selección. En **Funciones** puedes abrir o detener cada módulo. La automatización opcional vigila las carpetas de la biblioteca y las reescanea al activarla, o reanuda los trabajos de Daedalus que siguen en cola. Listar las herramientas MCP no arranca aplicaciones ni motores. Los proyectos compartidos guardan los identificadores y las revisiones nativas y conservan referencias con SHA-256 a los archivos exportados. Con la biblioteca activa puedes indexar los STL, 3MF y OBJ registrados y vincularlos al proyecto.
+El estudio tiene seis mesas: la biblioteca (Vulcan), relieve editable de figuras y proyectos de Blender (Gepetto), generación y refinado de imagen a 3D (Daedalus), composición y extrusión de siluetas (Plato), CAD medido con ensamblajes (Heron) y terreno y ciudades imprimibles (Gulliver). Las seis empiezan apagadas y cada una se enciende al abrirla. En **Estudio** eliges cuáles se quedan encendidas y ves los proyectos compartidos. La automatización opcional vigila las carpetas de la biblioteca y las reescanea al activarla, o reanuda los trabajos de Daedalus que siguen en cola. Listar las herramientas MCP no arranca aplicaciones ni motores. Los proyectos compartidos guardan los identificadores y las revisiones nativas y conservan referencias con SHA-256 a los archivos exportados. Con la biblioteca activa puedes indexar los STL, 3MF y OBJ registrados y vincularlos al proyecto.
 
 La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cuenta.
 
@@ -47,17 +47,27 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Imagen a 3D con recorte de fondo y reconstrucción multivista conjunta en una GPU. La generación a partir de una sola imagen puede repartir etapas entre las GPU reservadas. Relieve editable de figuras, extrusión de siluetas y terrenos y ciudades con vista 3D previa del área y exportación STL o 3MF.
 - Análisis espacial: dónde colocar sedes de servicio para cubrir la demanda dentro de un tiempo de viaje y cribado de parcelas por pendiente, acceso y restricciones.
 
-La pantalla principal del estudio está en castellano. El espacio de figuras y las partes traducidas de la biblioteca, como la navegación, la animación y el modelado con código, usan inglés si el navegador está en inglés y castellano en los demás casos.
+El estudio y la ficha de cada pieza están en castellano y en inglés. El espacio de figuras y las partes traducidas de la biblioteca, como la navegación, la animación y el modelado con código, usan inglés si el navegador está en inglés y castellano en los demás casos.
 
 ## Inspeccionar y crear atlas UV
 
 En un GLB rígido sin texturas, elige la resolución y pulsa **Crear variante UV**. El nuevo modelo tiene islas planas a la misma escala en todos los materiales. Descarga el GLB y una guía de pintura PNG transparente por material. Al pulsar **Medir UV** en la variante guardada recuperas sus plantillas. Consulta la [guía de atlas UV](docs/UV-LAYOUT.md) para conocer los límites y la geometría admitida.
 
-Abre un GLB en la biblioteca y pulsa **Medir UV** debajo del visor. Selecciona un material para ver su atlas. El verde marca las zonas cubiertas una vez y el naranja los solapes. Una arista compartida cuenta una vez. La simetría y las repeticiones pueden ser intencionadas. Revisa el material señalado antes de mover islas o volver a desplegar caras sin área.
+Abre un GLB en la biblioteca y pulsa **Medir UV** en **Preparar**. Selecciona un material para ver su atlas. El verde marca las zonas cubiertas una vez y el naranja los solapes. Una arista compartida cuenta una vez. La simetría y las repeticiones pueden ser intencionadas. Revisa el material señalado antes de mover islas o volver a desplegar caras sin área.
 
 El informe cuenta los triángulos sin UV, sin área o fuera del cuadro por primitiva de malla. La ocupación y el solape se estiman sobre todo el cuadro con 128 × 128 centros de muestra. La ocupación incluye el solape. Pueden pasar inadvertidos detalles pequeños. Se mide el canal `TEXCOORD_0` original una vez por definición de malla, sin aplicar transformaciones de textura, repetir instancias ni cruzar materiales. El original queda intacto.
 
 Admite GLB sin compresión con triángulos y datos internos, hasta un millón de triángulos, 128 materiales y 2048 primitivas. El mismo informe está disponible en `GET /library/api/models/{id}/uv-inspection` y en MCP con `asset_uv_inspect` y el `id` de biblioteca o la ruta absoluta `path` del GLB.
+
+## Cambiar una pieza
+
+Haz un agujero donde pulses, une o resta un bloque, un cilindro u otra pieza de la biblioteca, corta por un plano o escala. Sirve para cualquier pieza, también las descargadas. El visor enseña encima lo que se añade y lo que se quita, con las medidas, el volumen y los gramos de antes y después. El archivo original no cambia y cada cambio se puede quitar. Las piezas hechas con una receta CAD tienen además sus medidas con deslizadores.
+
+Cuando un agente trabaja en modo propuesta, sus cambios esperan sobre la pieza: conserva unos, descarta otros y deshaz cualquiera. Con las herramientas `piece_edit`, `piece_changes_get` y `print_weight_set`. Todo está en [cambios sobre una pieza](docs/PART-CHANGES.md).
+
+## Con las demás apps
+
+Vulcan entrega y recibe materiales de la familia: modelos, piezas CAD, siluetas, figuras, generaciones, terrenos y proyectos, cada uno con su vista previa. Se arrastran a la bandeja y se abren con `Ctrl K`. También acepta una imagen o un SVG para cortar su silueta (`vulcan_silhouette_from_image`), una imagen para generar un modelo (`vulcan_model_from_image`) y un lugar para levantar su terreno (`vulcan_terrain_from_place`). Lo que declara está en `x-family.materials` de `faustus-plugin.json`.
 
 ## Variantes de una pieza
 
@@ -77,7 +87,7 @@ venv\Scripts\python -m vulcan
 ```
 
 
-Abre la URL que aparece al arrancar (http://127.0.0.1:5186 por defecto). En **Funciones**, activa y abre **Biblioteca 3D** y añade una carpeta en **Carpetas** (**Folders**). `scripts/launch.py` busca un puerto libre a partir del preferido, o usa ese puerto si `PORT_STRICT=1`. Después arranca el estudio y abre el navegador cuando está listo. `scripts/dev.py` ejecuta la API de la biblioteca y Vite para desarrollo. `scripts/selftest.py <carpeta>` escanea una carpeta en un directorio de datos temporal e imprime un informe. Ejecuta los guiones con el Python del entorno virtual.
+Abre la URL que aparece al arrancar (http://127.0.0.1:5186 por defecto). Abre **Biblioteca** y añade una carpeta en **Carpetas** (**Folders**). `scripts/launch.py` busca un puerto libre a partir del preferido, o usa ese puerto si `PORT_STRICT=1`. Después arranca el estudio y abre el navegador cuando está listo. `scripts/dev.py` ejecuta la API de la biblioteca y Vite para desarrollo. `scripts/selftest.py <carpeta>` escanea una carpeta en un directorio de datos temporal e imprime un informe. Ejecuta los guiones con el Python del entorno virtual.
 
 | Variable | Por defecto | Significado |
 |---|---|---|

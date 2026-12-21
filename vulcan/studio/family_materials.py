@@ -162,7 +162,7 @@ class Models:
         original = f"mesh/{row['format']}"
         formats = [f for f in dict.fromkeys([original, "mesh/stl", "mesh/3mf", "mesh/glb", "mesh/obj"]) if f in MESHES] + ["image/png"]
         return fm.thing("model", row["id"], row["name"], updated=row["file_modified_at"] or row["scanned_at"], created=row["file_created_at"],
-                        revision=(row["sha256"] or "")[:32] or None, summary=" · ".join(f for f in facts if f), matched=matched, formats=formats)
+                        revision=(row["sha256"] or "")[:32] or None, summary=", ".join(f for f in facts if f), matched=matched, formats=formats)
 
     def _row(self, ident):
         db = self._db()
@@ -267,7 +267,7 @@ class Figures:
             words = [f"{count} {'textura' if count == 1 else 'texturas'}", "relieve aprobado" if p.get("approved") else ""]
             formats = [f for f, there in (("mesh/glb", self._mesh(folder, p)), ("image/png", self._pictures(folder, p))) if there]
             out.append(fm.thing("figure", p["id"], p.get("name"), updated=p.get("updated"), revision=f"r{p.get('revision', 0)}",
-                                summary=" · ".join(w for w in words if w), formats=formats))
+                                summary=", ".join(w for w in words if w), formats=formats))
         return out
 
     def preview(self, ident):
@@ -500,7 +500,7 @@ class Terrains:
                 continue
             words = [report.get("scale") or "", _size(report.get("size_mm"))]
             out.append(fm.thing("terrain", r["id"], r.get("name"), updated=r.get("updated"), created=r.get("created"), formats=formats,
-                                revision=_digest(r["id"], (r.get("build") or {}).get("id")), summary=" · ".join(w for w in words if w)))
+                                revision=_digest(r["id"], (r.get("build") or {}).get("id")), summary=", ".join(w for w in words if w)))
         return out
 
     @staticmethod

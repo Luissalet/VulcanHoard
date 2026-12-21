@@ -21,7 +21,8 @@ class EditBody(BaseModel):
 
 
 class PreviewBody(BaseModel):
-    edits: list[EditBody] = Field(max_length=30)
+    edits: list[EditBody] = Field(default_factory=list, max_length=30)
+    params: dict[str, float] = Field(default_factory=dict, max_length=60)
     without: list[str] = Field(default_factory=list, max_length=60)
 
 
@@ -101,7 +102,9 @@ def preview(request: Request, model_id: int, body: PreviewBody):
         source = piece_edits.source_id(svc, model_id)
         kept = piece_edits.listed(svc, source)
         extra = [piece_edits.clean(e.model_dump()) for e in body.edits]
-        return piece_edits.compared(svc, source, {"edits": kept}, {"edits": [e for e in kept if e["id"] not in body.without] + extra})
+        spec = piece_proposals.with_params(svc, source, body.params)
+        now = {"edits": kept, **({"spec": piece_edits.recipe_of(svc, source)} if spec else {})}
+        return piece_edits.compared(svc, source, now, {"edits": [e for e in kept if e["id"] not in body.without] + extra, **({"spec": spec} if spec else {})})
     return _guard(work)
 
 

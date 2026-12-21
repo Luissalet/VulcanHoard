@@ -14,7 +14,7 @@ export default function CodeModelLink({ model }) {
   if (!info) return null;
   return (
     <section className="panel-white" aria-labelledby="code-model-link">
-      <h2 id="code-model-link" className="text-[16px] font-semibold">Modelado con código</h2>
+      <h2 id="code-model-link" className="text-[length:var(--hoard-f3)] font-semibold">Modelado con código</h2>
       <p className="help mt-1">Esta pieza es un programa sand3d ({info.code.split("\n").length} líneas, {info.history.length} {info.history.length === 1 ? "versión" : "versiones"}). Puedes cambiar el código, pedir un cambio con palabras o regenerarla; el modelo conserva su id.</p>
       <a className="btn btn-sm mt-3" href={`#/codigo/${model.id}`}>Editar el código</a>
     </section>

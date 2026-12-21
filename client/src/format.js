@@ -18,8 +18,8 @@ export const UNITS_LABEL = {
 };
 
 export const SORT_OPTIONS = [
-  { value: "name", label: "Nombre A–Z" },
-  { value: "-name", label: "Nombre Z–A" },
+  { value: "name", label: "Por nombre, A a Z" },
+  { value: "-name", label: "Por nombre, Z a A" },
   { value: "-date", label: "Más recientes" },
   { value: "date", label: "Más antiguos" },
   { value: "-extent", label: "Más grandes (mm)" },
@@ -32,7 +32,7 @@ export const SORT_OPTIONS = [
 ];
 
 export function bytes(n) {
-  if (n == null) return "—";
+  if (n == null) return "";
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
   if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(1)} MB`;
@@ -40,29 +40,29 @@ export function bytes(n) {
 }
 
 export function num(n, digits = 0) {
-  if (n == null) return "—";
+  if (n == null) return "";
   return Number(n).toLocaleString("es-ES", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }
 
 export function mm(v) {
-  if (v == null) return "—";
+  if (v == null) return "";
   return v >= 100 ? num(v, 0) : num(v, 1);
 }
 
 export function dims(model) {
-  if (!model || !model.bbox) return "—";
+  if (!model || !model.bbox) return "";
   const [x, y, z] = model.bbox;
   return `${mm(x)} × ${mm(y)} × ${mm(z)} mm`;
 }
 
 export function when(epoch) {
-  if (!epoch) return "—";
+  if (!epoch) return "";
   const date = new Date(epoch * 1000);
   return date.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export function day(epoch) {
-  if (!epoch) return "—";
+  if (!epoch) return "";
   return new Date(epoch * 1000).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
@@ -84,7 +84,7 @@ export function listingText(listing, model) {
 }
 
 export function duration(seconds) {
-  if (seconds == null || !isFinite(seconds)) return "—";
+  if (seconds == null || !isFinite(seconds)) return "";
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s} s`;
   const m = Math.floor(s / 60);

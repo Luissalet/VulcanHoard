@@ -199,6 +199,14 @@
     "handoffs": [
       {"v": 1, "tool": "catalogue_variant", "accepts": ["nikias/project", "phidias/project", "seurat/model"], "result_kind": "vulcan/model"}
     ],
+    "news": [
+      {"id": "part-changes", "since": "2026-12-22",
+       "says": {"es": "Puedes taladrar, cortar o ampliar cualquier pieza descargada y ver encima cuánto pesará antes de hacerlo", "en": "You can drill, cut or enlarge any downloaded part and see over it what it will weigh before you do it"},
+       "try": {"open": "/library/#/galeria"}, "words": "agujero tornillo recortar pieza stl modificar peso gramos filamento hole trim"},
+      {"id": "flat-to-silhouette", "since": "2026-12-22",
+       "says": {"es": "Un logotipo o un dibujo plano se convierte en una silueta lista para imprimir", "en": "A logo or a flat drawing becomes a silhouette ready to print"},
+       "try": {"tool": "vulcan_silhouette_from_image"}, "words": "llavero logo svg dibujo cortador galletas keyring"}
+    ],
     "compiled_ui": [
       {
         "output": "vulcan/static",
@@ -207,8 +215,7 @@
         "asset_base": "/library/",
         "html_inserts": {
           "head_start": {"bytes": 106, "sha256": "b8e11aa312fa66cbf41bb0daf475a566c428db91aa3c39fee627be3458cadc51"},
-          "body_start": {"bytes": 419, "sha256": "fbce68169c55da3dca6c79ba8d111d4ee998ccdc6f02a3ba89581bba91f5071f"},
-          "body_end": {"bytes": 70, "sha256": "e178f2cd69692da3829fa3084f2acfbdef28fa8962358369ccbd728fb5c636f9"}
+          "body_end": {"bytes": 139, "sha256": "5c868c4d6f555557b6abf3662b166ee569bb549ff2d485dc710eed6eb98ca7f1"}
         }
       }
     ],

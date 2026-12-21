@@ -2,7 +2,8 @@ import React, { Suspense, createContext, lazy, useCallback, useContext, useEffec
 import { api } from "./api.js";
 import { Toast } from "./components/ui.jsx";
 import { tr } from "./components/animationI18n.js";
-import { num } from "./format.js";
+import { bytes, dims, num } from "./format.js";
+import { switchTheme } from "./theme.js";
 import Galeria from "./pages/Galeria.jsx";
 import Modelo from "./pages/Modelo.jsx";
 import Colecciones from "./pages/Colecciones.jsx";
@@ -56,17 +57,80 @@ function useHashRoute() {
 
 function scanLine(status) {
   const running = Object.values(status.worker.progress || {}).find((p) => p.phase === "parsing");
-  if (!running) return tr("escaneando…", "scanning…");
-  const rate = running.rate ? ` · ${running.rate >= 10 ? Math.round(running.rate) : running.rate.toFixed(1)}/s` : "";
-  return `${running.files_done}/${running.files_total}${rate}`;
+  if (!running) return "";
+  const rate = running.rate ? `, ${running.rate >= 10 ? Math.round(running.rate) : running.rate.toFixed(1)}/s` : "";
+  return `${running.files_done} ${tr("de", "of")} ${running.files_total}${rate}`;
 }
 
-function Icon({ d }) {
+export function Icon({ d, size = 16 }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className="h-ic" style={{ width: size, height: size }} viewBox="0 0 24 24" strokeWidth="1.9" aria-hidden="true">
       <path d={d} />
     </svg>
   );
+}
+
+// The other tables of the studio. Opened from the library they turn on by themselves.
+const MODULES = [
+  { id: "library", label: tr("Biblioteca", "Library") },
+  { id: "gepetto", label: tr("Figuras", "Figures") },
+  { id: "daedalus", label: tr("Generar", "Generate") },
+  { id: "plato", label: tr("Siluetas", "Silhouettes") },
+  { id: "heron", label: tr("CAD", "CAD") },
+  { id: "gulliver", label: tr("Mapas", "Maps") },
+];
+
+/** Which modules of the studio are on; null when the library runs on its own. */
+function useModules() {
+  const [modules, setModules] = useState(null);
+  useEffect(() => {
+    if (!window.studioFetch) return;
+    window.studioFetch("/api/modules").then((r) => r.json()).then((data) => setModules(data.modules)).catch(() => {});
+  }, []);
+  return modules;
+}
+
+const GROUPS = [
+  { title: tr("Piezas", "Parts"), pages: ["galeria", "colecciones", "mesa", "carpetas"] },
+  { title: tr("Hacer", "Make"), pages: ["disenar", "codigo", "habitacion", "animar", "espacial"] },
+  { title: tr("Tienda", "Shop"), pages: ["fichas", "organizar"] },
+  { title: tr("Biblioteca", "Library"), pages: ["estadisticas", "ajustes"] },
+];
+
+/** What Ctrl K offers here besides what the family brings: every page of the library and the module tables. */
+function useGestures(refresh) {
+  useEffect(() => {
+    const go = (hash) => { window.location.hash = hash; };
+    const pages = PAGES.map((page) => ({ id: `page-${page.path}`, title: page.label, group: tr("Ir a", "Go to"), icon: "open",
+      when: (things) => !things.length, run: () => go(`#/${page.path}`) }));
+    const modules = window.studioFetch ? MODULES.slice(1).map((module) => ({ id: `module-${module.id}`, title: module.label, group: tr("Ir a", "Go to"), icon: "open",
+      when: (things) => !things.length, run: () => window.location.assign(`/${module.id}/`) })) : [];
+    const one = (things) => things.length === 1 && things[0].app === "vulcan" && things[0].kind === "model";
+    window.hoardGestures = Object.assign(window.hoardGestures || {}, {
+      ctrlK: true,
+      open: (thing) => { if (thing.app === "vulcan" && thing.kind === "model") { go(`#/modelo/${thing.id}`); return true; } return false; },
+      actions: [
+        { id: "drill", title: { es: "Hacer un agujero", en: "Drill a hole" }, icon: "down", keywords: "taladrar perforar tornillo cortar cut", when: one, run: ([x]) => go(`#/modelo/${x.id}?hacer=agujero`) },
+        { id: "edit", title: { es: "Cortar, añadir o escalar", en: "Cut, add or scale" }, icon: "plus", keywords: "modificar recortar reforzar trim", when: one, run: ([x]) => go(`#/modelo/${x.id}?hacer=cambio`) },
+        { id: "slice", title: { es: "Abrir en el laminador", en: "Open in the slicer" }, icon: "open", keywords: "imprimir print slicer", when: (things) => things.length > 0 && things.every((x) => x.app === "vulcan" && x.kind === "model"),
+          run: async (things) => { try { await api.openInSlicer({ model_ids: things.map((x) => Number(x.id)) }); } catch (error) { window.hoardGestures.toast?.(error.message); } } },
+        { id: "light", title: { es: "Hacer una copia más ligera", en: "Make a lighter copy" }, icon: "copy", keywords: "simplificar triangulos lod", when: one,
+          run: async ([x]) => { const made = await api.simplify(Number(x.id), { ratio: 0.3 }).catch((error) => ({ error })); window.hoardGestures.toast?.(made.error ? made.error.message : tr("Copia guardada", "Copy saved"), made.id ? { actions: [{ title: tr("Abrir", "Open"), run: () => go(`#/modelo/${made.id}`) }] } : undefined); if (made.id) refresh(); } },
+        ...pages, ...modules,
+      ],
+    });
+    let timer = 0;
+    window.hoardGestures.provide?.("vulcan-parts", search);
+    async function search(text) {
+      clearTimeout(timer);
+      if (text.trim().length < 2) return [];
+      const found = await api.models({ q: text, limit: 8 }).catch(() => ({ models: [] }));
+      return found.models.map((model) => ({ group: tr("Piezas", "Parts"), title: model.name, detail: model.collection, icon: "mesh", always: true, after: dims(model), run: () => go(`#/modelo/${model.id}`) }));
+    }
+    const ready = () => window.hoardGestures.provide?.("vulcan-parts", search);
+    document.addEventListener("hoard-gestures", ready);
+    return () => document.removeEventListener("hoard-gestures", ready);
+  }, [refresh]);
 }
 
 export default function App() {
@@ -107,60 +171,74 @@ export default function App() {
   );
   const value = useMemo(() => ({ status, refresh, notify, act }), [status, refresh, notify, act]);
 
-  const page = PAGES.find((p) => p.path === route.page) || (route.page === "modelo" ? PAGES[0] : PAGES[0]);
-  const Component = route.page === "modelo" ? Modelo : page.component;
+  const page = PAGES.find((p) => p.path === route.page) || PAGES[0];
+  const isPart = route.page === "modelo";
+  const Component = isPart ? Modelo : page.component;
   const busy = status?.worker?.busy;
+  const modules = useModules();
+  const [panel, setPanel] = useState("");
+  const [filterSlot, setFilterSlot] = useState(null);
+  useGestures(refresh);
+  useEffect(() => setPanel(""), [route]);
+  const findAnything = () => (window.hoardGestures?.palette ? window.hoardGestures.palette({ things: [] }) : (window.location.hash = "#/galeria"));
+  const link = (path) => {
+    const item = PAGES.find((p) => p.path === path);
+    return <a key={path} href={`#/${path}`} className="h-fila" aria-current={path === page.path && !isPart ? "true" : undefined}><Icon d={item.icon} /><span className="h-crece">{item.label}</span></a>;
+  };
 
   return (
-    <AppContext.Provider value={value}>
-      <div className="min-h-dvh md:grid md:grid-cols-[224px_minmax(0,1fr)]">
-        <aside lang={tr("es", "en")} className="sticky top-0 z-10 border-b md:h-dvh md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
-          <a href="#/galeria" className="flex items-center gap-2 px-4 py-3 text-inherit no-underline md:px-5 md:py-5">
-            <img src="/icon-192.png" alt="" className="h-8 w-8 rounded-md" width="32" height="32" />
-            <div className="leading-tight">
-              <div className="text-[15px] font-semibold">Vulcan's Hoard</div>
-              <div className="help text-[11px]">{tr("Modelos 3D", "3D Models")}</div>
-            </div>
-          </a>
-          <nav aria-label={tr("Secciones", "Sections")} className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:px-3">
-            {PAGES.map((p) => (
-              <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0 text-[13px]" aria-current={p.path === page.path && route.page !== "modelo" ? "page" : undefined}>
-                <Icon d={p.icon} />
-                {p.label}
-              </a>
-            ))}
+    <AppContext.Provider value={{ ...value, filterSlot }}>
+      <div className="h-app" data-sin={isPart ? "lateral inspector" : "inspector"} data-ve={panel || undefined} lang={tr("es", "en")}>
+        <header className="h-barra h-arriba">
+          <i className="h-canal" /><a href="#/galeria" className="no-underline"><b className="font-semibold">Vulcan</b></a>
+          {modules && <nav className="modulos" aria-label={tr("Mesas del estudio", "Studio tables")}>
+            {MODULES.map((module) => {
+              const on = modules.find((m) => m.id === module.id)?.enabled;
+              return <a key={module.id} href={module.id === "library" ? "#/galeria" : `/${module.id}/`} aria-current={module.id === "library" ? "true" : undefined} data-apagado={on ? undefined : ""}
+                title={on ? undefined : tr("Se enciende al abrirla", "Turns on when opened")}>{module.label}</a>;
+            })}
+            <a className="todos" href="/estudio">{tr("Estudio", "Studio")}</a>
+          </nav>}
+          <span className="h-crece" />
+          <button type="button" className="h-btn buscar" onClick={findAnything} aria-label={tr("Buscar o hacer", "Search or do")}>
+            <Icon d="M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15zM21 21l-5-5" size={14} /><span>{tr("Buscar o hacer", "Search or do")}</span><kbd className="h-tecl">Ctrl K</kbd>
+          </button>
+          <button type="button" className="h-btn h-btn-0 h-btn-i" onClick={switchTheme} aria-label={tr("Cambiar entre claro y oscuro", "Switch between light and dark")} title={tr("Claro u oscuro", "Light or dark")}>
+            <Icon d="M12 3a9 9 0 100 18zM12 3a9 9 0 010 18" /></button>
+        </header>
+        {!isPart && <aside className="h-lateral h-panel">
+          <nav aria-label={tr("Secciones", "Sections")}>
+            {GROUPS.map((group) => <div key={group.title}><h2>{group.title}</h2>{group.pages.map(link)}</div>)}
           </nav>
-          {status && (
-            <div className="hidden px-5 pt-4 md:block">
-              <div className="help text-[11px]">{tr("Biblioteca", "Library")}</div>
-              <div className="text-[13px]">
-                <span className="num font-semibold">{num(status.counts.models)}</span>{" "}
-                {status.counts.models === 1 ? tr("modelo", "model") : tr("modelos", "models")} ·{" "}
-                <span className="num">{num(status.counts.listings)}</span>{" "}
-                {status.counts.listings === 1 ? tr("ficha", "listing") : tr("fichas", "listings")}
-              </div>
-              <div className="help mt-2 text-[11px]">{tr("Escáner", "Scanner")}</div>
-              <div className="text-[13px]">{busy ? scanLine(status) : tr("en reposo", "idle")}</div>
-              {status.counts.duplicates > 0 && (
-                <div className="help mt-2 text-[11px]">
-                  <a className="btn-link" href="#/galeria?dupes=1">
-                    {status.counts.duplicates} {status.counts.duplicates === 1 ? tr("duplicado", "duplicate") : tr("duplicados", "duplicates")}
-                  </a>
-                </div>
-              )}
-            </div>
-          )}
-        </aside>
-        <main className="min-w-0 px-4 py-4 md:px-10 md:py-8">
+          <div className="lateral-filtros" ref={setFilterSlot} hidden={page.path !== "galeria"} />
+        </aside>}
+        <main className="h-centro">
           {error && (
-            <div className="mb-4 rounded-md border p-4 text-[13px]" style={{ background: "var(--danger-bg)", color: "var(--danger-ink)", borderColor: "var(--danger-line)" }} role="alert" lang={tr("es", "en")}>
-              {tr("No se pudo contactar con Vulcan", "Could not reach Vulcan")}: {error}. <button type="button" className="btn-link" onClick={refresh}>{tr("Reintentar", "Retry")}</button>
+            <div className="aviso-red" role="alert">
+              <span className="h-crece">{tr("Vulcan no responde", "Vulcan is not answering")}: {error}</span> <button type="button" className="h-btn h-btn-s" onClick={refresh}>{tr("Reintentar", "Retry")}</button>
             </div>
           )}
-          <Suspense fallback={<p className="help" lang={tr("es", "en")}>{tr("Cargando…", "Loading…")}</p>}>
-            <Component param={route.param} query={route.query} />
-          </Suspense>
+          <div className="pagina">
+            <Suspense fallback={<p className="h-carga m-4">{tr("Abriendo", "Opening")}</p>}>
+              <Component param={route.param} query={route.query} />
+            </Suspense>
+          </div>
         </main>
+        <footer className="h-estado h-barra h-abajo">
+          {status && <span className="num">{num(status.counts.models)} {status.counts.models === 1 ? tr("pieza", "part") : tr("piezas", "parts")}, {bytes(status.counts.bytes)}</span>}
+          {busy && <span className="h-carga">{tr("Leyendo carpetas", "Reading folders")} {scanLine(status)}</span>}
+          {status?.counts.duplicates > 0 && <a href="#/galeria?dupes=1">{status.counts.duplicates} {status.counts.duplicates === 1 ? tr("copia repetida", "duplicate") : tr("copias repetidas", "duplicates")}</a>}
+          {status?.counts.errors > 0 && <a href="#/carpetas">{status.counts.errors} {tr("sin leer", "unread")}</a>}
+          <span className="h-crece" />
+          {status?.watching?.length > 0 && <span>{status.watching.length === 1 ? tr("1 carpeta vigilada", "1 folder watched") : `${status.watching.length} ${tr("carpetas vigiladas", "folders watched")}`}</span>}
+        </footer>
+        <nav className="nav-movil" aria-label={tr("Destinos", "Destinations")}>
+          <a href="#/galeria" aria-current={page.path === "galeria" ? "true" : undefined}><Icon d={PAGES[0].icon} size={18} />{tr("Piezas", "Parts")}</a>
+          <a href="#/disenar" aria-current={page.path === "disenar" ? "true" : undefined}><Icon d={PAGES.find((p) => p.path === "disenar").icon} size={18} />{tr("Diseñar", "Design")}</a>
+          <a href="#/fichas" aria-current={page.path === "fichas" ? "true" : undefined}><Icon d={PAGES.find((p) => p.path === "fichas").icon} size={18} />{tr("Fichas", "Listings")}</a>
+          <button type="button" aria-expanded={panel === "lateral"} onClick={() => { if (isPart) window.location.hash = "#/galeria"; setTimeout(() => setPanel((v) => (v === "lateral" ? "" : "lateral")), isPart ? 60 : 0); }}>
+            <Icon d="M4 7h16M4 12h16M4 17h16" size={18} />{tr("Más", "More")}</button>
+        </nav>
       </div>
       <Toast message={toast} onClose={() => setToast(null)} />
     </AppContext.Provider>

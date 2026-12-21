@@ -124,3 +124,40 @@ def test_another_part_joins_and_the_scale_grows_on_the_bed(client):
     joined = client.post(f"/api/models/{client.model}/edits/preview", json={"edits": [
         {"op": "add", "shape": {"type": "model", "model_id": client.model, "at": [0, 0, 20], "scale": 0.5}}]}).json()
     assert joined["added_mm3"] == pytest.approx(8000, rel=0.001) and joined["after"]["bbox_mm"] == [40, 40, 60]
+
+
+def test_calls_of_one_session_are_kept_in_the_order_they_were_said(client):
+    slab = {"op": "trim", "shape": {"axis": "z", "at": 15, "keep": "below"}, "label": "Rebaje"}
+    for edit in (HOLE, FOOT, slab):
+        out = call(client, "piece_edit", id=client.model, edits=[edit], _headers={"X-Hoard-Mode": "propose", "X-Agent-Session": "s"})
+    proposal = client.get(f"/api/family/proposals/{out['proposal']['id']}").json()
+    client.post(f"/api/family/proposals/{proposal['id']}/decide", json={"keep": [c["id"] for c in proposal["changes"]]})
+    kept = client.get(f"/api/models/{client.model}/edits").json()
+    assert [e["label"] for e in kept["edits"]] == ["Agujero", "Pestaña", "Rebaje"] and kept["output_id"]
+
+
+def test_an_import_from_a_folder_above_does_not_block_the_part_with_its_changes(client, tmp_path):
+    trimesh.creation.box((5, 5, 5)).export(tmp_path / "suelto.stl")
+    call(client, "model_import_file", path=str(tmp_path / "suelto.stl"))
+    assert client.post(f"/api/models/{client.model}/edits", json=HOLE).json()["output_id"]
+
+
+def test_an_edit_whose_file_cannot_be_written_is_not_left_in_the_list(client, monkeypatch):
+    from vulcan import piece_edits
+
+    def broken(*_):
+        raise OSError("disco lleno")
+    monkeypatch.setattr(piece_edits.atomic, "write_bytes_atomic", broken)
+    with pytest.raises(OSError):
+        client.post(f"/api/models/{client.model}/edits", json=HOLE)
+    assert client.get(f"/api/models/{client.model}/edits").json()["edits"] == []
+
+
+def test_other_numbers_of_a_recipe_are_seen_before_they_are_kept(client):
+    spec = {"name": "Taco", "units": "mm", "params": {"ancho": 20}, "root": {"type": "box", "size": ["ancho", 20, 10]}}
+    part = call(client, "cad_from_text", spec=spec)
+    seen = client.post(f"/api/models/{part['id']}/edits/preview", json={"params": {"ancho": 30}}).json()
+    assert seen["after"]["bbox_mm"] == [30, 20, 10] and seen["added_mm3"] == pytest.approx(2000)
+    assert client.get(f"/api/models/{part['id']}").json()["bbox"] == [20, 20, 10]
+    assert client.get(f"/api/models/{part['id']}").json()["has_recipe"] and not client.get(f"/api/models/{client.model}").json()["has_recipe"]
+    assert client.post(f"/api/models/{part['id']}/edits/preview", json={"params": {"alto": 3}}).status_code == 400

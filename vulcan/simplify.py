@@ -490,8 +490,8 @@ def simplify_model(services, model_id: int, ratio: float | None = None, target_e
     imported = import_file(services, str(path), model_ref(model_id))
     pct = result["ratio_achieved"] * 100 if result["ratio_achieved"] is not None else 0
     shown = f"{ratio * 100:.6g} %" if ratio is not None else f"{pct:.3g} %"  # the requested figure, so near-equal ratios never read alike
-    limit = f" · ≤ {target_error:g} mm" if target_error else ""
-    name = f"{model['name']} · LOD {shown}{limit} · {after} tri"
+    limit = f", ≤ {target_error:g} mm" if target_error else ""
+    name = f"{model['name']}, LOD {shown}{limit}, {after} tri"
     target_text = ""
     if target_error:
         target_text = (f"; maximum deviation {target_error:g} mm met" if target_met else

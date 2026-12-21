@@ -38,7 +38,7 @@ def test_a_model_is_listed_seen_and_exported_with_the_library_off(studio):
             await app.state.modules["library"].set_enabled(False)
             uri = f"hoard://vulcan/model/{made['id']}"
             thing = (await client.get("/api/family/things", params={"q": "taco"})).json()["things"][0]
-            assert thing["uri"] == uri and thing["type"] == "mesh" and thing["summary"].startswith("20 × 10 × 30 mm · ")
+            assert thing["uri"] == uri and thing["type"] == "mesh" and thing["summary"].startswith("20 × 10 × 30 mm, ")
             blocks = (await client.get("/api/family/things/preview", params={"uri": uri})).json()["blocks"]
             assert blocks[0]["as"] == "mesh" and blocks[0]["size_mm"] == [20, 10, 30]
             assert (await client.get(blocks[0]["src"])).status_code == 200

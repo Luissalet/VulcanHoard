@@ -235,7 +235,7 @@ def layout(services, model_id, resolution):
             final.unlink(missing_ok=True)
             raise
         identity = model["id"]
-        services.models.patch(identity, {"name": f"{original['name']} · UV {resolution}"})
+        services.models.patch(identity, {"name": f"{original['name']}, UV {resolution}"})
         assets = _folder(services, identity)
         assets.mkdir(parents=True, exist_ok=True)
         for i in range(len(report["materials"])):

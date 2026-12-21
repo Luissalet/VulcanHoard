@@ -59,6 +59,16 @@ The report counts triangles with missing UVs, zero area or coordinates outside t
 
 Use an uncompressed GLB with embedded triangle meshes, up to 1 million triangles, 128 materials and 2,048 primitives. The same report is available through `GET /library/api/models/{id}/uv-inspection` and MCP `asset_uv_inspect` with a library `id` or absolute GLB `path`.
 
+## Change a part
+
+Drill a hole where you click, join or cut away a block, a cylinder or another part of the library, cut along a plane or scale. It works on any part, downloaded ones included. The viewer shows over it what goes in and what comes off, with the measures, the volume and the grams before and after. The original file does not change and every change can be taken away. Parts made from a CAD recipe also have their measures there, with sliders.
+
+When an agent works in proposal mode its changes wait over the part: keep some, discard others and undo any of them. The tools are `piece_edit`, `piece_changes_get` and `print_weight_set`. It is all in [changes over a part](docs/PART-CHANGES.md).
+
+## With the other apps
+
+Vulcan gives and takes materials of the family: models, CAD parts, silhouettes, figures, generations, terrains and projects, each with its preview. Drag them to the tray and open them with `Ctrl K`. It also takes a picture or an SVG to cut its silhouette (`vulcan_silhouette_from_image`), a picture to generate a model (`vulcan_model_from_image`) and a place to raise its terrain (`vulcan_terrain_from_place`). What it declares is in `x-family.materials` of `faustus-plugin.json`.
+
 ## Variants of a piece
 
 A model page shows every variant made from the same original: simplified copies, UV layouts and the coloured or remodelled versions that other apps of the family deliver. Each one has its picture, size, volume, colours and the change against the original. Compare two side by side with one camera and measure the gap between their surfaces. **Take to another app** sends the exact variant to a thermal study, a colouring project, a sculpting project, a workshop plan or a sensor record, and the answer stays linked to it. See [variants of a piece](docs/PIECE-VARIANTS.md) for the MCP tools and the HTTP routes.

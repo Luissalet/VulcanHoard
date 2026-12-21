@@ -57,7 +57,7 @@ export default function Mesa({ query }) {
     const container = host.current;
     const useImpostors = settings.impostors;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xfbf9f6);
+    scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--hoard-pozo').trim() || '#191918');
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f74, 1.1));
     const key = new THREE.DirectionalLight(0xffffff, 1.4);
     key.position.set(-1, -1.5, 2.5);
@@ -79,7 +79,7 @@ export default function Mesa({ query }) {
     const models = data.models;
     const cols = Math.max(1, Math.ceil(Math.sqrt(models.length)));
     const rows = Math.max(1, Math.ceil(models.length / cols));
-    const table = new THREE.GridHelper(Math.max(cols, rows) * SPACING, Math.max(cols, rows), 0xd9cfc7, 0xe9e2dc);
+    const table = new THREE.GridHelper(Math.max(cols, rows) * SPACING, Math.max(cols, rows), 0x4a4a47, 0x363634);
     table.rotation.x = Math.PI / 2;
     scene.add(table);
     const field = useImpostors ? new ImpostorField(scene, { grid: data.grid }) : null;
@@ -257,7 +257,7 @@ export default function Mesa({ query }) {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Mesa 3D" description="Muchos modelos de la biblioteca a la vez, cada uno en su casilla y a la misma escala visual. Los lejanos se dibujan como impostores (una imagen elegida entre 64 vistas horneadas del modelo, dos triángulos) y los cercanos con su malla real. Doble clic sobre un modelo para abrir su ficha." />
+      <PageHeader title="Mesa 3D" />
       <section className="panel-white space-y-3" aria-label="Opciones de la mesa">
         <div className="flex flex-wrap items-end gap-3">
           <label className="block"><span className="label">Modelos</span>
@@ -274,7 +274,7 @@ export default function Mesa({ query }) {
             </select></label>
           <button type="button" className="btn btn-primary" onClick={apply}>Mostrar</button>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-[13px]">
+        <div className="flex flex-wrap items-center gap-4 text-[length:var(--hoard-f2)]">
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={settings.impostors} data-impostors-toggle
             onChange={(e) => { setSettings({ ...settings, impostors: e.target.checked }); setDraft({ ...draft, impostors: e.target.checked }); }} />Usar impostores para los lejanos</label>
           <label className="inline-flex items-center gap-2"><input type="checkbox" checked={settings.blend} disabled={!settings.impostors}
@@ -298,12 +298,12 @@ export default function Mesa({ query }) {
             {batch?.status === "running" ? `Generando impostores… ${batch.done} de ${batch.total}` : `Generar los ${missing.length} impostores que faltan`}</button>
         )}
         {batch && batch.status !== "running" && <p className="help" role="status">Lote terminado: {batch.baked} generados, {batch.cached} ya estaban, {batch.failed.length} con error, {batch.seconds} s.</p>}
-        {error && <p role="alert" className="text-[13px]" style={{ color: "var(--danger-ink)" }}>{error}</p>}
+        {error && <p role="alert" className="text-[length:var(--hoard-f2)]" style={{ color: "var(--danger-ink)" }}>{error}</p>}
       </section>
       <div ref={host} className="viewer" style={{ height: "68vh", minHeight: 360 }} aria-label="Mesa 3D" data-mesa-mode={settings.impostors ? "impostors" : "meshes"}>
         <div className="hud">
-          {stats ? `${stats.fps} fps · ${stats.impostors} impostores · ${stats.meshes} mallas reales${stats.loading ? ` · cargando ${stats.loading}` : ""} · ${stats.calls} llamadas de dibujo · ${stats.triangles.toLocaleString("es-ES")} triángulos`
-            : "Preparando la mesa…"}
+          {stats ? `${stats.fps} fps, ${stats.impostors} impostores, ${stats.meshes} mallas reales${stats.loading ? `, cargando ${stats.loading}` : ""}, ${stats.calls} llamadas de dibujo, ${stats.triangles.toLocaleString("es-ES")} triángulos`
+            : "Preparando la mesa"}
         </div>
       </div>
     </div>

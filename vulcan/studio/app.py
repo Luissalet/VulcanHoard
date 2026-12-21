@@ -17,7 +17,7 @@ from pydantic import BaseModel, StrictBool
 from ..hoard_link.atomic import write_json_atomic
 from ..hoard_link.copilot import install_copilot
 from ..hoard_link.guard import install_guard
-from ..hoard_link import fam_materials, fam_open, family
+from ..hoard_link import fam_gestures, fam_materials, fam_open, family
 from ..hoard_link.fam_proposals import COMMON_TOOLS
 from ..hoard_link.tokens import check_bearer, read_or_create_token
 from ..mesh_index import mesh_index_status
@@ -199,6 +199,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     fam_open.install_fastapi(app)
     install_copilot(app, 'vulcan', data_dir, app_name="Vulcan's Hoard", inject=False)
     family_materials.install(app, data_dir, lambda key: modules[key].data_dir, projects)
+    fam_gestures.install_fastapi(app, root=ROOT / 'web')
 
     def module_for(key):
         if key not in modules:
@@ -370,7 +371,14 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
         return Response(response.content, status_code=response.status_code, media_type=response.headers.get('content-type'), headers=kept)
 
     @app.get('/')
-    async def index():
+    async def index(request: Request):
+        # The parts are the first thing to see. Without the library, or when a shared project is asked for, the studio is.
+        if modules['library'].app is not None and not request.query_params:
+            return RedirectResponse('/library/', status_code=307)
+        return await studio()
+
+    @app.get('/estudio')
+    async def studio():
         return FileResponse(ROOT / 'web/index.html', headers={'Cache-Control': 'no-store'})
 
     app.mount('/fusion-static', StaticFiles(directory=ROOT / 'web'), name='studio-static')
@@ -378,8 +386,12 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     @app.api_route('/{key}/{path:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
     async def native_page(key: str, path: str, request: Request):
         module = module_for(key)
-        if module.app is None and not path.startswith('api/'):
-            return RedirectResponse('/#' + key, status_code=303)
+        if module.app is None and not module.stopping and not path and request.method == 'GET':
+            # Opening a table is asking for it. It is not remembered: the switch of the studio is what makes it stay.
+            try:
+                await wake(key)
+            except Exception:
+                return RedirectResponse('/estudio#' + key, status_code=303)
         return NativeResponse(module, path, name="Vulcan's Hoard", product='vulcan', on_quit=persist)
 
     return app

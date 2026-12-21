@@ -47,8 +47,8 @@ function Editor({ root, listing, onSaved, family = false }) {
       {family && <p className="sr-only" role="status">{tr("Abierto desde la familia: ", "Opened from the family: ")}{titleForArrival}</p>}
       <div ref={header} tabIndex={-1} aria-label={titleForArrival} className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="truncate text-[13px] font-semibold">{listing.rel_path || "(carpeta raíz)"}</div>
-          <div className="help text-[11px]">{root.name}</div>
+          <div className="truncate text-[length:var(--hoard-f2)] font-semibold">{listing.rel_path || "(carpeta raíz)"}</div>
+          <div className="help text-[length:var(--hoard-f0)]">{root.name}</div>
         </div>
         <StatusChip status={listing.status} />
         <button type="button" className="btn btn-sm" aria-controls="related-family" onClick={() => focusArrival(document.getElementById("related-family"))}>
@@ -56,15 +56,15 @@ function Editor({ root, listing, onSaved, family = false }) {
         </button>
       </div>
       {listing.issues && listing.issues.length > 0 && (
-        <ul className="mb-3 space-y-1 rounded-md border p-2 text-[12px]" style={{ borderColor: "var(--danger-line)", background: "var(--danger-bg)", color: "var(--danger-ink)" }}>
+        <ul className="mb-3 space-y-1 rounded-[var(--hoard-r2)] border p-2 text-[length:var(--hoard-f1)]" style={{ borderColor: "var(--danger-line)", background: "var(--danger-bg)", color: "var(--danger-ink)" }}>
           {listing.issues.map((issue, i) => <li key={i}>{issue}</li>)}
         </ul>
       )}
-      <label className="mb-2 block text-[12px] font-semibold">Título (máx. 120)</label>
+      <label className="mb-2 block text-[length:var(--hoard-f1)] font-semibold">Título (máx. 120)</label>
       <input data-copilot-field="title" className="field mb-3" value={title} maxLength={120} onChange={(e) => draft.edit({ title: e.target.value })} />
-      <label className="mb-2 block text-[12px] font-semibold">Descripción en inglés (mín. 200 caracteres) — {description.length} car.</label>
+      <label className="mb-2 block text-[length:var(--hoard-f1)] font-semibold">Descripción en inglés (mín. 200 caracteres): {description.length} car.</label>
       <textarea data-copilot-field="description" className="field mb-3 min-h-[140px]" value={description} onChange={(e) => draft.edit({ description: e.target.value })} />
-      <label className="mb-2 block text-[12px] font-semibold">Etiquetas, separadas por comas — {tags.length}/20</label>
+      <label className="mb-2 block text-[length:var(--hoard-f1)] font-semibold">Etiquetas, separadas por comas: {tags.length}/20</label>
       <textarea data-copilot-field="tags" className="field mb-3 min-h-[70px]" value={tagsText} onChange={(e) => { setTagsText(e.target.value); draft.edit({ tags: splitTags(e.target.value) }); }} placeholder="etiqueta1, etiqueta2, …" />
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-sm" onClick={() => save("draft")}>Guardar borrador</button>
@@ -129,7 +129,7 @@ export default function Fichas({ param, query }) {
 
   const draftOne = (row) =>
     act(() => api.draftFolderListings({ root_id: row.root_id, path: row.rel_path, limit: 1, overwrite: row.status !== "none" }))
-      .then((r) => { if (r) { setProgress(r.progress); notify("Redacción en curso…"); } });
+      .then((r) => { if (r) { setProgress(r.progress); notify("Redacción en curso"); } });
 
   const draftMissing = () =>
     act(() => api.draftFolderListings({ root_id: rootId || undefined, path: "", limit: 50, overwrite: false }))
@@ -155,12 +155,12 @@ export default function Fichas({ param, query }) {
       : tr("No se pudo cargar la ficha.", "The listing could not be loaded.")}</p>
       : selectedRoot && selected.id === Number(param)
         ? <Editor key={selected.id} root={selectedRoot} listing={selected} family={family} onSaved={saveSelection} />
-        : <p className="help">{tr("Cargando…", "Loading…")}</p>}
+        : <p className="help">{tr("Cargando", "Loading")}</p>}
   </div>;
 
   return (
     <div>
-      <PageHeader title="Fichas" description="Cada carpeta con modelos es un producto: título, descripción en inglés y 20 etiquetas en cults3d.json." />
+      <PageHeader title="Fichas" />
       <ListingCatalog />
       <div className="panel mb-4 flex flex-wrap items-center gap-2">
         <select className="field w-auto" value={rootId} onChange={(e) => setRootId(e.target.value)} aria-label="Carpeta raíz">
@@ -176,15 +176,15 @@ export default function Fichas({ param, query }) {
         <button type="button" className="btn btn-sm" onClick={() => doExport("csv")}>Exportar CSV</button>
         <button type="button" className="btn btn-sm" onClick={() => doExport("md")}>Exportar Markdown</button>
         {progress && progress.phase === "running" && (
-          <span className="help text-[12px]">Redactando… {progress.done}/{progress.total}</span>
+          <span className="help text-[length:var(--hoard-f1)]">Redactando… {progress.done}/{progress.total}</span>
         )}
       </div>
 
       {rows && rows.length === 0 && <Empty title="Sin carpetas de modelos todavía">Escanea una carpeta en Carpetas para que aparezcan aquí sus fichas.</Empty>}
 
       {rows && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-          <table className="w-full text-[13px]">
+        <div className="overflow-x-auto rounded-[var(--hoard-r2)] border" style={{ borderColor: "var(--line)" }}>
+          <table className="w-full text-[length:var(--hoard-f2)]">
             <thead>
               <tr className="text-left" style={{ background: "var(--sidebar)" }}>
                 <th className="px-3 py-2">Carpeta</th>
@@ -202,9 +202,9 @@ export default function Fichas({ param, query }) {
                       {row.rel_path || "(raíz)"}
                     </a>
                   </td>
-                  <td className="max-w-[260px] truncate px-3 py-2">{row.title || "—"}</td>
+                  <td className="max-w-[260px] truncate px-3 py-2">{row.title || ""}</td>
                   <td className="px-3 py-2"><StatusChip status={row.status} /></td>
-                  <td className="px-3 py-2 text-[12px]">{row.issues.length ? `${row.issues.length} incidencia(s)` : "—"}</td>
+                  <td className="px-3 py-2 text-[length:var(--hoard-f1)]">{row.issues.length ? `${row.issues.length} incidencia(s)` : ""}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     <button type="button" className="btn btn-sm" onClick={() => void open(row).catch((error) => notify(error.message))}>Editar</button>{" "}
                     <button type="button" className="btn btn-sm" onClick={() => draftOne(row)}>{row.status === "none" ? "Redactar" : "Redactar de nuevo"}</button>{" "}

@@ -5,11 +5,17 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from vulcan.hoard_link.copilot import inject_launcher
+from vulcan.hoard_link.fam_gestures import inject_script
 from vulcan.studio.native_response import NativeResponse
 from vulcan.studio.specs import SPECS
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def served_by_the_library(html):
+    """What the library app puts in its page before the studio adds its own."""
+    return inject_launcher(inject_script(html))
 
 
 def test_library_shell_matches_the_declared_insertions():
@@ -24,10 +30,11 @@ def test_library_shell_matches_the_declared_insertions():
     compiled = ROOT / build["output"] / "index.html"
     for local in [entry] + ([compiled.read_bytes()] if compiled.exists() else []):
         assert b"./assets/" in local
-        served = response.decorate(inject_launcher(local), {"content-type": "text/html"})
+        served = response.decorate(served_by_the_library(local), {"content-type": "text/html"})
         assert served.count(b"/library/api/copilot/launcher.js") == 1
-        assert served.index(b"module-shell.css") < served.index(b"fusion-bar")
-        for key, anchor in (("head_start", b"<head>"), ("body_start", b"<body>"), ("body_end", b"</body>")):
+        assert b"fusion-bar" not in served and b"module-bar.js" not in served      # its own header has the tables
+        assert served.count(b"/library/api/family/gestures.js") == 1
+        for key, anchor in (("head_start", b"<head>"), ("body_end", b"</body>")):
             signature = build["html_inserts"][key]
             offset = local.index(anchor) + (0 if key == "body_end" else len(anchor))
             block = served[offset:offset + signature["bytes"]]

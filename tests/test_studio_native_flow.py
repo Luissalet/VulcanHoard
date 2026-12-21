@@ -34,7 +34,7 @@ def test_native_measured_piece_project_artifact_and_library_share_identity(tmp_p
         assert page.status_code==200
         assert '<base href="/heron/">' in page.text
         assert 'data-studio-module="heron"' in page.text
-        assert 'class="fusion-bar"' in page.text and '/fusion-static/product-theme.css' in page.text
+        assert '/fusion-static/module-bar.js' in page.text and '/fusion-static/hoard-theme.css' in page.text
         assert client.get('/api/studio/objects/heron').json()['objects']==[]
         built=call('heron_cad_build',{'request_id':'studio-native-piece','recipe':{'title':'Studio connector','parts':[{'size':[12,8,2]}]}})
         assert built['state']=='finished'

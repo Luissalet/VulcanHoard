@@ -130,9 +130,9 @@ def test_each_uri_opens_the_exact_page(tmp_path):
 
 def test_the_routes_exist_in_the_interfaces():
     app = (ROOT / "client" / "src" / "App.jsx").read_text(encoding="utf-8")
-    assert 'route.page === "modelo" ? Modelo : page.component' in app and "param={route.param}" in app
+    assert 'const isPart = route.page === "modelo";' in app and "isPart ? Modelo : page.component" in app and "param={route.param}" in app
     page = (ROOT / "client" / "src" / "pages" / "Modelo.jsx").read_text(encoding="utf-8")
-    assert "const id = Number(param);" in page
+    assert "const id = Number(props.param);" in page
     assert "<FamilyRelated" in page
     assert "initialQuery.get('job')" in (NATIVE / "daedalus" / "client" / "app.js").read_text(encoding="utf-8")
     assert "new URLSearchParams(location.search).get('project')" in (NATIVE / "gepetto" / "src" / "App.tsx").read_text(encoding="utf-8")

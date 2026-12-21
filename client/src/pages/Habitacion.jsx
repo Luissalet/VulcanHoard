@@ -105,7 +105,7 @@ function PartitionDimension({ plan, busy, preview, setPreview, apply, undo }) {
         <button type="button" className="btn" onClick={clear}>Descartar</button>
       </> : <>
         {axis != null && <button className="btn" type="submit" disabled={busy || pending || !input || input <= 0 || Math.abs(current - input) < 1e-8}>
-          {pending ? 'Calculando…' : 'Comparar superficies'}
+          {pending ? 'Calculando' : 'Comparar superficies'}
         </button>}
         {undo && <button type="button" className="btn-link" disabled={busy || pending} onClick={() => { undo(); setInput(''); }}>Deshacer cota</button>}
       </>}
@@ -261,11 +261,11 @@ export default function Habitacion({ param }) {
   };
   const points = plan.outline.map(([x, y]) => `${x / width * 1000},${(width * ratio - y) / width * 1000}`).join(' ');
   return <div className="room-workspace">
-    <header className="room-heading"><div><h1 className="page-title">Habitación desde un boceto</h1><p className="help">Carga un boceto, revisa la planta y construye la habitación con materiales. Medidas en metros.</p></div>
+    <header className="cabecera"><h1>Habitación</h1>
       <div className="room-actions"><button className="btn" disabled={!!busy} onClick={() => { edit(clone(EXAMPLE)); setImage(''); setWidth(6); setRatio(0.8); setTracing(false); setPlacement(''); setRectifying(false); }}>Cargar ejemplo</button>
       <button className="btn" disabled={!!busy} onClick={() => { edit(clone(APARTMENT)); setImage(''); setWidth(9); setRatio(6/9); setTracing(false); setPlacement(''); setRectifying(false); }}>Ejemplo de dos estancias</button></div></header>
     {error && <div className="room-error" role="alert">{error}</div>}
-    {busy && <p role="status" aria-live="polite">{({ load: 'Abriendo la habitación…', plan: 'Interpretando el boceto con el modelo global…', build: 'Construyendo la geometría y sus materiales…', texture: 'Preparando el texturizado…', rectify:'Rectificando la perspectiva…' })[busy]}</p>}
+    {busy && <p role="status" aria-live="polite">{({ load: 'Abriendo la habitación', plan: 'Interpretando el boceto con el modelo global', build: 'Construyendo la geometría y sus materiales', texture: 'Preparando el texturizado', rectify:'Rectificando la perspectiva' })[busy]}</p>}
     <div className="room-columns" aria-busy={!!busy}>
       <section className="room-plan" aria-labelledby="room-plan-title">
         <h2 id="room-plan-title">Boceto y planta</h2>
@@ -301,7 +301,7 @@ export default function Habitacion({ param }) {
               const vertical = Math.abs(next[1]-y)>Math.abs(next[0]-x);
               const left = (x+next[0])/2 < width/2;
               return <g key={i}><circle cx={x / width * 1000} cy={(width * ratio - y) / width * 1000} r="8" fill="var(--accent)" />
-                <text x={(x + next[0]) / 2 / width * 1000 + (vertical ? left ? 14 : -14 : 0)} y={(width * ratio - (y + next[1]) / 2) / width * 1000 - 12} textAnchor={vertical ? left ? 'start' : 'end' : 'middle'}>P{i + 1} · {Math.hypot(next[0] - x, next[1] - y).toFixed(2)} m</text></g>;
+                <text x={(x + next[0]) / 2 / width * 1000 + (vertical ? left ? 14 : -14 : 0)} y={(width * ratio - (y + next[1]) / 2) / width * 1000 - 12} textAnchor={vertical ? left ? 'start' : 'end' : 'middle'}>P{i + 1}, {Math.hypot(next[0] - x, next[1] - y).toFixed(2)} m</text></g>;
             })}
             {proposed && <line x1={proposed.start[0] / width * 1000} y1={(ratio - proposed.start[1] / width) * 1000}
               x2={proposed.end[0] / width * 1000} y2={(ratio - proposed.end[1] / width) * 1000}
@@ -347,10 +347,10 @@ export default function Habitacion({ param }) {
         <div className="room-field-pair"><MaterialField label="Techo" value={plan.ceiling_material || 'plaster'} onChange={(value) => edit({ceiling_material:value})}/>
           <MaterialField label="Exterior" value={plan.exterior_material || plan.wall_material} onChange={(value) => edit({exterior_material:value})}/></div>
         <label className="room-check"><input type="checkbox" checked={plan.lamp ?? true} onChange={(e) => edit({lamp:e.target.checked})}/> Lámpara interior en cada estancia</label>
-        <details className="room-details"><summary>Acabado interior por pared</summary><p className="help">Cada pared puede tener su propio acabado. El exterior se configura por separado.</p>
+        <details className="room-details"><summary>Acabado interior por pared</summary>
           {plan.outline.map((_,i) => <label className="room-wall-material" key={i}><span className="label">Pared P{i+1}</span><select className="field" value={plan.wall_materials?.[i] || ''} onChange={(e) => {const next={...plan.wall_materials}; if(e.target.value) next[i]=e.target.value; else delete next[i]; edit({wall_materials:next});}}><option value="">General ({MATERIALS[plan.wall_material]})</option>{Object.entries(MATERIALS).map(([key,name]) => <option key={key} value={key}>{name}</option>)}</select></label>)}</details>
         <details className="room-details"><summary>Estancias y tabiques ({(plan.partitions || []).length})</summary>
-          <p className="help">Traza tabiques de pared a pared para dividir la planta. Añade una puerta o un paso en cada conexión.</p>
+          
           {(plan.spaces || []).map((s,i) => <fieldset className="room-item" key={`space-${i}`}><legend>Estancia {i+1}</legend>
             <label><span className="label">Nombre de estancia</span><input className="field" value={s.name} onChange={(e) => editItem('spaces',i,{name:e.target.value})}/></label>
             <div className="room-field-pair">{['X','Y'].map((axis,n) => <NumberField key={axis} label={`Etiqueta ${axis} (m)`} value={s.center[n]} onChange={(value) => editItem('spaces',i,{center:s.center.map((v,a) => a===n?value:v)})}/>)}
@@ -364,29 +364,29 @@ export default function Habitacion({ param }) {
             <div className="room-actions"><button className="btn" onClick={() => editItem('partitions',i,{openings:[...part.openings,{wall:0,offset:.2,width:.9,bottom:0,height:Math.min(2.1,plan.height),kind:'door'}]})}>Añadir puerta al tabique T{i+1}</button>
               <button className="btn-link" onClick={() => edit({partitions:plan.partitions.filter((_,n) => n!==i)})}>Quitar tabique T{i+1}</button></div></fieldset>)}</details>
         <h3>Puertas y ventanas</h3><p className="help">Distancia desde el primer vértice de la pared. Base 0 para una puerta; base elevada para una ventana.</p>
-        {plan.openings.map((opening, i) => <details className="room-details" key={i}><summary>Hueco {i+1} · P{opening.wall+1} · {(opening.kind || 'auto')==='auto' ? opening.bottom>0?'Ventana':'Puerta' : ({door:'Puerta',window:'Ventana',passage:'Paso abierto'})[opening.kind]}</summary>
+        {plan.openings.map((opening, i) => <details className="room-details" key={i}><summary>Hueco {i+1}, P{opening.wall+1}, {(opening.kind || 'auto')==='auto' ? opening.bottom>0?'Ventana':'Puerta' : ({door:'Puerta',window:'Ventana',passage:'Paso abierto'})[opening.kind]}</summary>
           <OpeningFields opening={opening} walls={plan.outline} onChange={(patch) => editItem('openings',i,patch)}/><button className="btn-link" onClick={() => edit({ openings: plan.openings.filter((_, n) => n !== i) })}>Quitar hueco {i + 1}</button></details>)}
         <button className="btn" disabled={plan.outline.length < 3} onClick={() => edit({ openings: [...plan.openings, { wall: 0, offset: 0.2, width: 0.9, bottom: 0, height: Math.min(plan.height, 2.1) }] })}>Añadir hueco</button>
         <h3>Mobiliario paramétrico</h3>
-        {plan.blocks.map((block, i) => <details className="room-details" key={i}><summary>{block.name} · {FURNITURE[block.kind || 'box'][0]}</summary><label><span className="label">Nombre del volumen</span><input className="field" value={block.name} onChange={(event) => editItem('blocks', i, { name: event.target.value })} /></label>
+        {plan.blocks.map((block, i) => <details className="room-details" key={i}><summary>{block.name}, {FURNITURE[block.kind || 'box'][0]}</summary><label><span className="label">Nombre del volumen</span><input className="field" value={block.name} onChange={(event) => editItem('blocks', i, { name: event.target.value })} /></label>
           <label><span className="label">Tipo de mueble</span><select className="field" value={block.kind || 'box'} onChange={(e) => editItem('blocks',i,{kind:e.target.value})}>{Object.entries(FURNITURE).map(([key,[name]]) => <option key={key} value={key}>{name}</option>)}</select></label><div className="room-field-pair">
           {['X', 'Y'].map((axis, n) => <NumberField key={axis} label={`Centro ${axis} (m)`} value={block.center[n]} onChange={(value) => editItem('blocks', i, { center: block.center.map((v, a) => a === n ? value : v) })} />)}
           {['Ancho', 'Fondo', 'Altura'].map((axis, n) => <NumberField key={axis} label={`${axis} (m)`} value={block.size[n]} min="0.05" onChange={(value) => editItem('blocks', i, { size: block.size.map((v, a) => a === n ? value : v) })} />)}
           <NumberField label="Giro (°)" value={block.angle} onChange={(value) => editItem('blocks', i, { angle: value })} /><MaterialField label="Material del volumen" value={block.material} onChange={(value) => editItem('blocks', i, { material: value })} /></div><button className="btn-link" onClick={() => edit({ blocks: plan.blocks.filter((_, n) => n !== i) })}>Quitar volumen {i + 1}</button></details>)}
         <button className="btn" onClick={() => edit({ blocks: [...plan.blocks, { name: 'Mueble', center: [Math.round(width * 500) / 1000, Math.round(width * ratio * 500) / 1000], size: [1, 0.6, 0.75], angle: 0, material: 'oak' }] })}>Añadir volumen</button>
         {plan.assumptions?.length > 0 && <div className="room-assumptions"><h3>Supuestos de la planta</h3><ul>{plan.assumptions.map((text, i) => <li key={i}>{text}</li>)}</ul></div>}
-        <div className="room-build"><button className="btn btn-primary" disabled={!!busy || tracing || plan.outline.length < 3} onClick={build}>{busy === 'build' ? 'Construyendo…' : result ? 'Construir nueva variante' : 'Construir habitación'}</button><p className="help">Guarda un modelo nuevo en la biblioteca, con planta y programa editables. {draftNote}</p></div>
+        <div className="room-build"><button className="btn btn-primary" disabled={!!busy || tracing || plan.outline.length < 3} onClick={build}>{busy === 'build' ? 'Construyendo' : result ? 'Construir nueva variante' : 'Construir habitación'}</button><p className="help">Guarda un modelo nuevo en la biblioteca, con planta y programa editables. {draftNote}</p></div>
       </section>
     </div>
-    {result && model && <section ref={resultSection} className="room-result" aria-labelledby="room-result-title"><h2 id="room-result-title">{result.plan.name} · modelo {result.id}</h2>
+    {result && model && <section ref={resultSection} className="room-result" aria-labelledby="room-result-title"><h2 id="room-result-title">{result.plan.name}, modelo {result.id}</h2>
       {changed && <p className="room-assumptions" role="status">La planta tiene cambios. El visor muestra la última habitación construida; construye una variante para verlos.</p>}
-      <Suspense fallback={<p>Cargando visor…</p>}><Viewer key={model.id} model={model} roomView roomLighting={result.report.lighting} /></Suspense>
-      <p className="help">{displayArea(result.report.floor_area_m2)} m² de suelo · {result.report.height_m} m de altura · {result.report.walls} paredes · {result.report.openings} huecos · {result.report.furniture_volumes} muebles. Luz de ventanas y lámparas con sombras suaves.</p>
-      {result.report.rooms && <p className="help">{result.report.rooms.map((s) => `${s.name}: ${displayArea(s.area_m2)} m²`).join(' · ')} · {result.report.connections.length} conexiones interiores.</p>}
+      <Suspense fallback={<p>Cargando visor</p>}><Viewer key={model.id} model={model} roomView roomLighting={result.report.lighting} /></Suspense>
+      <p className="help">{displayArea(result.report.floor_area_m2)} m² de suelo, {result.report.height_m} m de altura, {result.report.walls} paredes, {result.report.openings} huecos, {result.report.furniture_volumes} muebles. Luz de ventanas y lámparas con sombras suaves.</p>
+      {result.report.rooms && <p className="help">{result.report.rooms.map((s) => `${s.name}: ${displayArea(s.area_m2)} m²`).join(', ')}, {result.report.connections.length} conexiones interiores.</p>}
       <div className="room-actions"><a className="btn" href={result.downloads.glb}>Descargar GLB con materiales</a><a className="btn" href={result.downloads.plan}>Planta guardada</a><a className="btn" href={result.downloads.code}>Programa</a><a className="btn" href={result.model_url}>Abrir en biblioteca</a></div>
-      <details className="room-details"><summary>Texturizar otra variante por proyección</summary><p className="help">Usa el flujo de texturizado existente. Requiere el motor de render y un motor de imagen disponible; conserva la habitación construida.</p><label><span className="label">Aspecto de los materiales</span><input className="field" value={texturePrompt} maxLength="400" onChange={(event) => setTexturePrompt(event.target.value)} /></label>
+      <details className="room-details"><summary>Texturizar otra variante por proyección</summary><label><span className="label">Aspecto de los materiales</span><input className="field" value={texturePrompt} maxLength="400" onChange={(event) => setTexturePrompt(event.target.value)} /></label>
         <button className="btn" disabled={!texturePrompt.trim() || !!busy || (textureJob && !['done', 'failed', 'cancelled'].includes(textureJob.status))} onClick={() => perform('texture', async () => { const job = await api.texture(result.id, { prompt: texturePrompt }); if (job.ok === false) throw new Error(job.error); setTextureJob(job); })}>Texturizar variante</button>
-        {textureJob && <p role="status">{textureJob.status} · {textureJob.stage}{textureJob.error ? ` · ${textureJob.error}` : ''}{textureJob.result?.id && <a className="btn-link" href={`#/modelo/${textureJob.result.id}`}>Abrir variante texturizada</a>}</p>}</details>
+        {textureJob && <p role="status">{textureJob.status}, {textureJob.stage}{textureJob.error ? `, ${textureJob.error}` : ''}{textureJob.result?.id && <a className="btn-link" href={`#/modelo/${textureJob.result.id}`}>Abrir variante texturizada</a>}</p>}</details>
     </section>}
   </div>;
 }

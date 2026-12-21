@@ -42,12 +42,13 @@ def _root_for(services: Services, path: Path) -> tuple[Root, str]:
     for root, rel in inside:
         if root.imported and Path(root.path).resolve() == folder:  # a root made by an earlier import: list this file too
             return services.roots.update(root.id, {"include": [n for n in root.include if n != rel] + [rel]}), rel
+    inside = [(root, rel) for root, rel in inside if not root.imported]     # an import root only speaks for the files it names
     if inside:
         raise ValueError(f"The file is inside the root '{inside[0][0].name}' but its include/exclude rules or minimum size leave it out.")
     existing = services.roots.by_path(str(folder))
     if existing is not None:
         raise ValueError(f"The folder is already the root '{existing.name}' and it is disabled or its rules leave this file out.")
-    root, _ = services.roots.add(f"Imported · {folder.name or str(folder)}", str(folder), [path.name], None, False, imported=True)
+    root, _ = services.roots.add(f"{folder.name or str(folder)} (importado)", str(folder), [path.name], None, False, imported=True)
     return root, path.name
 
 

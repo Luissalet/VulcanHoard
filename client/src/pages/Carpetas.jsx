@@ -4,6 +4,8 @@ import { useApp } from "../App.jsx";
 import { Empty, ErrorList, PageHeader, Progress, Switch } from "../components/ui.jsx";
 import { PHASE_LABEL, THUMB_MODES, bytes, duration, num, when } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
+import { Fold } from "../components/PartSheet.jsx";
+import { tr } from "../components/animationI18n.js";
 import SlicerButton from "../components/SlicerButton.jsx";
 
 const splitGlobs = (text) => text.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
@@ -12,11 +14,10 @@ export default function Carpetas() {
   const { status, act } = useApp();
   const [roots, setRoots] = useState(null);
   const [form, setForm] = useState({ path: "", name: "", include: "", exclude: "", watch: false, thumbnails: "all", skip_small_bytes: "" });
-  const [advanced, setAdvanced] = useState(false);
   const [errorsOpen, setErrorsOpen] = useState({});
 
   const load = () => api.roots().then((r) => setRoots(r.roots)).catch(() => {});
-  useCopilotContext({ editor: { kind: "root", fields: { ...form, advanced }, dirty_fields: Object.keys(form).filter((key) => form[key] !== "" && form[key] !== false) } }, "root:new");
+  useCopilotContext({ editor: { kind: "root", fields: form, dirty_fields: Object.keys(form).filter((key) => form[key] !== "" && form[key] !== false) } }, "root:new");
   useCopilotRefresh(load);
   useEffect(() => {
     load();
@@ -25,11 +26,9 @@ export default function Carpetas() {
   const submit = async (e) => {
     e.preventDefault();
     const body = { path: form.path.trim(), name: form.name.trim(), watch: form.watch, thumbnails: form.thumbnails };
-    if (advanced) {
-      if (form.include.trim()) body.include = splitGlobs(form.include);
-      if (form.exclude.trim()) body.exclude = splitGlobs(form.exclude);
-      if (form.skip_small_bytes !== "") body.skip_small_bytes = Number(form.skip_small_bytes) || 0;
-    }
+    if (form.include.trim()) body.include = splitGlobs(form.include);
+    if (form.exclude.trim()) body.exclude = splitGlobs(form.exclude);
+    if (form.skip_small_bytes !== "") body.skip_small_bytes = Number(form.skip_small_bytes) || 0;
     const created = await act(() => api.addRoot(body), "Carpeta añadida: el escaneo ha empezado.");
     if (created) {
       setForm({ path: "", name: "", include: "", exclude: "", watch: false, thumbnails: "all", skip_small_bytes: "" });
@@ -45,43 +44,29 @@ export default function Carpetas() {
 
   return (
     <div>
-      <PageHeader title="Carpetas" description="Cada carpeta raíz se recorre buscando STL, 3MF, OBJ, GLB, glTF y FBX (este, con Blender). Vulcan mide cada archivo, comprueba si es estanco, genera la miniatura y solo vuelve a leer lo que cambia." />
-      <form data-copilot-editor="root:new" className="panel mb-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]" onSubmit={submit}>
-        <div>
-          <label className="label" htmlFor="path">Ruta de la carpeta</label>
-          <input data-copilot-field="path" id="path" className="field" placeholder="C:\Users\...\Modelos 3D" value={form.path} onChange={(e) => setForm({ ...form, path: e.target.value })} required />
+      <PageHeader title="Carpetas" />
+      <form data-copilot-editor="root:new" className="panel" onSubmit={submit}>
+        <div className="fila-form">
+          <label className="ancho"><span className="label">{tr("Ruta de la carpeta", "Path of the folder")}</span>
+            <input data-copilot-field="path" id="path" className="field" placeholder="C:\Users\...\Modelos 3D" value={form.path} onChange={(e) => setForm({ ...form, path: e.target.value })} required /></label>
+          <label><span className="label">{tr("Nombre", "Name")}</span>
+            <input data-copilot-field="name" id="name" className="field" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <button type="submit" className="btn btn-primary" disabled={!form.path.trim()}>{tr("Añadir", "Add")}</button>
         </div>
-        <div>
-          <label className="label" htmlFor="name">Nombre</label>
-          <input data-copilot-field="name" id="name" className="field" placeholder="Modelos" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        </div>
-        <div>
-          {advanced ? (
-            <>
-              <label className="label" htmlFor="include">Incluir (globs)</label>
-              <input id="include" className="field" placeholder="**/*.stl, **/*.3mf, **/*.obj, **/*.glb, **/*.gltf, **/*.fbx" value={form.include} onChange={(e) => setForm({ ...form, include: e.target.value })} />
-              <label className="label mt-2" htmlFor="exclude">Excluir (globs)</label>
-              <input id="exclude" className="field" placeholder="**/borradores/**, **/export_*/**" value={form.exclude} onChange={(e) => setForm({ ...form, exclude: e.target.value })} />
-              <p className="help mt-1">Útil para saltarse carpetas generadas automáticamente (capas, exportaciones de un programa): un patrón por carpeta, con <code>**</code> a ambos lados.</p>
-              <label className="label mt-2" htmlFor="skip-small">Ignorar archivos menores de (bytes)</label>
-              <input id="skip-small" className="field" placeholder="0 = listar todos" inputMode="numeric" value={form.skip_small_bytes} onChange={(e) => setForm({ ...form, skip_small_bytes: e.target.value.replace(/[^0-9]/g, "") })} />
-            </>
-          ) : (
-            <button type="button" className="btn-link text-[12px]" onClick={() => setAdvanced(true)}>Personalizar patrones (por defecto: todos los STL, 3MF, OBJ, GLB, glTF y FBX; el FBX se lee con Blender; se ignoran .git, node_modules y ocultos)</button>
-          )}
-        </div>
-        <div className="flex flex-col gap-2 text-[13px]">
-          <label className="flex items-center gap-2"><input type="checkbox" checked={form.watch} onChange={(e) => setForm({ ...form, watch: e.target.checked })} /> Vigilar cambios</label>
-          <label className="label" htmlFor="thumb-mode">Miniaturas</label>
-          <select id="thumb-mode" className="field" value={form.thumbnails} onChange={(e) => setForm({ ...form, thumbnails: e.target.value })}>
-            {THUMB_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-          </select>
-          <button type="submit" className="btn btn-primary mt-auto">Añadir carpeta</button>
-        </div>
+        <Fold title={tr("Qué leer", "What to read")}>
+          <div className="fila-form">
+            <label><span className="label">{tr("Miniaturas", "Thumbnails")}</span><select id="thumb-mode" className="field" value={form.thumbnails} onChange={(e) => setForm({ ...form, thumbnails: e.target.value })}>
+              {THUMB_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+            <label className="ancho"><span className="label">{tr("Incluir", "Include")}</span><input id="include" className="field h-mono" placeholder="**/*.stl, **/*.3mf, **/*.obj, **/*.glb, **/*.gltf, **/*.fbx" value={form.include} onChange={(e) => setForm({ ...form, include: e.target.value })} /></label>
+            <label className="ancho"><span className="label">{tr("Dejar fuera", "Leave out")}</span><input id="exclude" className="field h-mono" placeholder="**/borradores/**, **/export_*/**" value={form.exclude} onChange={(e) => setForm({ ...form, exclude: e.target.value })} /></label>
+            <label><span className="label">{tr("Tamaño mínimo, bytes", "Smallest size, bytes")}</span><input id="skip-small" className="field num" placeholder="0" inputMode="numeric" value={form.skip_small_bytes} onChange={(e) => setForm({ ...form, skip_small_bytes: e.target.value.replace(/[^0-9]/g, "") })} /></label>
+            <label className="flex items-center gap-2 self-center pt-4"><input type="checkbox" className="h-cas" checked={form.watch} onChange={(e) => setForm({ ...form, watch: e.target.checked })} /> {tr("Vigilar cambios", "Watch for changes")}</label>
+          </div>
+        </Fold>
       </form>
 
       {roots && roots.length === 0 && (
-        <Empty title="Aún no hay carpetas">Añade la carpeta donde guardas tus modelos. Puedes añadir varias (por ejemplo, la de trabajo y la de publicados).</Empty>
+        <Empty title={tr("Todavía no hay carpetas", "No folders yet")} />
       )}
       <div className="space-y-3">
         {(roots || []).map((r) => {
@@ -92,15 +77,15 @@ export default function Carpetas() {
             <section key={r.id} className="panel-white">
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1 basis-[320px]">
-                  <h2 className="text-[16px] font-semibold">{r.name}</h2>
-                  <div className="help truncate font-mono text-[12px]">{r.path}</div>
+                  <h2 className="text-[length:var(--hoard-f3)] font-semibold">{r.name}</h2>
+                  <div className="help truncate font-mono text-[length:var(--hoard-f1)]">{r.path}</div>
                   <div className="help mt-1 num">
-                    {num(s.models ?? 0)} modelos · {bytes(s.bytes ?? 0)} · {num(s.triangles ?? 0)} triángulos{s.errors ? ` · ${s.errors} con error` : ""}{s.skipped ? ` · ${s.skipped} sin analizar (demasiado grandes)` : ""} · último escaneo {when(r.last_scanned_at)}
+                    {num(s.models ?? 0)} modelos, {bytes(s.bytes ?? 0)}, {num(s.triangles ?? 0)} triángulos{s.errors ? `, ${s.errors} con error` : ""}{s.skipped ? `, ${s.skipped} sin analizar (demasiado grandes)` : ""}, último escaneo {when(r.last_scanned_at)}
                   </div>
-                  {r.include.length > 0 && <div className="help mt-1 text-[12px]" title={r.exclude.length ? `Excluye: ${r.exclude.join(", ")}` : undefined}>incluye {r.include.join(", ")}{r.exclude.length > 0 ? ` · ${r.exclude.length} exclusiones` : ""}</div>}
-                  {r.skip_small_bytes > 0 && <div className="help text-[12px]">se ignoran los archivos menores de {bytes(r.skip_small_bytes)}</div>}
+                  {r.include.length > 0 && <div className="help mt-1 text-[length:var(--hoard-f1)]" title={r.exclude.length ? `Excluye: ${r.exclude.join(", ")}` : undefined}>{r.include.join(", ")}{r.exclude.length > 0 ? `, ${r.exclude.length} exclusiones` : ""}</div>}
+                  {r.skip_small_bytes > 0 && <div className="help text-[length:var(--hoard-f1)]">se ignoran los archivos menores de {bytes(r.skip_small_bytes)}</div>}
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-[12px]">
+                <div className="flex flex-wrap items-center gap-3 text-[length:var(--hoard-f1)]">
                   <select className="field w-auto" aria-label="Miniaturas" value={r.thumbnails} onChange={(e) => patch(r.id, { thumbnails: e.target.value }, "Política de miniaturas guardada; se aplica en el siguiente escaneo.")}>
                     {THUMB_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
                   </select>
@@ -113,15 +98,15 @@ export default function Carpetas() {
                 </div>
               </div>
               {p && (
-                <div className="mt-3 text-[12px]">
+                <div className="mt-3 text-[length:var(--hoard-f1)]">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`chip ${p.phase === "done" ? "chip-ok" : p.phase === "error" ? "chip-danger" : "chip-accent"}`}>{PHASE_LABEL[p.phase] || p.phase}</span>
                     {p.phase === "parsing" && (
                       <span className="num">
-                        {p.files_done} / {p.files_total} archivos{p.rate ? ` · ${p.rate >= 10 ? Math.round(p.rate) : p.rate.toFixed(1)} archivos/s` : ""}{p.eta_s != null ? ` · quedan ~${duration(p.eta_s)}` : ""}{p.workers > 1 ? ` · ${p.workers} procesos` : ""} · {p.current_file}
+                        {p.files_done} / {p.files_total} archivos{p.rate ? `, ${p.rate >= 10 ? Math.round(p.rate) : p.rate.toFixed(1)} archivos/s` : ""}{p.eta_s != null ? `, quedan ~${duration(p.eta_s)}` : ""}{p.workers > 1 ? `, ${p.workers} procesos` : ""}, {p.current_file}
                       </span>
                     )}
-                    {p.phase === "done" && <span className="help num">{p.files_changed} leídos · {p.files_removed} eliminados · {p.thumbs_rendered} miniaturas · {p.files_skipped} sin analizar · {duration(p.finished_at - p.started_at)}{p.rate ? ` · ${p.rate.toFixed(1)} archivos/s` : ""}</span>}
+                    {p.phase === "done" && <span className="help num">{p.files_changed} leídos, {p.files_removed} eliminados, {p.thumbs_rendered} miniaturas, {p.files_skipped} sin analizar, {duration(p.finished_at - p.started_at)}{p.rate ? `, ${p.rate.toFixed(1)} archivos/s` : ""}</span>}
                     {p.phase === "error" && <span className="help">{p.message}</span>}
                   </div>
                   {running && <Progress progress={p} />}

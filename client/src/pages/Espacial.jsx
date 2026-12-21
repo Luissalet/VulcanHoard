@@ -52,17 +52,17 @@ function MapView({ layers, visible }) {
     const p = f.properties || {};
     if (g.type === "Point") {
       const [cx, cy] = px(g.coordinates);
-      if (st.point === "demand") return <circle key={i} cx={cx} cy={cy} r={3 + Math.sqrt(p.weight || 1)} fill={p.covered ? "#2b8a6e" : "#c4463a"} fillOpacity=".75"><title>{`${p.name} · peso ${p.weight} · ${p.covered ? `servida desde ${p.site}` : p.reason}`}</title></circle>;
+      if (st.point === "demand") return <circle key={i} cx={cx} cy={cy} r={3 + Math.sqrt(p.weight || 1)} fill={p.covered ? "#2b8a6e" : "#c4463a"} fillOpacity=".75"><title>{`${p.name}, peso ${p.weight}, ${p.covered ? `servida desde ${p.site}` : p.reason}`}</title></circle>;
       if (st.point === "site") return <g key={i}><rect x={cx - 7} y={cy - 7} width="14" height="14" fill="none" stroke={st.stroke} strokeWidth="2.5" transform={`rotate(45 ${cx} ${cy})`} /><text x={cx + 10} y={cy - 8} fontSize="11" fill="currentColor">{p.id}</text></g>;
       return <circle key={i} cx={cx} cy={cy} r="2.5" fill="none" stroke="#888"><title>{p.name}</title></circle>;
     }
     const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : null;
-    if (polys) return <path key={i} d={polys.map((rings) => path(rings, true)).join("")} fill={st.fill} stroke={st.stroke} strokeWidth="1.2" fillRule="evenodd"><title>{p.name ? `${p.name}${p.reasons?.length ? " · " + p.reasons.map((r) => r.label).join(", ") : ""}` : ""}</title></path>;
+    if (polys) return <path key={i} d={polys.map((rings) => path(rings, true)).join("")} fill={st.fill} stroke={st.stroke} strokeWidth="1.2" fillRule="evenodd"><title>{p.name ? `${p.name}${p.reasons?.length ? ", " + p.reasons.map((r) => r.label).join(", ") : ""}` : ""}</title></path>;
     const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
     return <path key={i} d={path(lines, false)} fill="none" stroke={st.stroke} strokeWidth={st.width || 2} strokeDasharray={st.dash} strokeLinecap="round" strokeLinejoin="round" />;
   };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-md border" style={{ borderColor: "var(--line)", background: "var(--white)", color: "var(--hoard-text)" }} role="img" aria-label="Mapa esquemático de las capas, sin teselas externas">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-[var(--hoard-r2)] border" style={{ borderColor: "var(--line)", background: "var(--white)", color: "var(--hoard-text)" }} role="img" aria-label="Mapa esquemático de las capas, sin teselas externas">
       {ORDER.filter((n) => layers[n] && visible[n] !== false).map((n) => <g key={n}>{layers[n].features.map((f, i) => draw(n, f, i))}</g>)}
     </svg>
   );
@@ -70,10 +70,10 @@ function MapView({ layers, visible }) {
 
 function Num({ label, value, onChange, step = "any", help }) {
   return (
-    <label className="block text-[12px]">
+    <label className="block text-[length:var(--hoard-f1)]">
       <span className="help">{label}</span>
       <input className="field mt-1" type="number" step={step} value={value ?? ""} onChange={(e) => onChange(NUM(e.target.value))} />
-      {help && <span className="help block text-[11px]">{help}</span>}
+      {help && <span className="help block text-[length:var(--hoard-f0)]">{help}</span>}
     </label>
   );
 }
@@ -143,31 +143,31 @@ export default function Espacial() {
 
   const layers = result?.layers || {};
   const names = useMemo(() => ORDER.filter((n) => layers[n]), [result]);
-  if (!scenario) return <div><PageHeader title="Análisis espacial" />{error ? <p role="alert" className="text-[13px]">{error}</p> : <p className="help">Cargando…</p>}</div>;
+  if (!scenario) return <div><PageHeader title="Análisis espacial" />{error ? <p role="alert" className="text-[length:var(--hoard-f2)]">{error}</p> : <p className="help">Cargando</p>}</div>;
   const c = scenario.coverage;
   const sc = scenario.screening;
   const st = scenario.settings;
 
   return (
     <div>
-      <PageHeader title="Análisis espacial" description="Decide dónde actuar: cobertura por tiempo de viaje en red (no en línea recta) y preselección de parcelas por pendiente, acceso y restricciones. Datos de ejemplo inventados; cada capa lleva su sistema de referencia, procedencia y fecha." />
-      {error && <div className="mb-4 rounded-md border p-4 text-[13px]" style={{ background: "var(--danger-bg)", color: "var(--danger-ink)", borderColor: "var(--danger-line)" }} role="alert">{error}</div>}
+      <PageHeader title="Análisis espacial" />
+      {error && <div className="mb-4 rounded-[var(--hoard-r2)] border p-4 text-[length:var(--hoard-f2)]" style={{ background: "var(--danger-bg)", color: "var(--danger-ink)", borderColor: "var(--danger-line)" }} role="alert">{error}</div>}
       <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <section className="panel-white space-y-3">
-          <h2 className="text-[15px] font-semibold">Parámetros</h2>
-          <label className="block text-[12px]"><span className="help">Escenario guardado</span>
+          <h2 className="text-[length:var(--hoard-f3)] font-semibold">Parámetros</h2>
+          <label className="block text-[length:var(--hoard-f1)]"><span className="help">Escenario guardado</span>
             <select className="field mt-1" value="" onChange={(e) => e.target.value && open(e.target.value)}>
               <option value="">Ejemplo inventado (restablecer en «Recargar»)</option>
               {saved.map((x) => <option key={x.id} value={x.id}>{x.name || x.id}</option>)}
             </select>
           </label>
-          <label className="block text-[12px]"><span className="help">CRS de trabajo (métrico)</span>
+          <label className="block text-[length:var(--hoard-f1)]"><span className="help">CRS de trabajo (métrico)</span>
             <input className="field mt-1" value={st.work_crs || ""} onChange={(e) => set("settings", "work_crs", e.target.value)} />
-            <span className="help block text-[11px]">Prueba EPSG:3857: se rechaza por distorsión (≈34 %).</span>
+            <span className="help block text-[length:var(--hoard-f0)]">Prueba EPSG:3857: se rechaza por distorsión (≈34 %).</span>
           </label>
-          <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" checked={!!st.allow_distorted} onChange={(e) => set("settings", "allow_distorted", e.target.checked)} /> Aceptar CRS distorsionado (bajo mi riesgo)</label>
-          <h3 className="pt-1 text-[13px] font-semibold">Cobertura</h3>
-          <label className="block text-[12px]"><span className="help">Objetivo</span>
+          <label className="flex items-center gap-2 text-[length:var(--hoard-f1)]"><input type="checkbox" checked={!!st.allow_distorted} onChange={(e) => set("settings", "allow_distorted", e.target.checked)} /> Aceptar CRS distorsionado (bajo mi riesgo)</label>
+          <h3 className="pt-1 text-[length:var(--hoard-f2)] font-semibold">Cobertura</h3>
+          <label className="block text-[length:var(--hoard-f1)]"><span className="help">Objetivo</span>
             <select className="field mt-1" value={c.objective} onChange={(e) => set("coverage", "objective", e.target.value)}>
               <option value="max_coverage">Máxima cobertura con k sedes</option>
               <option value="min_sites">Mínimas sedes para cubrir X %</option>
@@ -176,23 +176,23 @@ export default function Espacial() {
           {c.objective === "max_coverage" ? <Num label="k (sedes)" step="1" value={c.k} onChange={(v) => set("coverage", "k", v)} /> : <Num label="Cubrir al menos (%)" value={c.target_pct} onChange={(v) => set("coverage", "target_pct", v)} />}
           <Num label="Tiempo máximo (min)" value={c.max_time_min} onChange={(v) => set("coverage", "max_time_min", v)} />
           <Num label="Velocidad por defecto de la red (km/h)" value={c.default_speed_kmh} onChange={(v) => set("coverage", "default_speed_kmh", v)} help="Sólo para tramos sin velocidad propia." />
-          <label className="block text-[12px]"><span className="help">Base de cálculo</span>
+          <label className="block text-[length:var(--hoard-f1)]"><span className="help">Base de cálculo</span>
             <select className="field mt-1" value={c.mode} onChange={(e) => set("coverage", "mode", e.target.value)}>
               <option value="both">Red y línea recta (comparar)</option>
               <option value="network">Sólo red</option>
               <option value="straight_line">Sólo línea recta</option>
             </select>
           </label>
-          <label className="block text-[12px]"><span className="help">Método</span>
+          <label className="block text-[length:var(--hoard-f1)]"><span className="help">Método</span>
             <select className="field mt-1" value={c.method} onChange={(e) => set("coverage", "method", e.target.value)}>
               <option value="auto">Automático (exacto si cabe)</option>
               <option value="exact">Exacto (MILP)</option>
               <option value="greedy">Voraz (heurístico, con cota)</option>
             </select>
           </label>
-          <h3 className="pt-1 text-[13px] font-semibold">Preselección de parcelas</h3>
+          <h3 className="pt-1 text-[length:var(--hoard-f2)] font-semibold">Preselección de parcelas</h3>
           <Num label="Pendiente máxima (%)" value={sc.max_slope_pct} onChange={(v) => set("screening", "max_slope_pct", v)} />
-          <label className="block text-[12px]"><span className="help">Estadístico de pendiente</span>
+          <label className="block text-[length:var(--hoard-f1)]"><span className="help">Estadístico de pendiente</span>
             <select className="field mt-1" value={sc.slope_stat} onChange={(e) => set("screening", "slope_stat", e.target.value)}>
               <option value="p90">Percentil 90</option><option value="max">Máximo</option><option value="mean">Media</option>
             </select>
@@ -214,8 +214,8 @@ export default function Espacial() {
 
         <div className="min-w-0 space-y-4">
           {check && (
-            <section className="panel-white text-[13px]">
-              <h2 className="text-[15px] font-semibold">Capas y referencia</h2>
+            <section className="panel-white text-[length:var(--hoard-f2)]">
+              <h2 className="text-[length:var(--hoard-f3)] font-semibold">Capas y referencia</h2>
               <p className="mt-1">Trabajo en <b>{check.crs.work_crs}</b> (error de escala {check.crs.scale_error_pct} %), salida en {check.crs.output_crs}.</p>
               <DataTable data={check.data} />
               {check.warnings.length > 0 && <ul className="mt-2 list-disc pl-5">{check.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
@@ -225,27 +225,27 @@ export default function Espacial() {
             <>
               <section className="panel-white">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-[15px] font-semibold">{result.kind === "coverage" ? "Mapa de cobertura" : "Mapa de parcelas"}</h2>
-                  <div className="flex flex-wrap gap-3 text-[12px]">
+                  <h2 className="text-[length:var(--hoard-f3)] font-semibold">{result.kind === "coverage" ? "Mapa de cobertura" : "Mapa de parcelas"}</h2>
+                  <div className="flex flex-wrap gap-3 text-[length:var(--hoard-f1)]">
                     {names.map((n) => <label key={n} className="flex items-center gap-1"><input type="checkbox" checked={visible[n] !== false} onChange={(e) => setVisible((v) => ({ ...v, [n]: e.target.checked }))} />{LAYER_STYLE[n]?.label || n}</label>)}
                   </div>
                 </div>
                 <div className="mt-3"><MapView layers={layers} visible={visible} /></div>
-                <p className="help mt-2 text-[11px]">Esquema sin teselas externas, en lon/lat con corrección de latitud. Los rombos son sedes; el color de cada punto indica si queda cubierto.</p>
+                <p className="help mt-2 text-[length:var(--hoard-f0)]">Esquema sin teselas externas, en lon/lat con corrección de latitud. Los rombos son sedes; el color de cada punto indica si queda cubierto.</p>
               </section>
               {result.kind === "coverage" ? <CoverageResult r={result} /> : <ScreeningResult r={result} />}
-              <section className="panel-white text-[13px]">
-                <h2 className="text-[15px] font-semibold">Datos de entrada</h2>
+              <section className="panel-white text-[length:var(--hoard-f2)]">
+                <h2 className="text-[length:var(--hoard-f3)] font-semibold">Datos de entrada</h2>
                 <DataTable data={result.data} />
-                <h2 className="mt-4 text-[15px] font-semibold">Descargas</h2>
+                <h2 className="mt-4 text-[length:var(--hoard-f3)] font-semibold">Descargas</h2>
                 <ul className="mt-1 flex flex-wrap gap-3">
                   {result.run_id && Object.keys(layers).filter((n) => !n.startsWith("input_")).map((n) => <li key={n}><a className="btn-link" href={`/api/spatial/runs/${result.run_id}/layers/${n}`} download={`${n}.geojson`}>{n}.geojson</a></li>)}
                   {result.run_id && <li><a className="btn-link" href={`/api/spatial/runs/${result.run_id}/export`}>exportación para Dantzig/Nightingale (JSON)</a></li>}
                 </ul>
               </section>
               <section className="panel-white">
-                <h2 className="text-[15px] font-semibold">Informe</h2>
-                <pre className="mt-2 max-h-[420px] overflow-auto whitespace-pre-wrap text-[12px]">{result.report.markdown}</pre>
+                <h2 className="text-[length:var(--hoard-f3)] font-semibold">Informe</h2>
+                <pre className="mt-2 max-h-[420px] overflow-auto whitespace-pre-wrap text-[length:var(--hoard-f1)]">{result.report.markdown}</pre>
               </section>
             </>
           ) : (
@@ -260,9 +260,9 @@ export default function Espacial() {
 function DataTable({ data }) {
   return (
     <div className="mt-2 overflow-x-auto">
-      <table className="w-full text-left text-[12px]">
+      <table className="w-full text-left text-[length:var(--hoard-f1)]">
         <thead className="help"><tr><th className="pr-3">Capa</th><th className="pr-3">CRS</th><th className="pr-3">Procedencia</th><th className="pr-3">Fecha</th><th className="pr-3">Resolución</th><th>Edad</th></tr></thead>
-        <tbody>{data.map((d) => <tr key={d.role}><td className="pr-3 font-semibold">{d.role}</td><td className="pr-3">{d.crs}</td><td className="pr-3">{d.source || "—"}</td><td className="pr-3">{d.date || "—"}</td><td className="pr-3">{d.resolution || "—"}</td><td>{d.age_days == null ? "—" : `${d.age_days} d`}</td></tr>)}</tbody>
+        <tbody>{data.map((d) => <tr key={d.role}><td className="pr-3 font-semibold">{d.role}</td><td className="pr-3">{d.crs}</td><td className="pr-3">{d.source || ""}</td><td className="pr-3">{d.date || ""}</td><td className="pr-3">{d.resolution || ""}</td><td>{d.age_days == null ? "—" : `${d.age_days} d`}</td></tr>)}</tbody>
       </table>
     </div>
   );
@@ -271,17 +271,17 @@ function DataTable({ data }) {
 function CoverageResult({ r }) {
   const x = r.cross_check;
   return (
-    <section className="panel-white text-[13px]">
-      <h2 className="text-[15px] font-semibold">Resultado</h2>
-      {x && <p className="mt-2 rounded-md border p-3" style={{ borderColor: "var(--line)" }}>La línea recta promete <b>{x.straight_line_claims_pct.toFixed(1)} %</b>, pero esas mismas sedes sólo sirven <b>{x.same_sites_really_serve_by_network_pct.toFixed(1)} %</b> por la red real ({x.overestimate_points.toFixed(1)} puntos de sobreestimación).</p>}
+    <section className="panel-white text-[length:var(--hoard-f2)]">
+      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Resultado</h2>
+      {x && <p className="mt-2 rounded-[var(--hoard-r2)] border p-3" style={{ borderColor: "var(--line)" }}>La línea recta promete <b>{x.straight_line_claims_pct.toFixed(1)} %</b>, pero esas mismas sedes sólo sirven <b>{x.same_sites_really_serve_by_network_pct.toFixed(1)} %</b> por la red real ({x.overestimate_points.toFixed(1)} puntos de sobreestimación).</p>}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         {Object.entries(r.solutions).map(([mode, s]) => (
-          <div key={mode} className="rounded-md border p-3" style={{ borderColor: "var(--line)" }}>
+          <div key={mode} className="rounded-[var(--hoard-r2)] border p-3" style={{ borderColor: "var(--line)" }}>
             <div className="flex items-center justify-between"><b>{SOL_NAME[mode]}</b><span className={`chip ${s.optimal ? "chip-ok" : "chip-warn"}`}>{s.optimal ? "óptimo exacto" : "heurístico"}</span></div>
-            <p className="mt-1"><span className="num text-[22px] font-semibold">{s.served_pct.toFixed(1)} %</span> de la demanda ({s.served_weight}/{s.total_weight}) con {s.chosen.length} sedes: {s.chosen.join(", ")}</p>
-            <p className="help text-[11px]">{s.method}{s.bound != null ? ` · cota ${Number(s.bound).toFixed(2)}` : ""}</p>
-            <p className="help mt-1 text-[11px]">{s.meaning}</p>
-            {s.sites.map((t) => <p key={t.id} className="mt-1">{t.id}: {t.demand_ids.join(", ")} · peso {t.covered_weight} · {t.cost_unit === "s" ? `máx. ${(t.max_cost / 60).toFixed(1)} min` : `máx. ${Math.round(t.max_cost)} m`}</p>)}
+            <p className="mt-1"><span className="num text-[length:var(--hoard-f4)] font-semibold">{s.served_pct.toFixed(1)} %</span> de la demanda ({s.served_weight}/{s.total_weight}) con {s.chosen.length} sedes: {s.chosen.join(", ")}</p>
+            <p className="help text-[length:var(--hoard-f0)]">{s.method}{s.bound != null ? `, cota ${Number(s.bound).toFixed(2)}` : ""}</p>
+            <p className="help mt-1 text-[length:var(--hoard-f0)]">{s.meaning}</p>
+            {s.sites.map((t) => <p key={t.id} className="mt-1">{t.id}: {t.demand_ids.join(", ")}, peso {t.covered_weight}, {t.cost_unit === "s" ? `máx. ${(t.max_cost / 60).toFixed(1)} min` : `máx. ${Math.round(t.max_cost)} m`}</p>)}
             {s.uncovered.length > 0 && <><p className="mt-2 font-semibold">Sin cubrir</p>{s.uncovered.map((u) => <p key={u.id} className="help">{u.id} (peso {u.weight}): {u.reason}</p>)}</>}
           </div>
         ))}
@@ -292,13 +292,13 @@ function CoverageResult({ r }) {
 
 function ScreeningResult({ r }) {
   return (
-    <section className="panel-white text-[13px]">
-      <h2 className="text-[15px] font-semibold">Parcelas: {r.summary.accepted} aceptadas, {r.summary.rejected} rechazadas</h2>
+    <section className="panel-white text-[length:var(--hoard-f2)]">
+      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Parcelas: {r.summary.accepted} aceptadas, {r.summary.rejected} rechazadas</h2>
       <div className="mt-2 overflow-x-auto">
-        <table className="w-full text-left text-[12px]">
+        <table className="w-full text-left text-[length:var(--hoard-f1)]">
           <thead className="help"><tr><th className="pr-3">Parcela</th><th className="pr-3">Decisión</th><th>Motivo (regla, valor medido, umbral)</th></tr></thead>
           <tbody>
-            {r.accepted.map((a) => <tr key={a.id}><td className="pr-3 font-semibold">{a.id}</td><td className="pr-3"><span className="chip chip-ok">aceptada</span></td><td>pendiente {a.measures.slope_pct ?? "—"} % · acceso {a.measures.access_distance_m ?? "—"} m · {Math.round(a.measures.area_m2)} m²</td></tr>)}
+            {r.accepted.map((a) => <tr key={a.id}><td className="pr-3 font-semibold">{a.id}</td><td className="pr-3"><span className="chip chip-ok">aceptada</span></td><td>pendiente {a.measures.slope_pct ?? ""} %, acceso {a.measures.access_distance_m ?? ""} m, {Math.round(a.measures.area_m2)} m²</td></tr>)}
             {r.rejected.map((a) => <tr key={a.id}><td className="pr-3 font-semibold">{a.id}</td><td className="pr-3"><span className="chip chip-danger">rechazada</span></td><td>{a.reasons.map((q) => <div key={q.rule}>{q.label}: {q.measured ?? "sin dato"}{q.unit} frente a {Array.isArray(q.threshold) ? q.threshold.join("/") : q.threshold}{q.unit}{q.detail ? ` — ${q.detail}` : ""}</div>)}</td></tr>)}
           </tbody>
         </table>

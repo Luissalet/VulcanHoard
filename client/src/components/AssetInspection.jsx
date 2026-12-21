@@ -46,7 +46,7 @@ const COMPARE = [
   ["attributes.texture_max_px", "Textura máx. (px)"],
 ];
 
-const xyz = (v) => (Array.isArray(v) ? v.map((n) => Number(n).toFixed(2)).join(", ") : "—");
+const xyz = (v) => (Array.isArray(v) ? v.map((n) => Number(n).toFixed(2)).join(", ") : "");
 const hasOverlay = (o) => !!o && ((o.loops?.length || 0) + (o.bodies?.length || 0) + (o.points?.length || 0) > 0);
 
 /** Where the defects are: open-edge loops, bodies, thin-wall samples (mm) and the colours a 3MF declares. */
@@ -58,33 +58,33 @@ function Locations({ report, onOverlay }) {
   const any = loc && (loc.open_loops?.length || bodies.length > 1 || loc.thin_regions?.length);
   if (!any && !colours && !wall) return null;
   return (
-    <div className="rounded-md border p-2 text-[12px]" style={{ borderColor: "var(--line)" }} data-asset-locations>
+    <div className="rounded-[var(--hoard-r2)] border p-2 text-[length:var(--hoard-f1)]" style={{ borderColor: "var(--line)" }} data-asset-locations>
       <div className="flex flex-wrap items-center gap-2">
-        <div className="help text-[11px] font-semibold uppercase tracking-wide">Dónde están (coordenadas en mm)</div>
+        <div className="help text-[length:var(--hoard-f0)]">Dónde están (coordenadas en mm)</div>
         {hasOverlay(loc?.overlay) && onOverlay && <button type="button" className="btn btn-sm" onClick={() => onOverlay(loc.overlay)} data-asset-overlay>Marcar en el visor</button>}
       </div>
-      {wall && <p className="mt-1" data-asset-wall>Pared (estimación por muestreo, no una cota): mín {wall.min_mm} mm · p5 {wall.p5_mm} mm · mediana {wall.median_mm} mm · {num(wall.samples)} rayos hacia dentro.</p>}
+      {wall && <p className="mt-1" data-asset-wall>Pared (estimación por muestreo, no una cota): mín {wall.min_mm} mm, p5 {wall.p5_mm} mm, mediana {wall.median_mm} mm, {num(wall.samples)} rayos hacia dentro.</p>}
       {loc?.thin_regions?.length > 0 && (
         <div className="mt-1"><b>Zonas más finas muestreadas</b>
-          <ul className="list-disc pl-5">{loc.thin_regions.map((t) => <li key={t.face}>{t.thickness_mm} mm en ({xyz(t.centroid_mm)}) · cara {t.face}</li>)}</ul>
+          <ul className="list-disc pl-5">{loc.thin_regions.map((t) => <li key={t.face}>{t.thickness_mm} mm en ({xyz(t.centroid_mm)}), cara {t.face}</li>)}</ul>
         </div>
       )}
       {loc?.open_loops?.length > 0 && (
         <div className="mt-1"><b>Bucles de aristas abiertas ({loc.open_loops_total})</b>
-          <ul className="list-disc pl-5">{loc.open_loops.slice(0, 12).map((l) => <li key={l.id} data-loop={l.id}><b>{l.id}</b> {num(l.edges)} aristas · {l.length_mm} mm · centro ({xyz(l.centroid_mm)}) · caja ({xyz(l.bbox_mm.min)}) → ({xyz(l.bbox_mm.max)})</li>)}</ul>
+          <ul className="list-disc pl-5">{loc.open_loops.slice(0, 12).map((l) => <li key={l.id} data-loop={l.id}><b>{l.id}</b> {num(l.edges)} aristas, {l.length_mm} mm, centro ({xyz(l.centroid_mm)}), caja ({xyz(l.bbox_mm.min)}) → ({xyz(l.bbox_mm.max)})</li>)}</ul>
           {loc.open_loops_total > 12 && <p className="help">… y {loc.open_loops_total - 12} más (ver el informe completo por API/MCP).</p>}
         </div>
       )}
       {bodies.length > 1 && (
         <div className="mt-1"><b>Cuerpos ({loc.bodies_total})</b>
-          <ul className="list-disc pl-5">{bodies.slice(0, 12).map((b) => <li key={b.id} data-body={b.id}><b>{b.id}</b> {num(b.triangles)} triángulos · {b.closed ? `cerrado, ${num(Math.round(b.volume_mm3))} mm³${b.inverted ? " (invertido)" : ""}` : "abierto"} · caja ({xyz(b.bbox_mm.min)}) → ({xyz(b.bbox_mm.max)})</li>)}</ul>
+          <ul className="list-disc pl-5">{bodies.slice(0, 12).map((b) => <li key={b.id} data-body={b.id}><b>{b.id}</b> {num(b.triangles)} triángulos, {b.closed ? `cerrado, ${num(Math.round(b.volume_mm3))} mm³${b.inverted ? " (invertido)" : ""}` : "abierto"}, caja ({xyz(b.bbox_mm.min)}) → ({xyz(b.bbox_mm.max)})</li>)}</ul>
         </div>
       )}
       {colours && (
         <div className="mt-1" data-asset-colours><b>Colores y texturas declarados en el 3MF</b>
           <div className="flex flex-wrap items-center gap-1">
             {colours.colours.map((c) => <span key={c} title={c} style={{ background: c.slice(0, 7), width: 14, height: 14, display: "inline-block", border: "1px solid var(--line)" }} />)}
-            <span className="help">{colours.colours_total} color(es) de grupo · {colours.base_materials.length} material(es) base{colours.base_materials.length ? `: ${colours.base_materials.map((b) => b.name || b.color).join(", ")}` : ""} · {colours.textures.length} textura(s) · {num(colours.triangles_with_property)}/{num(colours.triangles)} triángulos con propiedad</span>
+            <span className="help">{colours.colours_total} color(es) de grupo, {colours.base_materials.length} material(es) base{colours.base_materials.length ? `: ${colours.base_materials.map((b) => b.name || b.color).join(", ")}` : ""}, {colours.textures.length} textura(s), {num(colours.triangles_with_property)}/{num(colours.triangles)} triángulos con propiedad</span>
           </div>
         </div>
       )}
@@ -132,7 +132,7 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
 
   const inspect = async () => {
     const id = ++request.current;
-    setBusy("Midiendo…");
+    setBusy("Midiendo");
     const r = await act(() => api.assetInspect(model.id, target));
     if (id !== request.current) return;
     setBusy("");
@@ -140,7 +140,7 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
   };
   const prepare = async () => {
     const id = ++request.current;
-    setBusy("Preparando y verificando…");
+    setBusy("Preparando y verificando");
     const r = await act(() => api.assetPrepare({ model_id: model.id, target, accept_losses: accept }));
     if (id !== request.current) return;
     setBusy("");
@@ -167,8 +167,7 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
   const losses = report?.declared_losses || [];
   return (
     <section className="panel-white mt-4" data-asset-inspection-panel>
-      <h2 className="text-[16px] font-semibold">Inspector según destino</h2>
-      <p className="help mt-1">El <b>informe</b> es un borrador: mide el archivo y no cambia nada. <b>Preparar variante</b> es la operación: escribe un archivo nuevo, lo vuelve a importar y medir, y guarda un recibo con SHA-256. El original no se toca.</p>
+      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Inspector según destino</h2>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select className="field" style={{ width: "auto" }} aria-label="Perfil de destino" value={target} onChange={(e) => setTarget(e.target.value)} data-asset-target>
           {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}{p.edited ? " (editado)" : ""}</option>)}
@@ -177,21 +176,21 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
         <button type="button" className="btn btn-sm btn-primary" disabled={!!busy || !report || (losses.length > 0 && !accept)} onClick={prepare} data-asset-prepare>Preparar variante</button>
         {busy && <span className="help">{busy}</span>}
       </div>
-      {profile?.description && <p className="help mt-1 text-[12px]">{profile.description}</p>}
+      {profile?.description && <p className="help mt-1 text-[length:var(--hoard-f1)]">{profile.description}</p>}
 
       {report && (
         <div className="mt-3 grid gap-3" data-asset-report>
-          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2 text-[length:var(--hoard-f2)]">
             <span className="chip chip-accent">Borrador</span>
             <span className={`chip ${report.summary.compliant ? "chip-ok" : "chip-danger"}`}>{report.summary.compliant ? "Cumple lo medido" : `${report.summary.fail} defecto(s)`}</span>
             {report.summary.not_evaluated > 0 && <span className="chip chip-warn">{report.summary.not_evaluated} sin evaluar</span>}
             <span className="help">{report.method}</span>
           </div>
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[length:var(--hoard-f1)]">
             <thead><tr className="help text-left"><th>Regla</th><th>Medido</th><th>Límite</th><th>Estado</th></tr></thead>
             <tbody>
               {report.checks.map((c) => (
-                <tr key={c.rule} title={`Medida: ${c.measurement}${c.reason ? " · " + c.reason : ""}`} data-check={c.rule}>
+                <tr key={c.rule} title={`Medida: ${c.measurement}${c.reason ? ", " + c.reason : ""}`} data-check={c.rule}>
                   <td>{RULE_LABEL[c.rule] || c.rule}</td>
                   <td className="num">{show(c.observed)}</td>
                   <td className="num">{show(c.limit)}</td>
@@ -203,22 +202,22 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
           <Locations report={report} onOverlay={onOverlay} />
           {report.defects.length > 0 && (
             <div>
-              <div className="help text-[11px] font-semibold uppercase tracking-wide">Defectos detectados</div>
-              <ul className="mt-1 list-disc pl-5 text-[12px]">{report.defects.map((d) => <li key={d.id}><b>{d.id}</b> {RULE_LABEL[d.rule] || d.rule}: {d.message} <span className="help">({d.measurement})</span></li>)}</ul>
+              <div className="help text-[length:var(--hoard-f0)]">Defectos detectados</div>
+              <ul className="mt-1 list-disc pl-5 text-[length:var(--hoard-f1)]">{report.defects.map((d) => <li key={d.id}><b>{d.id}</b> {RULE_LABEL[d.rule] || d.rule}: {d.message} <span className="help">({d.measurement})</span></li>)}</ul>
             </div>
           )}
           {report.recommendations.length > 0 && (
             <div>
-              <div className="help text-[11px] font-semibold uppercase tracking-wide">Recomendaciones</div>
-              <ul className="mt-1 list-disc pl-5 text-[12px]">
+              <div className="help text-[length:var(--hoard-f0)]">Recomendaciones</div>
+              <ul className="mt-1 list-disc pl-5 text-[length:var(--hoard-f1)]">
                 {report.recommendations.map((r) => (
-                  <li key={r.id}><b>{r.id}</b>{r.for_defect ? ` → ${r.for_defect}` : ""} · <span className={`chip ${r.automatic ? "chip-accent" : ""}`}>{r.automatic ? "automática" : "manual"}</span> {r.text}{r.loses.length > 0 && <span style={{ color: "var(--warn-ink)" }}> Pierde: {r.loses.join(", ")}.</span>}</li>
+                  <li key={r.id}><b>{r.id}</b>{r.for_defect ? ` → ${r.for_defect}` : ""}, <span className={`chip ${r.automatic ? "chip-accent" : ""}`}>{r.automatic ? "automática" : "manual"}</span> {r.text}{r.loses.length > 0 && <span style={{ color: "var(--warn-ink)" }}> Pierde: {r.loses.join(", ")}.</span>}</li>
                 ))}
               </ul>
             </div>
           )}
-          <div className="rounded-md border p-2 text-[12px]" style={{ borderColor: "var(--line)" }}>
-            <div className="help text-[11px] font-semibold uppercase tracking-wide">Plan de la preparación</div>
+          <div className="rounded-[var(--hoard-r2)] border p-2 text-[length:var(--hoard-f1)]" style={{ borderColor: "var(--line)" }}>
+            <div className="help text-[length:var(--hoard-f0)]">Plan de la preparación</div>
             {report.operations.length === 0 ? <p className="help">Nada que cambiar{report.blockers.length ? "" : ": ya cumple lo medido"}.</p> : (
               <ol className="mt-1 list-decimal pl-5">{report.operations.map((op, i) => <li key={i}>{OP_LABEL[op.op] || op.op}{op.target_triangles ? ` a ≤ ${num(op.target_triangles)} triángulos` : ""}{op.factor ? ` (${op.from} → ${op.to}, ×${op.factor})` : ""}{op.format ? ` ${op.format.toUpperCase()}` : ""}{op.max_px ? ` a ${op.max_px} px` : ""}</li>)}</ol>
             )}
@@ -234,11 +233,11 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
       )}
 
       {receipt && (
-        <div className="mt-3 rounded-md border p-2 text-[12px]" style={{ borderColor: "var(--line)" }} data-asset-receipt>
+        <div className="mt-3 rounded-[var(--hoard-r2)] border p-2 text-[length:var(--hoard-f1)]" style={{ borderColor: "var(--line)" }} data-asset-receipt>
           <div className="flex flex-wrap items-center gap-2">
             <span className="chip chip-accent">Operación</span>
             <span className={`chip ${PREP_STATUS[receipt.status][0]}`}>{PREP_STATUS[receipt.status][1]}</span>
-            <span className="help">recibo {receipt.id} · {receipt.seconds} s</span>
+            <span className="help">recibo {receipt.id}, {receipt.seconds} s</span>
           </div>
           <p className="mt-1">{receipt.message}</p>
           {receipt.measurements_after && (
@@ -247,9 +246,9 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
               <tbody>{COMPARE.map(([key, label, format]) => <tr key={key}><td>{label}</td><td className="num">{record(receipt.measurements_before, key, format)}</td><td className="num">{record(receipt.measurements_after, key, format)}</td></tr>)}</tbody>
             </table>
           )}
-          {receipt.deviation && <p className="help mt-1">Desviación muestreada ({num(receipt.deviation.samples)} puntos): máx. {receipt.deviation.hausdorff_mm} mm · media {receipt.deviation.mean_mm} mm · p95 {receipt.deviation.p95_mm} mm{receipt.deviation.tolerance_mm != null ? ` · tolerancia ${receipt.deviation.tolerance_mm} mm` : ""}. Es una estimación por muestreo, no una cota garantizada.</p>}
+          {receipt.deviation && <p className="help mt-1">Desviación muestreada ({num(receipt.deviation.samples)} puntos): máx. {receipt.deviation.hausdorff_mm} mm, media {receipt.deviation.mean_mm} mm, p95 {receipt.deviation.p95_mm} mm{receipt.deviation.tolerance_mm != null ? `, tolerancia ${receipt.deviation.tolerance_mm} mm` : ""}. Es una estimación por muestreo, no una cota garantizada.</p>}
           {receipt.observed_losses?.length > 0 && <p className="mt-1" style={{ color: "var(--warn-ink)" }}>Perdido en el resultado: {receipt.observed_losses.map((x) => x.label).join(", ")}.</p>}
-          <p className="help mt-1 font-mono text-[11px]">original {receipt.source_sha256.slice(0, 16)}… {receipt.original_unchanged ? "(intacto)" : ""}{receipt.output_sha256 ? ` · variante ${receipt.output_sha256.slice(0, 16)}…` : ""}</p>
+          <p className="help mt-1 font-mono text-[length:var(--hoard-f0)]">original {receipt.source_sha256.slice(0, 16)}… {receipt.original_unchanged ? "(intacto)" : ""}{receipt.output_sha256 ? `, variante ${receipt.output_sha256.slice(0, 16)}…` : ""}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {receipt.download_url && <a className="btn btn-sm" href={api.assetPreparationFileUrl(receipt.id)} download>Descargar ({bytes(receipt.output_bytes)})</a>}
             {receipt.download_url && receipt.output_path.endsWith(".glb") && onPreview && <button type="button" className="btn btn-sm" onClick={() => onPreview(api.assetPreparationFileUrl(receipt.id) + `?v=${receipt.output_sha256.slice(0, 8)}`)}>Ver en el visor</button>}
@@ -259,7 +258,7 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
       )}
 
       {edit && (
-        <details className="mt-3 text-[12px]" data-asset-profile-editor>
+        <details className="mt-3 text-[length:var(--hoard-f1)]" data-asset-profile-editor>
           <summary className="cursor-pointer font-semibold">Editar perfil «{profile.name}»{profile.builtin ? " (de serie)" : ""}</summary>
           <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {NUMBER_RULES.map(([key, label]) => (
@@ -272,7 +271,7 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
             <label className="inline-flex items-center gap-2"><input type="checkbox" checked={!!edit.require_watertight} onChange={(e) => setEdit({ ...edit, require_watertight: e.target.checked })} />Exigir malla cerrada</label>
             <label className="inline-flex items-center gap-2"><input type="checkbox" checked={!!edit.require_uvs_if_textured} onChange={(e) => setEdit({ ...edit, require_uvs_if_textured: e.target.checked })} />Exigir UV si hay texturas</label>
           </div>
-          <p className="help mt-1">Formatos: {show(edit.accepted_formats)} · unidad {edit.units} · salida {profile.output_format.toUpperCase()}{edit.min_wall_mm ? ` · pared mínima ${edit.min_wall_mm} mm (estimación por muestreo, p5)` : ""}</p>
+          <p className="help mt-1">Formatos: {show(edit.accepted_formats)}, unidad {edit.units}, salida {profile.output_format.toUpperCase()}{edit.min_wall_mm ? `, pared mínima ${edit.min_wall_mm} mm (estimación por muestreo, p5)` : ""}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button type="button" className="btn btn-sm" onClick={saveRules}>Guardar perfil</button>
             <input className="field" style={{ width: 160 }} value={cloneId} onChange={(e) => setCloneId(e.target.value)} placeholder="id-del-clon" aria-label="Id del clon" />
@@ -284,9 +283,9 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
 
       {history.length > 0 && (
         <div className="mt-3">
-          <div className="help text-[11px] font-semibold uppercase tracking-wide">Preparaciones de este modelo ({history.length})</div>
-          <ul className="mt-1 text-[12px]">
-            {history.slice(0, 6).map((h) => <li key={h.id}><span className={`chip ${PREP_STATUS[h.status]?.[0] || ""}`}>{PREP_CHIP[h.status] || h.status}</span> {h.profile_id} · {new Date(h.created_at * 1000).toLocaleString("es-ES")} · {h.id}</li>)}
+          <div className="help text-[length:var(--hoard-f0)]">Preparaciones de este modelo ({history.length})</div>
+          <ul className="mt-1 text-[length:var(--hoard-f1)]">
+            {history.slice(0, 6).map((h) => <li key={h.id}><span className={`chip ${PREP_STATUS[h.status]?.[0] || ""}`}>{PREP_CHIP[h.status] || h.status}</span> {h.profile_id}, {new Date(h.created_at * 1000).toLocaleString("es-ES")}, {h.id}</li>)}
           </ul>
         </div>
       )}

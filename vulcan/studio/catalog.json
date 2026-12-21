@@ -18253,7 +18253,7 @@
     "module": "library",
     "native_name": "print_weight_set",
     "name": "print_weight_set",
-    "description": "Choose the filament, infill and walls used to estimate printed weight (write). Keywords: peso impreso, material.\nCalled with no arguments it returns the current choice.\nSinónimos: cuánto pesa impreso, cambiar a PETG, relleno, paredes.",
+    "description": "Choose the filament, infill and walls behind the printed weight (write). Keywords: peso impreso, material.\nCalled with no arguments it returns the current choice.\nSinónimos: cuánto pesa impreso, cambiar a PETG, relleno, paredes.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,

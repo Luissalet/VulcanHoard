@@ -1,10 +1,12 @@
-@font-face { font-family: Cinzel; src: url('/fusion-static/fonts/Cinzel.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: 'Source Sans 3'; src: url('/fusion-static/fonts/SourceSans3.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
-.fusion-bar { min-height: 46px; display: flex; align-items: center; gap: 24px; padding: 6px 22px; background: var(--hoard-sunken); border-bottom: 1px solid var(--hoard-border); font: 14px/1.4 var(--hoard-font-sans); color: var(--hoard-text-muted); }
-.fusion-bar a { display: inline-flex; align-items: center; gap: 10px; color: var(--hoard-accent); text-decoration: none; text-underline-offset: 4px; }
-.fusion-bar a:first-child { font: 600 14px/1.4 var(--hoard-font-serif); }
-.fusion-bar img { border-radius: 5px; }
-.fusion-bar a:hover { text-decoration: underline; }
-.fusion-bar .fusion-functions { margin-left: auto; font-weight: 600; }
-.fusion-bar a:focus-visible { outline: 2px solid var(--hoard-accent); outline-offset: 3px; }
-@media (max-width: 550px) { .fusion-bar { gap: 12px; padding: 6px 12px; font-size: 12px; } .fusion-bar span { display: none; } .fusion-bar a:first-child { font-size: 12px; } }
+/* The bar of the studio over each table, in the family theme. */
+.fusion-bar { display: flex; align-items: center; gap: 2px; box-sizing: border-box; height: 40px; padding: 0 8px 0 10px; font: 400 13px/20px var(--hoard-sans); color: var(--hoard-tinta-2); background: var(--hoard-alza); border-bottom: 1px solid var(--hoard-linea); position: relative; z-index: 40; }
+.fusion-bar .h-btn { flex: none; font-family: var(--hoard-sans); }
+.fusion-bar .marca { color: var(--hoard-tinta); text-decoration: none; margin: 0 8px 0 6px; }
+.fusion-bar .marca b { font-weight: 600; }
+.fusion-bar nav { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.fusion-bar nav a { display: inline-flex; align-items: center; height: 28px; padding: 0 9px; border-radius: 5px; color: var(--hoard-tinta-2); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.fusion-bar nav a:hover { background: var(--hoard-pasar); color: var(--hoard-tinta); }
+.fusion-bar nav a[aria-current] { background: var(--hoard-elegido); color: var(--hoard-tinta); }
+.fusion-bar .h-crece { flex: 1; }
+.fusion-bar .h-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; }
+@media (max-width: 760px) { .fusion-bar { height: 48px; } .fusion-bar nav a, .fusion-bar .marca { height: 40px; display: inline-flex; align-items: center; } .fusion-bar .h-btn { width: 40px; height: 40px; } }

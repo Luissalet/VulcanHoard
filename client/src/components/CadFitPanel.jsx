@@ -48,8 +48,8 @@ export default function CadFitPanel({ info, canApply, onApply }) {
   };
   if (!params.length) return null;
   return <details className="border-t pt-4" style={{ borderColor: "var(--line)" }}>
-    <summary className="text-[14px] font-semibold">Ajustar la receta a una malla</summary>
-    <p className="help mt-2">Usa otra pieza de la biblioteca con los mismos ejes. Vulcan mide su caja exterior y, si lo pides, su volumen. La búsqueda parte de la receta guardada y no cambia archivos.</p>
+    <summary className="text-[length:var(--hoard-f2)] font-semibold">Ajustar la receta a una malla</summary>
+    
     <form className="mt-3" onSubmit={submit}>
       <fieldset disabled={busy} className="m-0 min-w-0 space-y-4 border-0 p-0">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -60,7 +60,7 @@ export default function CadFitPanel({ info, canApply, onApply }) {
           <legend className="label">Parámetros que pueden cambiar (hasta cuatro)</legend>
           {params.map(p => <div key={p.name}>
             <label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={Object.hasOwn(bounds, p.name)} disabled={!Object.hasOwn(bounds, p.name) && Object.keys(bounds).length >= 4}
-              onChange={() => toggle(bounds, p.name, { min: p.min ?? "", max: p.max ?? "" }, setBounds)} /><span>{p.name} · {p.value} {p.unit}</span></label>
+              onChange={() => toggle(bounds, p.name, { min: p.min ?? "", max: p.max ?? "" }, setBounds)} /><span>{p.name}, {p.value} {p.unit}</span></label>
             {Object.hasOwn(bounds, p.name) && <div className="grid gap-2 sm:grid-cols-2">
               {["min", "max"].map(key => <label key={key}><span className="label">{p.name}: {key === "min" ? "mínimo" : "máximo"}</span><input className="field" required type="number" step="any" min={p.min ?? undefined} max={p.max ?? undefined} value={bounds[p.name][key]} onChange={e => { setBounds({ ...bounds, [p.name]: { ...bounds[p.name], [key]: e.target.value } }); clear(); }} /></label>)}
             </div>}
@@ -70,17 +70,17 @@ export default function CadFitPanel({ info, canApply, onApply }) {
           <legend className="label">Medidas que deben coincidir</legend>
           <div className="grid gap-2 sm:grid-cols-2">{metrics.map(([key, label, fallback]) => <div key={key}>
             <label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={key in tolerances} onChange={() => toggle(tolerances, key, fallback, setTolerances)} />{label}</label>
-            {key in tolerances && <label><span className="label">Tolerancia · {label}</span><input className="field" type="number" min="0.000001" step="any" required value={tolerances[key]} onChange={e => { setTolerances({ ...tolerances, [key]: e.target.value }); clear(); }} /></label>}
+            {key in tolerances && <label><span className="label">Tolerancia, {label}</span><input className="field" type="number" min="0.000001" step="any" required value={tolerances[key]} onChange={e => { setTolerances({ ...tolerances, [key]: e.target.value }); clear(); }} /></label>}
           </div>)}</div>
         </fieldset>
-        <button className="btn" type="submit" disabled={!refId || Number(refId) === info.id || !Object.keys(bounds).length || !Object.keys(tolerances).length}>{busy ? "Ajustando medidas…" : "Calcular ajuste"}</button>
+        <button className="btn" type="submit" disabled={!refId || Number(refId) === info.id || !Object.keys(bounds).length || !Object.keys(tolerances).length}>{busy ? "Ajustando medidas" : "Calcular ajuste"}</button>
       </fieldset>
     </form>
-    {busy && <p role="status" className="help mt-2">Probando dimensiones dentro de los intervalos…</p>}
-    {error && <p role="alert" className="mt-2 text-[13px]" style={{ color: "var(--danger-ink)", overflowWrap: "anywhere" }}>{error}</p>}
+    {busy && <p role="status" className="help mt-2">Probando dimensiones dentro de los intervalos</p>}
+    {error && <p role="alert" className="mt-2 text-[length:var(--hoard-f2)]" style={{ color: "var(--danger-ink)", overflowWrap: "anywhere" }}>{error}</p>}
     {result && <div className="mt-4 space-y-2">
-      <h3 role="status" className="text-[14px] font-semibold">{status[result.status]}</h3>
-      <p className="help">Referencia: {result.reference.name} · #{result.reference.id} · {result.reference.effective_units}{result.reference.units_assumed ? " asumidos" : result.reference.units_overridden ? " elegidos" : ""}.</p>
+      <h3 role="status" className="text-[length:var(--hoard-f2)] font-semibold">{status[result.status]}</h3>
+      <p className="help">Referencia: {result.reference.name}, #{result.reference.id}, {result.reference.effective_units}{result.reference.units_assumed ? " asumidos" : result.reference.units_overridden ? " elegidos" : ""}.</p>
       {result.reason && <p className="help">{result.reason}</p>}
       <div role="region" aria-label="Medidas del ajuste" tabIndex={0} className="overflow-x-auto">
         <table style={{ minWidth: 520 }}><thead><tr><th>Medida</th><th>Inicial</th><th>Referencia</th><th>Ajuste</th><th>Residuo</th><th>Tolerancia</th><th>Encaja</th></tr></thead>

@@ -24,7 +24,7 @@ export default function SlicerButton({ modelIds, rootId, path, label = "Abrir en
   if (!info) return null;
   const available = info.slicers.filter((s) => s.available);
   if (!available.length) {
-    return <a className="btn btn-sm" href="#/ajustes" title="No se ha encontrado PrusaSlicer, Bambu Studio, OrcaSlicer ni Cura: indica la ruta en Ajustes">Configurar laminador</a>;
+    return <a className="btn btn-sm sin-laminador" href="#/ajustes" title="No se ha encontrado PrusaSlicer, Bambu Studio, OrcaSlicer ni Cura: indica la ruta en Ajustes">Configurar laminador</a>;
   }
   const open = () => act(() => api.openInSlicer({ model_ids: modelIds, root_id: rootId, path, slicer }),
     `Abriendo en ${available.find((s) => s.id === slicer)?.name || "el laminador"}…`);

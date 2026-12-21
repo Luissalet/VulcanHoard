@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
+from .. import piece_edits, print_weight
 from ..family_related import model_uri
 from ..search import SORT_NAMES, Filters
 from .deps import services
@@ -106,7 +107,8 @@ def get_model(request: Request, model_id: int):
     model = _model_or_404(svc, model_id)
     ref = model_uri(model_id)
     svc.knowledge.observe(ref)
-    return {**model, "ref": ref, "listing": svc.listings.get(model_id), "dupes": svc.dupes.for_model(model), "albums": svc.albums.for_model(model_id)}
+    return {**model, "ref": ref, "print_weight": print_weight.of_model(model, print_weight.load(svc.db)) if max(model["bbox"] or [0]) <= 1500 else None,
+            "has_recipe": piece_edits.recipe_of(svc, model_id) is not None, "listing": svc.listings.get(model_id), "dupes": svc.dupes.for_model(model), "albums": svc.albums.for_model(model_id)}
 
 
 @router.get("/models/{model_id}/similar")

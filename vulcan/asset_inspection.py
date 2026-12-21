@@ -885,7 +885,7 @@ def _prepare(services, target: str, model_id: int | None, path: str | None, acce
         from .family_tools import import_file, model_ref
 
         imported = import_file(services, str(out), model_ref(model["id"]))
-        services.models.patch(imported["id"], {"name": f"{model['name']} · {profile['name']}",
+        services.models.patch(imported["id"], {"name": f"{model['name']}, {profile['name']}",
                                                 "notes": _("p.variant_note", profile=profile["name"], id=model["id"], receipt=prep_id)})
         services.models.tag(imported["id"], ["preparado", profile["id"]], [])
         receipt["variant_model_id"] = imported["id"]

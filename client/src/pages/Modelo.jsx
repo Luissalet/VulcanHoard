@@ -1,17 +1,20 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import FamilyRelated, { FamilyText } from "../components/FamilyRelated.jsx";
 import { tr } from "../components/animationI18n.js";
 import { focusArrival } from "../family.js";
-import { useApp } from "../App.jsx";
+import { Icon, useApp } from "../App.jsx";
 import { Thumb } from "../components/ModelCard.jsx";
 import { FormatChip, TagEditor } from "../components/ui.jsx";
-import { FORMAT_LABEL, UNITS_LABEL, bytes, dims, listingText, num, when } from "../format.js";
+import { SCENE_FORMATS, UNITS_LABEL, bytes, listingText, num, when } from "../format.js";
 import { useDraft } from "../useDraft.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import CadParameters from "../components/CadParameters.jsx";
-import ModelComparison from '../components/ModelComparison.jsx';
+import ModelComparison from "../components/ModelComparison.jsx";
 import PieceVariants from "../components/PieceVariants.jsx";
+import PieceChanges, { ChangeBar } from "../components/PieceChanges.jsx";
+import { usePieceChanges } from "../components/usePieceChanges.js";
+import { Facts, Fold, MoreFacts, VariantStrip } from "../components/PartSheet.jsx";
 import { LookPanel, PhotosPanel, SimplifyPanel, WebGlbPanel } from "../components/MeshTools.jsx";
 import UvInspection from "../components/UvInspection.jsx";
 import TexturePanel from "../components/TexturePanel.jsx";
@@ -20,7 +23,6 @@ import SlicerButton from "../components/SlicerButton.jsx";
 import GltfValidationPanel, { GltfChip } from "../components/GltfValidation.jsx";
 import AssetInspectionPanel from "../components/AssetInspection.jsx";
 import { ModelAnimation } from "../components/AnimationPanel.jsx";
-import { SCENE_FORMATS } from "../format.js";
 
 const Viewer = lazy(() => import("../components/Viewer.jsx")); // three.js loads only on the model page
 
@@ -33,59 +35,51 @@ function useDebouncedSave(save, owner, delay = 700) {
   };
 }
 
-function DupeRow({ m }) {
-  return (
-    <a className="row row-link" href={`#/modelo/${m.id}`}>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-semibold">{m.name}</div>
-        <div className="help truncate text-[12px]">{m.path}</div>
-      </div>
-      <span className="help num text-[12px]">{bytes(m.size_bytes)}</span>
-      <FormatChip format={m.format} />
-    </a>
-  );
+function PartRow({ model, detail }) {
+  return <a className="h-fila no-underline" href={`#/modelo/${model.id}`} title={model.path} data-hoard-thing={`hoard://vulcan/model/${model.id}`} data-hoard-title={model.name}>
+    <span className="h-crece h-corta">{model.name}</span><small className="num">{detail}</small><FormatChip format={model.format} /></a>;
 }
 
-function SimilarRow({ match }) {
-  return (
-    <a className="row row-link" href={`#/modelo/${match.model.id}`}>
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-semibold">{match.model.name}</div>
-        <div className="help truncate text-[12px]">{match.model.path}</div>
-      </div>
-      <span className="num text-[12px] font-semibold">{Math.round(match.score * 100)} %</span>
-      <FormatChip format={match.model.format} />
-    </a>
-  );
-}
+const TABS = [["pieza", tr("Pieza", "Part")], ["cambios", tr("Cambios", "Changes")], ["preparar", tr("Preparar", "Prepare")], ["ficha", tr("Ficha", "Listing")], ["familia", tr("Familia", "Family")]];
+const ACTIONS = { agujero: "agujero", cambio: "", corte: "corte", bloque: "bloque", escala: "escala", pieza: "pieza" };
 
-export default function Modelo({ param, query }) {
-  const id = Number(param);
-  const { act, notify } = useApp();
+export default function Modelo(props) {
+  const id = Number(props.param);
+  const { notify } = useApp();
   const [model, setModel] = useState(null);
   const [error, setError] = useState(null);
+  const owner = useRef(id);
+  owner.current = id;
+  const request = useRef(0);
+  const load = useCallback(({ preserve = false } = {}) => {
+    const mine = ++request.current;
+    if (!Number.isSafeInteger(id) || id <= 0) { setModel(null); setError({ status: 404 }); return Promise.resolve(); }
+    return api.model(id).then((value) => { if (owner.current === id && mine === request.current) { setModel(value); setError(null); } })
+      .catch((problem) => { if (owner.current === id && mine === request.current) { if (preserve) notify(tr("No se pudo actualizar la pieza: ", "The part could not be refreshed: ") + problem.message); else { setModel(null); setError(problem); } } });
+  }, [id, notify]);
+  useEffect(() => { setModel(null); setError(null); load(); }, [load]);
+  if (error) return <div className="cuerpo pt-4"><p role="alert">{error.status === 404 ? tr("Este elemento ya no está", "This item is no longer available") : tr("No se pudo cargar el modelo.", "The model could not be loaded.")}</p>
+    <p className="flex gap-2 pt-2">{error.status !== 404 && <button type="button" className="btn" onClick={() => load()}>{tr("Reintentar", "Retry")}</button>}<a className="btn" href="#/galeria">{tr("Volver a la galería", "Back to the gallery")}</a></p></div>;
+  if (!model || model.id !== id) return <p className="h-carga m-4">{tr("Abriendo la pieza", "Opening the part")}</p>;
+  return <Part key={id} {...props} id={id} model={model} setModel={setModel} load={load} />;
+}
+
+function Part({ id, param, query, model, setModel, load }) {
+  const { act, notify, refresh } = useApp();
+  const ok = model.status === "ok";
+  const asked = query.get("hacer"), family = query.get("family") === "1", fragment = query.get("focus");
+  const [tab, setTab] = useState(asked != null ? "cambios" : fragment === "listing" ? "ficha" : "pieza");
+  const [seen, setSeen] = useState(() => new Set([tab]));
   const [relatedCount, setRelatedCount] = useState(0);
   const [announcement, setAnnouncement] = useState("");
-  const header = useRef(null);
-  const listingSection = useRef(null);
-  const notesSection = useRef(null);
-  const family = query.get("family") === "1";
-  const fragment = query.get("focus");
-  const openedId = model?.id === id ? id : null;
-  useEffect(() => {
-    setAnnouncement("");
-    if (!family || !openedId) return;
-    const node = fragment === "listing" ? listingSection.current : fragment === "notes" ? notesSection.current : header.current;
-    setAnnouncement(tr("Abierto desde la familia: ", "Opened from the family: ") + model.name);
-    return focusArrival(node, true);
-  }, [openedId, fragment, family]);
+  const header = useRef(null), listingSection = useRef(null), notesSection = useRef(null), sheet = useRef(null);
   const metadata = useDraft(id, { name: "", notes: "", collection: "" });
-  const listingDraft = useDraft(id, { title: "", description: "", tags: [], category: "", price_hint: "", language: "es" });
+  const empty = { title: "", description: "", tags: [], category: "", price_hint: "", language: "es" };
+  const listingDraft = useDraft(id, empty);
   const listing = listingDraft.fields;
   const { name, notes, collection } = metadata.fields;
   const owner = useRef(id);
   owner.current = id;
-  const loadRequest = useRef(0);
   const [saved, setSaved] = useState("");
   const [similar, setSimilar] = useState(null);
   const [similarBusy, setSimilarBusy] = useState(false);
@@ -94,37 +88,49 @@ export default function Modelo({ param, query }) {
   const [glbUrl, setGlbUrl] = useState(null);
   const [overlay, setOverlay] = useState(null);
   const [pieceKey, setPieceKey] = useState(null); // variants of one piece share the point of view
+  const [bounds, setBounds] = useState(null);
+  const [tool, setTool] = useState(ACTIONS[asked] || "");
+  const [spot, setSpot] = useState(null);
+  const reload = useCallback(() => { load({ preserve: true }); refresh(); window.dispatchEvent(new Event("vulcan:part")); }, [load, refresh]);
+  const work = usePieceChanges(model, reload);
+  work.bounds = bounds;
 
-  const load = ({ preserve = false } = {}) => {
-    const request = ++loadRequest.current;
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      setModel(null); setError({ status: 404 });
-      return Promise.resolve();
-    }
-    return api.model(id)
-      .then((m) => {
-        if (owner.current !== id || request !== loadRequest.current) return;
-        setModel(m);
-        listingDraft.receive(m.listing || { title: "", description: "", tags: [], category: "", price_hint: "", language: "es" });
-        metadata.receive({ name: m.name || "", notes: m.notes || "", collection: m.collection || "" });
-        setError(null);
-      })
-      .catch((e) => { if (owner.current === id && request === loadRequest.current) { if (preserve) notify(`No se pudo actualizar la ficha: ${e.message}`); else { setModel(null); setError(e); } } });
-  };
-  useCopilotRefresh(load);
-  useCopilotContext({ model_id: param, editor: { kind: "model", fields: { ...metadata.fields, listing: listingDraft.fields }, dirty_fields: [...metadata.dirty, ...listingDraft.dirty.map((field) => `listing.${field}`)] } }, `model:${param}`);
+  const show = (next) => { setTab(next); setSeen((old) => new Set([...old, next])); sheet.current?.scrollTo?.({ top: 0 }); };
   useEffect(() => {
-    similarRequest.current += 1;
-    setSimilar(null);
-    setSimilarError("");
-    setSimilarBusy(false);
-    setGlbUrl(null);
-    setOverlay(null);
-    setModel(null);
-    setError(null);
-    setRelatedCount(0);
-    load();
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+    listingDraft.receive(model.listing || empty);
+    metadata.receive({ name: model.name || "", notes: model.notes || "", collection: model.collection || "" });
+  }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (asked != null) { show("cambios"); setTool(ACTIONS[asked] || ""); } }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setAnnouncement("");
+    if (!family) return undefined;
+    if (fragment === "listing") show("ficha"); else if (fragment === "notes") show("pieza");
+    let leave = () => {};
+    const timer = setTimeout(() => {
+      const node = fragment === "listing" ? listingSection.current : fragment === "notes" ? notesSection.current : header.current;
+      setAnnouncement(tr("Abierto desde la familia: ", "Opened from the family: ") + model.name);
+      leave = focusArrival(node, true) || leave;
+    }, 0);
+    return () => { clearTimeout(timer); leave(); };
+  }, [fragment, family]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A proposal is waiting: its changes are what the person came to see. It opens once, and only over the first sheet.
+  const waiting = work.changes.filter((change) => change.status === "pending").length;
+  const opened = useRef(false);
+  useEffect(() => { if (waiting && !opened.current) { opened.current = true; if (tab === "pieza" && !family) show("cambios"); } }, [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The part with its changes is a variant of the original: go to it when it appears, and back when it goes.
+  const lastOutput = useRef(undefined);
+  useEffect(() => {
+    if (!work.kept) return;
+    const { output_id: output, model_id: source } = work.kept, before = lastOutput.current;
+    lastOutput.current = output;
+    if (before === undefined) return;
+    if (output && output !== before && id === source) window.location.hash = `#/modelo/${output}?hacer=cambio`;
+    if (!output && id !== source) window.location.hash = `#/modelo/${source}?hacer=cambio`;
+  }, [work.kept, id]);
+  useCopilotRefresh(load);
+  useCopilotContext({ model_id: param, uri: `hoard://vulcan/model/${id}`, editor: { kind: "model", fields: { ...metadata.fields, listing: listingDraft.fields }, dirty_fields: [...metadata.dirty, ...listingDraft.dirty.map((field) => `listing.${field}`)] },
+    ...(spot ? { picked: { at_mm: spot.at, direction: spot.direction } } : {}) }, `model:${param}`);
+  useEffect(() => { if (!tool) setSpot(null); }, [tool]);
 
   const patch = async (changes, message, edited = changes) => {
     const updated = await act(() => api.updateModel(id, changes), message);
@@ -133,49 +139,37 @@ export default function Modelo({ param, query }) {
       metadata.acknowledge(edited, updated);
     }
   };
-  const saveNotes = useDebouncedSave((value) => patch({ notes: value }).then(() => { if (owner.current === id) setSaved("Notas guardadas"); }), id);
+  const saveNotes = useDebouncedSave((value) => patch({ notes: value }).then(() => { if (owner.current === id) setSaved(tr("Notas guardadas", "Notes saved")); }), id);
   const saveName = useDebouncedSave((value) => value.trim() && patch({ name: value.trim() }, undefined, { name: value }), id);
   const saveListing = useDebouncedSave((changes) =>
     act(() => api.saveListing(id, { ...changes, source: "manual" })).then((r) => {
       if (r && listingDraft.isCurrent()) {
         setModel((m) => ({ ...m, has_listing: true, listing: r.listing }));
         listingDraft.acknowledge(changes, r.listing);
-        setSaved("Ficha guardada");
+        setSaved(tr("Ficha guardada", "Listing saved"));
       }
     }),
     id,
   );
-  const editListing = (changes) => {
-    saveListing(listingDraft.edit(changes));
-  };
-  // The live draft retains only fields edited locally across agent refreshes.
-  const currentListing = listingDraft.fields;
+  const editListing = (changes) => { saveListing(listingDraft.edit(changes)); };
   const copy = async () => {
-    const text = listingText(currentListing, model);
-    try {
-      await navigator.clipboard.writeText(text);
-      notify("Ficha copiada al portapapeles.");
-    } catch {
-      notify("No se pudo copiar; selecciona el texto a mano.");
-    }
+    try { await navigator.clipboard.writeText(listingText(listing, model)); notify(tr("Ficha copiada", "Listing copied")); }
+    catch { notify(tr("No se pudo copiar; selecciona el texto a mano.", "It could not be copied; select the text by hand.")); }
   };
   const removeModel = async () => {
     let plan;
-    try {
-      plan = await api.removeModel(id, { dry_run: true });
-    } catch (e) {
-      notify(`No se pudo preparar el borrado: ${e.message}`);
-      return;
-    }
+    try { plan = await api.removeModel(id, { dry_run: true }); }
+    catch (e) { notify(tr("No se pudo preparar el borrado: ", "The removal could not be prepared: ") + e.message); return; }
+    const files = plan.files?.map((f) => f.split(/[\\/]/).pop()).join(", ");
     const what = plan.file_kept
-      ? `El archivo NO se borra: se queda en ${plan.path}. Solo se quitan su entrada, su ficha, sus álbumes y su miniatura.`
-      : `Es un archivo creado por Vulcan en su carpeta de datos: se borran también ${plan.files.length} archivo(s) (${plan.files.map((f) => f.split(/[\\/]/).pop()).join(", ")}).`;
-    if (!window.confirm(`¿Eliminar «${model.name}» (id ${model.id}) de la biblioteca?\n\n${what}`)) return;
+      ? tr(`El archivo se queda en ${plan.path}. Se quitan su entrada, su ficha, sus álbumes y su miniatura.`, `The file stays in ${plan.path}. Its entry, listing, albums and thumbnail are removed.`)
+      : tr(`Vulcan creó este archivo: se borran también ${files}.`, `Vulcan made this file: ${files} are deleted too.`);
+    if (!window.confirm(`${tr("¿Eliminar", "Delete")} «${model.name}»?\n\n${what}`)) return;
     const exclude = plan.file_kept && plan.root_change === null
-      && window.confirm("Esta carpeta se vuelve a escanear y lo listaría otra vez. ¿Excluirlo también de los próximos escaneos?\n\nAceptar: excluirlo · Cancelar: solo quitar la entrada");
+      && window.confirm(tr("La carpeta se vuelve a leer y la pieza aparecería otra vez. ¿Dejarla fuera también de las próximas lecturas?", "The folder is read again and the part would come back. Leave it out of future reads too?"));
     const done = await act(() => api.removeModel(id, { exclude }));
     if (!done) return;
-    notify(done.file_kept ? `«${done.name}» quitado de la biblioteca; el archivo sigue en disco.` : `«${done.name}» eliminado con sus archivos.`);
+    notify(done.file_kept ? tr(`«${done.name}» ya no está en la biblioteca; el archivo sigue en su carpeta`, `«${done.name}» is out of the library; its file stays in its folder`) : tr(`«${done.name}» eliminado`, `«${done.name}» deleted`));
     window.location.hash = "#/galeria";
   };
   const findSimilar = async () => {
@@ -191,166 +185,114 @@ export default function Modelo({ param, query }) {
       if (requestId === similarRequest.current) setSimilarBusy(false);
     }
   };
-
-  if (error) return <p role="alert" className="text-[13px]" style={{ color: "var(--danger-ink)" }}>
-    {error.status === 404 ? tr("Este elemento ya no está", "This item is no longer available") : tr("No se pudo cargar el modelo.", "The model could not be loaded.")}
-    {" · "}<a className="btn-link" href="#/galeria">{tr("Volver a la galería", "Back to the gallery")}</a>
-  </p>;
-  if (!openedId) return <p className="help">{tr("Cargando…", "Loading…")}</p>;
   const dupes = model.dupes || { exact: [], near: [] };
+  const picking = tab === "cambios" && ["agujero", "bloque", "pieza"].includes(tool);
+  const sheetOf = (key, content) => seen.has(key) && <div key={key} hidden={tab !== key} role="tabpanel" aria-label={TABS.find((t) => t[0] === key)[1]}>{content}</div>;
 
   return (
-    <div data-copilot-editor={`model:${param}`}>
-      <div className="mb-3 text-[12px]"><a className="btn-link" href="#/galeria">{tr("Galería", "Gallery")}</a>{model.collection && <> · <a className="btn-link" href={`#/galeria?collection=${encodeURIComponent(model.collection)}`}>{model.collection}</a></>}</div>
+    <div className="pieza" data-copilot-editor={`model:${param}`}>
       <p className="sr-only" role="status">{announcement}</p>
-      <header ref={header} tabIndex={-1} aria-label={model.name} className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-md">
-        <div className="min-w-0 flex-1">
-          <input data-copilot-field="name" className="field w-full text-[22px] font-semibold md:text-[26px]" style={{ padding: "4px 8px" }} value={name} aria-label={tr("Nombre", "Name")} onChange={(e) => { metadata.edit({ name: e.target.value }); saveName(e.target.value); }} />
-          <div className="help mt-1 truncate font-mono text-[12px]" title={model.path}>{model.path}</div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <header ref={header} tabIndex={-1} aria-label={model.name} className="h-herr">
+        <a className="h-btn h-btn-0 h-btn-i" href="#/galeria" aria-label={tr("Volver a la galería", "Back to the gallery")} title={tr("Galería", "Gallery")}><Icon d="M15 5l-7 7 7 7" /></a>
+        {model.collection && <a className="help h-corta hidden md:block" style={{ maxWidth: 180 }} href={`#/galeria?collection=${encodeURIComponent(model.collection)}`}>{model.collection}</a>}
+        <input data-copilot-field="name" className="pieza-nombre" value={name} aria-label={tr("Nombre", "Name")} title={model.path} data-look="content" onChange={(e) => { metadata.edit({ name: e.target.value }); saveName(e.target.value); }} />
+        <span className="hidden items-center gap-2 md:flex">
           <FormatChip format={model.format} />
-          {model.watertight === true && <span className="chip chip-ok">estanco</span>}
-          {model.watertight === false && <span className="chip chip-warn">con agujeros</span>}
+          {model.watertight === false && <span className="chip chip-warn">{tr("con agujeros", "with holes")}</span>}
           {model.units_guess !== "mm" && <span className="chip chip-warn">{UNITS_LABEL[model.units_guess]}</span>}
-          {model.status === "ok" && <GltfChip key={id} model={model} />}
-          {model.status === "skipped" && <span className="chip chip-warn">no analizado</span>}
-          {model.status === "error" && <span className="chip chip-danger">error</span>}
-          <a className="btn btn-sm" href={api.fileUrl(model.id)} download>{tr("Descargar", "Download")}</a>
-          {model.status === "ok" && <SlicerButton modelIds={[model.id]} />}
-          <button type="button" className="btn btn-sm" aria-controls="related-family"
-            onClick={() => focusArrival(document.getElementById("related-family"))}>
-            {tr("Relacionado", "Related")}{relatedCount > 0 && " (" + relatedCount + ")"}
-          </button>
-        </div>
+          {ok && <GltfChip key={id} model={model} />}
+          {model.status === "skipped" && <span className="chip chip-warn">{tr("no analizado", "not analysed")}</span>}
+          {model.status === "error" && <span className="chip chip-danger">{tr("no se pudo leer", "could not be read")}</span>}
+        </span>
+        <a className="h-btn" href={api.fileUrl(model.id)} download>{tr("Descargar", "Download")}</a>
+        {ok && <SlicerButton modelIds={[model.id]} />}
       </header>
 
-      {model.error && <p className="mb-3 text-[13px]" style={{ color: "var(--danger-ink)" }}>{model.error}</p>}
+      <div className="escena" data-hoard-thing={`hoard://vulcan/model/${id}`} data-hoard-type="model/stl" data-hoard-title={model.name}>
+        <ChangeBar work={work} />
+        {model.error && <p className="h-aviso" role="alert" style={{ color: "var(--danger-ink)" }}>{model.error}</p>}
+        {ok ? <Suspense fallback={<div className="visor"><span className="visor-espera h-carga">{tr("Abriendo la pieza", "Opening the part")}</span></div>}>
+          <Viewer model={model} fill glbUrl={glbUrl} onCloseGlb={() => setGlbUrl(null)} overlay={overlay} pieceKey={pieceKey} change={glbUrl || overlay ? null : work.view} changeMode={work.mode}
+            onPick={picking ? setSpot : null} spot={picking ? spot : null} onBounds={setBounds} /></Suspense> : <Thumb model={model} className="visor" />}
+        <VariantStrip model={model} />
+      </div>
 
-      <PieceVariants model={model} onPiece={setPieceKey} />
-      <ModelComparison key={id} model={model} />
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(280px,2fr)]">
-        <div className="min-w-0">
-          {model.status === "ok" ? <Suspense fallback={<div className="viewer"><div className="hud">Cargando visor…</div></div>}><Viewer model={model} glbUrl={glbUrl} onCloseGlb={() => setGlbUrl(null)} overlay={overlay} pieceKey={pieceKey} /></Suspense> : <Thumb model={model} className="rounded-lg border" />}
-          {model.status === "ok" && model.format === "glb" && <UvInspection key={id} id={id} />}
-          <CadParameters key={id} id={id} onRegenerated={() => load({ preserve: true })} />
-          {model.status === "ok" && <SimplifyPanel model={model} />}
-          {model.status === "ok" && <AssetInspectionPanel model={model} onPreview={setGlbUrl} onOverlay={(o) => { setGlbUrl(null); setOverlay(o); }} />}
-          {model.status === "ok" && SCENE_FORMATS.includes(model.format) && <ModelAnimation key={id} model={model} onPreview={setGlbUrl} />}
-
-          <section ref={listingSection} tabIndex={-1} className="panel-white mt-4">
-            <h2 className="text-[16px] font-semibold">{tr("Ficha para la tienda", "Marketplace listing")}</h2>
-            <p className="help mt-1">Título, descripción y etiquetas que publicarás. El asistente puede redactarla («genera la ficha de este modelo»); tú la corriges aquí. Se guarda sola.</p>
-            <div className="mt-3 grid gap-3">
-              <div>
-                <label className="label" htmlFor="l-title">Título</label>
-                <input data-copilot-field="listing.title" id="l-title" className="field" value={listing.title} onChange={(e) => editListing({ title: e.target.value })} placeholder="Nombre con el que lo publicas" />
+      <aside className="ficha" data-hoard-pane="inspector">
+        <div className="h-tabs" role="tablist">{TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => show(key)}>{label}
+          {key === "cambios" && waiting + work.keptEdits.length > 0 && <span className="h-ins">{waiting || work.keptEdits.length}</span>}
+          {key === "familia" && relatedCount > 0 && <span className="h-ins">{relatedCount}</span>}</button>)}</div>
+        <div className="ficha-hoja" ref={sheet}>
+          {sheetOf("pieza", <>
+            <section className="panel"><Facts model={model} onChange={reload} /></section>
+            <section className="panel flex flex-wrap gap-2">
+              {ok && [["agujero", tr("Agujero", "Hole")], ["bloque", tr("Bloque", "Block")], ["corte", tr("Corte plano", "Flat cut")], ["escala", tr("Escala", "Scale")]].map(([key, label]) =>
+                <button key={key} type="button" className="h-btn" onClick={() => { show("cambios"); setTool(key); }}>{label}</button>)}
+            </section>
+            <section ref={notesSection} tabIndex={-1} className="panel">
+              <h2>{tr("Etiquetas y notas", "Tags and notes")}</h2>
+              <div className="mt-2"><TagEditor tags={model.tags} onChange={(tags) => patch({ tags })} /></div>
+              <label className="label mt-3" htmlFor="notes">{tr("Notas", "Notes")}</label>
+              <textarea data-copilot-field="notes" id="notes" className="field" value={notes} onChange={(e) => { metadata.edit({ notes: e.target.value }); saveNotes(e.target.value); }} placeholder={tr("Capa, soportes, material", "Layer, supports, material")} />
+              <label className="label mt-3" htmlFor="collection">{tr("Colección", "Collection")}</label>
+              <input data-copilot-field="collection" id="collection" className="field" value={collection} onChange={(e) => metadata.edit({ collection: e.target.value })} onBlur={() => metadata.dirty.includes("collection") && patch({ collection }, tr("Colección guardada", "Collection saved"))} />
+              {model.albums?.length > 0 && <p className="help mt-2">{tr("Álbumes", "Albums")}: {model.albums.map((a) => <a key={a.id} className="btn-link" href={`#/galeria?album=${a.id}`}>{a.name}</a>).reduce((acc, el) => (acc.length ? [...acc, ", ", el] : [el]), [])}</p>}
+            </section>
+            {model.source_ref && <FamilyText key={model.source_ref} text={model.source_ref} />}
+            <Fold title={tr("Archivo y malla", "File and mesh")} note={bytes(model.size_bytes)}><MoreFacts model={model} /></Fold>
+            <div className="panel"><button type="button" className="h-btn h-btn-0 h-btn-s h-btn-x" onClick={removeModel}>{tr("Eliminar la pieza", "Delete the part")}</button></div>
+          </>)}
+          {sheetOf("cambios", <PieceChanges work={work} model={model} tool={tool} setTool={setTool} spot={spot}>
+            {model.has_recipe && <CadParameters key={id} id={id} work={work} onRegenerated={reload} />}
+            <CodeModelLink key={`code-${id}`} model={model} />
+          </PieceChanges>)}
+          {sheetOf("preparar", ok ? <>
+            <Fold title={tr("Comprobar y preparar", "Check and prepare")} open><AssetInspectionPanel model={model} onPreview={setGlbUrl} onOverlay={(o) => { setGlbUrl(null); setOverlay(o); }} /></Fold>
+            <Fold title={tr("Aligerar", "Make lighter")} note={`${num(model.triangles)} ${tr("triángulos", "triangles")}`}><SimplifyPanel model={model} /></Fold>
+            <Fold title={tr("Colores e imágenes", "Colours and pictures")}><LookPanel model={model} /></Fold>
+            <Fold title={tr("Texturizar", "Texture")}><TexturePanel key={id} model={model} onPreview={setGlbUrl} /></Fold>
+            <Fold title={tr("GLB para la web", "GLB for the web")}><WebGlbPanel model={model} onPreview={setGlbUrl} /></Fold>
+            {SCENE_FORMATS.includes(model.format) && <Fold title={tr("Animaciones", "Animations")} open><ModelAnimation key={id} model={model} onPreview={setGlbUrl} /></Fold>}
+            {["glb", "gltf"].includes(model.format) && <Fold title={tr("Validar el glTF", "Validate the glTF")}><GltfValidationPanel key={id} model={model} /></Fold>}
+            {model.format === "glb" && <Fold title={tr("Mapa UV", "UV map")}><UvInspection key={id} id={id} /></Fold>}
+          </> : <p className="help pt-3">{tr("La pieza no se pudo leer.", "The part could not be read.")}</p>)}
+          {sheetOf("ficha", <>
+            <section ref={listingSection} tabIndex={-1} className="panel grid gap-3">
+              <div><label className="label" htmlFor="l-title">{tr("Título", "Title")}</label>
+                <input data-copilot-field="listing.title" id="l-title" className="field" value={listing.title} onChange={(e) => editListing({ title: e.target.value })} /></div>
+              <div><label className="label" htmlFor="l-desc">{tr("Descripción", "Description")}</label>
+                <textarea data-copilot-field="listing.description" id="l-desc" className="field" style={{ minHeight: 180 }} value={listing.description} onChange={(e) => editListing({ description: e.target.value })} /></div>
+              <div className="trazo">
+                <div><label className="label" htmlFor="l-cat">{tr("Categoría", "Category")}</label><input id="l-cat" className="field" value={listing.category} onChange={(e) => editListing({ category: e.target.value })} /></div>
+                <div><label className="label" htmlFor="l-price">{tr("Precio", "Price")}</label><input id="l-price" className="field" value={listing.price_hint} onChange={(e) => editListing({ price_hint: e.target.value })} placeholder="3-5" /></div>
+                <div><label className="label" htmlFor="l-lang">{tr("Idioma", "Language")}</label><input id="l-lang" className="field" value={listing.language} onChange={(e) => editListing({ language: e.target.value })} maxLength={10} /></div>
               </div>
-              <div>
-                <label className="label" htmlFor="l-desc">Descripción (markdown)</label>
-                <textarea data-copilot-field="listing.description" id="l-desc" className="field" value={listing.description} onChange={(e) => editListing({ description: e.target.value })} placeholder="Qué es, cómo se imprime, cuántas piezas, medidas…" />
-              </div>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="label" htmlFor="l-cat">Categoría</label>
-                  <input id="l-cat" className="field" value={listing.category} onChange={(e) => editListing({ category: e.target.value })} />
-                </div>
-                <div>
-                  <label className="label" htmlFor="l-price">Precio orientativo</label>
-                  <input id="l-price" className="field" value={listing.price_hint} onChange={(e) => editListing({ price_hint: e.target.value })} placeholder="p. ej. 3-5" />
-                </div>
-                <div>
-                  <label className="label" htmlFor="l-lang">Idioma</label>
-                  <input id="l-lang" className="field" value={listing.language} onChange={(e) => editListing({ language: e.target.value })} maxLength={10} />
-                </div>
-              </div>
-              <div>
-                <span className="label">Etiquetas de la ficha</span>
-                <TagEditor tags={listing.tags} onChange={(tags) => editListing({ tags })} />
-              </div>
+              <div><span className="label">{tr("Etiquetas", "Tags")}</span><TagEditor tags={listing.tags} onChange={(tags) => editListing({ tags })} /></div>
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" className="btn btn-primary" onClick={copy}>Copiar ficha</button>
-                {model.listing && <span className="help">Guardada {when(model.listing.listing_updated_at)} · origen {model.listing.listing_source === "assistant" ? "asistente" : "manual"}</span>}
-                {saved && <span className="help">{saved}</span>}
+                <button type="button" className="h-btn" onClick={copy}>{tr("Copiar la ficha", "Copy the listing")}</button>
+                {saved ? <span className="help" role="status">{saved}</span> : model.listing && <span className="help">{tr("Guardada", "Saved")} {when(model.listing.listing_updated_at)}</span>}
               </div>
-            </div>
-          </section>
+            </section>
+            {ok && <PhotosPanel model={model} />}
+          </>)}
+          {seen.has("familia") || relatedCount > 0 || true ? <div hidden={tab !== "familia"} role="tabpanel" aria-label={tr("Familia", "Family")}>
+            <PieceVariants model={model} onPiece={setPieceKey} />
+            <Fold title={tr("Comparar con otra", "Compare with another")}><ModelComparison key={id} model={model} /></Fold>
+            {(dupes.exact.length > 0 || dupes.near.length > 0) && <section className="panel" data-dupes>
+              {dupes.exact.length > 0 && <><h2>{tr("Copias exactas", "Exact copies")}</h2>{dupes.exact.map((m) => <PartRow key={m.id} model={m} detail={bytes(m.size_bytes)} />)}</>}
+              {dupes.near.length > 0 && <><h2 className="mt-2" title={tr("Mismos triángulos, y volumen y medidas a menos del 1 %", "Same triangles, and volume and measures within 1 %")}>{tr("Casi iguales", "Nearly the same")}</h2>{dupes.near.map((m) => <PartRow key={m.id} model={m} detail={bytes(m.size_bytes)} />)}</>}
+            </section>}
+            <section className="panel">
+              <h2>{tr("Formas parecidas", "Similar shapes")}</h2>
+              {model.watertight ? !similar && <button type="button" className="h-btn mt-2" disabled={similarBusy} onClick={findSimilar}>{similarBusy ? tr("Comparando", "Comparing") : tr("Buscar", "Search")}</button>
+                : <p className="help mt-1">{tr("Hace falta una malla cerrada.", "It needs a closed mesh.")}</p>}
+              {similarError && <p className="mt-2" role="alert" style={{ color: "var(--danger-ink)" }}>{similarError}</p>}
+              {similar?.length === 0 && <p className="help mt-1">{tr("Ninguna se parece lo bastante.", "None is close enough.")}</p>}
+              {similar?.length > 0 && <div className="mt-1">{similar.map((match) => <PartRow key={match.model.id} model={match.model} detail={`${Math.round(match.score * 100)} %`} />)}</div>}
+            </section>
+            <FamilyRelated key={id} uri={model.ref} title={model.name} onCount={setRelatedCount} />
+          </div> : null}
         </div>
-
-        <div className="min-w-0 space-y-4">
-          <section className="panel-white">
-            <h2 className="text-[16px] font-semibold">Geometría</h2>
-            <dl className="meta mt-2">
-              <dt>Medidas</dt><dd className="num">{dims(model)}</dd>
-              <dt>Triángulos</dt><dd className="num">{num(model.triangles)}</dd>
-              <dt>Vértices</dt><dd className="num">{num(model.vertices)}</dd>
-              <dt>Volumen</dt><dd className="num">{model.volume_cm3 != null ? `${num(model.volume_cm3, 2)} cm³` : "—"}</dd>
-              <dt>Superficie</dt><dd className="num">{model.surface_cm2 != null ? `${num(model.surface_cm2, 1)} cm²` : "—"}</dd>
-              <dt>Estanco</dt><dd>{model.watertight == null ? "—" : model.watertight ? "sí" : "no (malla abierta)"}</dd>
-              <dt>Cuerpos</dt><dd className="num">{model.bodies ?? "—"}</dd>
-              <dt>Unidades</dt><dd>{UNITS_LABEL[model.units_guess] || model.units_guess}</dd>
-              <dt>Formato</dt><dd>{FORMAT_LABEL[model.format]} · {bytes(model.size_bytes)}</dd>
-              <dt>Modificado</dt><dd>{when(model.file_modified_at)}</dd>
-              <dt>Escaneado</dt><dd>{when(model.scanned_at)}</dd>
-              <dt>SHA-256</dt><dd className="font-mono text-[11px]">{model.sha256 ? model.sha256.slice(0, 16) + "…" : "—"}</dd>
-              <dt>Id</dt><dd className="num">{model.id}</dd>
-            </dl>
-          </section>
-
-          <CodeModelLink key={id} model={model} />
-          {model.status === "ok" && <LookPanel model={model} />}
-          {model.status === "ok" && <PhotosPanel model={model} />}
-          {model.status === "ok" && <WebGlbPanel model={model} onPreview={setGlbUrl} />}
-          {model.status === "ok" && <TexturePanel key={id} model={model} onPreview={setGlbUrl} />}
-          {model.status === "ok" && <GltfValidationPanel key={id} model={model} />}
-
-          <section ref={notesSection} tabIndex={-1} className="panel-white">
-            <h2 className="text-[16px] font-semibold">{tr("Etiquetas y notas", "Tags and notes")}</h2>
-            <div className="mt-2"><TagEditor tags={model.tags} onChange={(tags) => patch({ tags }, "Etiquetas guardadas.")} /></div>
-            <label className="label mt-3" htmlFor="notes">Notas</label>
-            <textarea data-copilot-field="notes" id="notes" className="field" value={notes} onChange={(e) => { metadata.edit({ notes: e.target.value }); saveNotes(e.target.value); }} placeholder="Ajustes de impresión, soportes, dónde lo publicaste…" />
-            <label className="label mt-3" htmlFor="collection">Colección (carpeta)</label>
-            <input data-copilot-field="collection" id="collection" className="field" value={collection} onChange={(e) => metadata.edit({ collection: e.target.value })} onBlur={() => metadata.dirty.includes("collection") && patch({ collection }, "Colección guardada.")} />
-            {model.albums?.length > 0 && <p className="help mt-2">Álbumes: {model.albums.map((a) => <a key={a.id} className="btn-link" href={`#/galeria?album=${a.id}`}>{a.name}</a>).reduce((acc, el) => (acc.length ? [...acc, ", ", el] : [el]), [])}</p>}
-          </section>
-
-          <section className="panel-white">
-            <h2 className="text-[16px] font-semibold">Duplicados</h2>
-            {dupes.exact.length === 0 && dupes.near.length === 0 && <p className="help mt-2">No hay copias exactas ni coincidencias por medidas y triángulos.</p>}
-            {dupes.exact.length > 0 && (
-              <div className="mt-2">
-                <div className="help text-[11px] font-semibold uppercase tracking-wide">Copias exactas ({dupes.exact.length})</div>
-                <div className="mt-1 rounded-md border" style={{ borderColor: "var(--line)" }}>{dupes.exact.map((m) => <DupeRow key={m.id} m={m} />)}</div>
-              </div>
-            )}
-            {dupes.near.length > 0 && (
-              <div className="mt-3">
-                <div className="help text-[11px] font-semibold uppercase tracking-wide">Parecidos ({dupes.near.length}) · mismos triángulos, volumen y medidas ±1 %</div>
-                <div className="mt-1 rounded-md border" style={{ borderColor: "var(--line)" }}>{dupes.near.map((m) => <DupeRow key={m.id} m={m} />)}</div>
-              </div>
-            )}
-          </section>
-
-          <section className="panel-white">
-            <h2 className="text-[16px] font-semibold">Formas parecidas</h2>
-            <p className="help mt-1">Busca piezas con geometría similar aunque cambie el número de triángulos, la escala o la orientación. Son sugerencias, no copias confirmadas.</p>
-            {model.watertight ? (
-              <button type="button" className="btn btn-sm mt-3" disabled={similarBusy} onClick={findSimilar}>
-                {similarBusy ? "Comparando formas…" : "Buscar formas parecidas"}
-              </button>
-            ) : <p className="help mt-2">La comparación de formas necesita una malla cerrada.</p>}
-            {similarError && <p className="mt-2 text-[12px]" role="alert" style={{ color: "var(--danger-ink)" }}>{similarError}</p>}
-            {similar?.length === 0 && <p className="help mt-2">No se encontraron formas suficientemente parecidas.</p>}
-            {similar?.length > 0 && <div className="mt-3 rounded-md border" style={{ borderColor: "var(--line)" }}>{similar.map((match) => <SimilarRow key={match.model.id} match={match} />)}</div>}
-          </section>
-        </div>
-      </div>
-      {model.source_ref && <FamilyText key={model.source_ref} text={model.source_ref} />}
-      <FamilyRelated key={id} uri={model.ref} title={model.name} onCount={setRelatedCount} />
-      <div className="mt-4">
-        <button type="button" className="btn btn-sm btn-danger" onClick={removeModel}>{tr("Eliminar…", "Delete…")}</button>
-      </div>
+      </aside>
     </div>
   );
 }

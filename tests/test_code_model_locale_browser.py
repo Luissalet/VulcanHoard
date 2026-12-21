@@ -93,7 +93,7 @@ def test_code_model_locales(tmp_path, monkeypatch):
                         bar = page.locator(".fusion-bar")
                         expect(bar.get_by_text(labels["library"], exact=True)).to_be_visible()
                         expect(bar.get_by_role("link", name=labels["functions"], exact=True)).to_have_attribute("href", "/")
-                        expect(page).to_have_title(f"Vulcan's Hoard · {labels['library']}")
+                        expect(page).to_have_title("Vulcan")
                         navigation = page.get_by_role("navigation", name=labels["sections"], exact=True)
                         expect(navigation.get_by_role("link")).to_have_text(labels["links"])
                         sidebar = page.locator("aside")

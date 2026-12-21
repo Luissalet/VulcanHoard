@@ -49,8 +49,8 @@ function parseAliases(text) {
 function Stat({ label, value, tone }) {
   return (
     <div className="panel-white min-w-[110px] flex-1 !p-3">
-      <div className="help text-[11px]">{label}</div>
-      <div className={`num text-[22px] font-semibold ${tone === "bad" && value > 0 ? "text-[color:var(--danger-ink)]" : ""}`}>{num(value)}</div>
+      <div className="help text-[length:var(--hoard-f0)]">{label}</div>
+      <div className={`num text-[length:var(--hoard-f4)] font-semibold ${tone === "bad" && value > 0 ? "text-[color:var(--danger-ink)]" : ""}`}>{num(value)}</div>
     </div>
   );
 }
@@ -59,8 +59,8 @@ function Fold({ title, count, children, open }) {
   if (!count) return null;
   return (
     <details className="panel-white mt-3" open={open}>
-      <summary className="cursor-pointer text-[13px] font-semibold">{title} <span className="chip">{num(count)}</span></summary>
-      <div className="mt-2 text-[13px]">{children}</div>
+      <summary className="cursor-pointer text-[length:var(--hoard-f2)] font-semibold">{title} <span className="chip">{num(count)}</span></summary>
+      <div className="mt-2 text-[length:var(--hoard-f2)]">{children}</div>
     </details>
   );
 }
@@ -143,30 +143,30 @@ export default function Organizar() {
 
   return (
     <div data-copilot-editor="organize">
-      <PageHeader title="Organizar colección" description="Pega la lista de grupos (una por línea, miembros separados por >), previsualiza el plan y aplícalo: una carpeta por grupo, sin borrar ni sobrescribir nada y con deshacer." />
+      <PageHeader title="Organizar colección" />
 
       <section className="panel mb-4">
-        <label className="mb-1 block text-[12px] font-semibold" htmlFor="org-root">Carpeta a organizar</label>
+        <label className="mb-1 block text-[length:var(--hoard-f1)] font-semibold" htmlFor="org-root">Carpeta a organizar</label>
         <input data-copilot-field="root" id="org-root" className="field mb-3" list="org-roots" value={root} onChange={(e) => setRoot(e.target.value)} placeholder="C:\Users\...\Modelos\Mi colección" />
         <datalist id="org-roots">{roots.map((r) => <option key={r.id} value={r.path}>{r.name}</option>)}</datalist>
 
-        <label className="mb-1 block text-[12px] font-semibold" htmlFor="org-ref">Lista de referencia</label>
-        <textarea data-copilot-field="reference" id="org-ref" className="field mb-1 min-h-[150px] font-mono text-[12px]" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={EXAMPLE} />
-        <p className="help mb-3 text-[12px]">Separadores: <code>&gt;</code>, <code>-&gt;</code>, <code>→</code>, coma o un guion con espacios. «Nombre: a &gt; b» da nombre al grupo (si no, el primer miembro). También vale un CSV con cabecera <code>group,member,number</code> o la ruta de un .txt/.csv.</p>
+        <label className="mb-1 block text-[length:var(--hoard-f1)] font-semibold" htmlFor="org-ref">Lista de referencia</label>
+        <textarea data-copilot-field="reference" id="org-ref" className="field mb-1 min-h-[150px] font-mono text-[length:var(--hoard-f1)]" value={reference} onChange={(e) => setReference(e.target.value)} placeholder={EXAMPLE} />
+        <p className="help mb-3 text-[length:var(--hoard-f1)]">Separadores: <code>&gt;</code>, <code>-&gt;</code>, <code>→</code>, coma o un guion con espacios. «Nombre: a &gt; b» da nombre al grupo (si no, el primer miembro). También vale un CSV con cabecera <code>group,member,number</code> o la ruta de un .txt/.csv.</p>
 
         <div className="mb-3 grid gap-3 md:grid-cols-2">
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="org-tpl">Nombre de cada carpeta</label>
+            <label className="mb-1 block text-[length:var(--hoard-f1)] font-semibold" htmlFor="org-tpl">Nombre de cada carpeta</label>
             <input id="org-tpl" className="field" value={template} onChange={(e) => setTemplate(e.target.value)} />
-            <p className="help mt-1 text-[12px]">Variables: {"{number}"} (con ceros), {"{group}"}, {"{first}"}, {"{last}"}, {"{count}"}, {"{index}"}.</p>
+            <p className="help mt-1 text-[length:var(--hoard-f1)]">Variables: {"{number}"} (con ceros), {"{group}"}, {"{first}"}, {"{last}"}, {"{count}"}, {"{index}"}.</p>
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-semibold" htmlFor="org-alias">Alias (uno por línea: alias = miembro)</label>
-            <textarea id="org-alias" className="field min-h-[60px] font-mono text-[12px]" value={aliasText} onChange={(e) => setAliasText(e.target.value)} placeholder="fushigidane = Bulbasaur" />
+            <label className="mb-1 block text-[length:var(--hoard-f1)] font-semibold" htmlFor="org-alias">Alias (uno por línea: alias = miembro)</label>
+            <textarea id="org-alias" className="field min-h-[60px] font-mono text-[length:var(--hoard-f1)]" value={aliasText} onChange={(e) => setAliasText(e.target.value)} placeholder="fushigidane = Bulbasaur" />
           </div>
         </div>
 
-        <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+        <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[length:var(--hoard-f2)]">
           <label className="flex items-center gap-2"><input type="checkbox" checked={contains} onChange={(e) => setContains(e.target.checked)} /> Aceptar el nombre dentro de uno más largo</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={files} onChange={(e) => setFiles(e.target.checked)} /> Archivos sueltos</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={folders} onChange={(e) => setFolders(e.target.checked)} /> Subcarpetas</label>
@@ -178,37 +178,37 @@ export default function Organizar() {
           <button type="button" className="btn" disabled={!lastApply} onClick={undo} title={lastApply ? `Deshace la aplicación del ${when(lastApply.started_at)}` : "No hay nada que deshacer"}>Deshacer última aplicación</button>
           <span className="mx-1 hidden h-6 border-l md:inline" style={{ borderColor: "var(--line)" }} />
           <button type="button" className="btn" disabled={!root.trim()} onClick={sheets}>Fichas de todas</button>
-          <label className="flex items-center gap-2 text-[12px]"><input type="checkbox" checked={dry} onChange={(e) => setDry(e.target.checked)} /> Solo simular</label>
+          <label className="flex items-center gap-2 text-[length:var(--hoard-f1)]"><input type="checkbox" checked={dry} onChange={(e) => setDry(e.target.checked)} /> Solo simular</label>
         </div>
-        {plan && stale && !applied && !undone && <p className="help mt-2 text-[12px]">Has cambiado algo desde la última previsualización: vuelve a previsualizar antes de aplicar.</p>}
+        {plan && stale && !applied && !undone && <p className="help mt-2 text-[length:var(--hoard-f1)]">Has cambiado algo desde la última previsualización: vuelve a previsualizar antes de aplicar.</p>}
       </section>
       {applied && (
         <section className="panel-white mb-4" role="status">
           <div className="font-semibold">Plan aplicado: {num(applied.counts.moved)} elementos movidos, {num(applied.created_folders)} carpetas creadas.</div>
-          <p className="help mt-1 text-[12px]">{applied.rescan_queued.length ? "Reescaneando la biblioteca en segundo plano; espera a que el escáner esté en reposo antes de crear las fichas." : "La carpeta no está en ninguna carpeta raíz, así que no se ha reescaneado nada."}</p>
+          <p className="help mt-1 text-[length:var(--hoard-f1)]">{applied.rescan_queued.length ? "Reescaneando la biblioteca en segundo plano; espera a que el escáner esté en reposo antes de crear las fichas." : "La carpeta no está en ninguna carpeta raíz, así que no se ha reescaneado nada."}</p>
           {applied.skipped.length > 0 && (
-            <ul className="mt-2 max-h-40 space-y-1 overflow-auto text-[12px]">
+            <ul className="mt-2 max-h-40 space-y-1 overflow-auto text-[length:var(--hoard-f1)]">
               {applied.skipped.map((k, i) => <li key={i}><span className="font-semibold">{k.name}</span>: {SKIP_LABEL[k.reason] || k.reason}</li>)}
             </ul>
           )}
-          {applied.errors.length > 0 && <ul className="mt-2 text-[12px]" style={{ color: "var(--danger-ink)" }}>{applied.errors.map((k, i) => <li key={i}>{k.name}: {k.error}</li>)}</ul>}
+          {applied.errors.length > 0 && <ul className="mt-2 text-[length:var(--hoard-f1)]" style={{ color: "var(--danger-ink)" }}>{applied.errors.map((k, i) => <li key={i}>{k.name}: {k.error}</li>)}</ul>}
         </section>
       )}
 
       {undone && (
         <section className="panel-white mb-4" role="status">
           <div className="font-semibold">Deshecho: {num(undone.restored)} elementos devueltos a su sitio, {num(undone.removed_folders)} carpetas vacías retiradas.</div>
-          {undone.skipped.length > 0 && <ul className="mt-2 text-[12px]">{undone.skipped.map((k, i) => <li key={i}><span className="font-semibold">{k.name}</span>: {SKIP_LABEL[k.reason] || k.reason}</li>)}</ul>}
-          {undone.kept_folders.length > 0 && <p className="help mt-1 text-[12px]">Se han dejado {undone.kept_folders.length} carpeta(s) porque no estaban vacías.</p>}
+          {undone.skipped.length > 0 && <ul className="mt-2 text-[length:var(--hoard-f1)]">{undone.skipped.map((k, i) => <li key={i}><span className="font-semibold">{k.name}</span>: {SKIP_LABEL[k.reason] || k.reason}</li>)}</ul>}
+          {undone.kept_folders.length > 0 && <p className="help mt-1 text-[length:var(--hoard-f1)]">Se han dejado {undone.kept_folders.length} carpeta(s) porque no estaban vacías.</p>}
         </section>
       )}
 
       {batch && (
         <section className="panel-white mb-4" role="status">
           <div className="font-semibold">{batch.dry_run ? "Simulación de fichas" : "Fichas de todas"}: {num(batch.counts.created)} {batch.dry_run ? "se crearían" : "creadas"}, {num(batch.counts.refreshed)} {batch.dry_run ? "se actualizarían" : "actualizadas"}, {num(batch.counts.skipped)} omitidas.</div>
-          <p className="help mt-1 text-[12px]">Son borradores esqueleto hechos solo con las medidas y el nombre de la carpeta (sin modelo de lenguaje). Revísalos y apruébalos en <a className="btn-link" href="#/fichas">Fichas</a>.</p>
+          <p className="help mt-1 text-[length:var(--hoard-f1)]">Son borradores esqueleto hechos solo con las medidas y el nombre de la carpeta (sin modelo de lenguaje). Revísalos y apruébalos en <a className="btn-link" href="#/fichas">Fichas</a>.</p>
           {batch.skipped.length > 0 && (
-            <details className="mt-2 text-[12px]"><summary className="cursor-pointer">Omitidas</summary>
+            <details className="mt-2 text-[length:var(--hoard-f1)]"><summary className="cursor-pointer">Omitidas</summary>
               <ul className="mt-1 max-h-40 space-y-1 overflow-auto">{batch.skipped.map((k, i) => <li key={i}><span className="font-semibold">{k.path}</span>: {k.reason}</li>)}</ul>
             </details>
           )}
@@ -227,11 +227,11 @@ export default function Organizar() {
             <Stat label="Ambiguos" value={s.ambiguous} tone="bad" />
             <Stat label="Conflictos" value={s.conflicts} tone="bad" />
           </div>
-          <p className="help mb-3 text-[12px]">{num(s.items_scanned)} elementos revisados en {plan.root}. Carpetas con ceros de ancho {plan.number_width || "—"}. Plan <code>{plan.id}</code>.</p>
+          <p className="help mb-3 text-[length:var(--hoard-f1)]">{num(s.items_scanned)} elementos revisados en {plan.root}. Carpetas con ceros de ancho {plan.number_width || ""}. Plan <code>{plan.id}</code>.</p>
 
           {plan.groups.length > 0 ? (
-            <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "var(--line)" }}>
-              <table className="w-full text-[13px]">
+            <div className="overflow-x-auto rounded-[var(--hoard-r2)] border" style={{ borderColor: "var(--line)" }}>
+              <table className="w-full text-[length:var(--hoard-f2)]">
                 <thead>
                   <tr className="text-left" style={{ background: "var(--sidebar)" }}>
                     <th className="px-3 py-2">Grupo</th>
@@ -251,8 +251,8 @@ export default function Organizar() {
                         {g.items.length > 8 && <span className="help">+{g.items.length - 8} más</span>}
                         {g.items.length === 0 && <span className="help">—</span>}
                       </td>
-                      <td className="px-3 py-2 text-[12px]">{g.already_inside.length ? g.already_inside.join(", ") : "—"}</td>
-                      <td className="px-3 py-2 text-[12px]">{g.missing_members.length ? g.missing_members.join(", ") : "—"}</td>
+                      <td className="px-3 py-2 text-[length:var(--hoard-f1)]">{g.already_inside.length ? g.already_inside.join(", ") : ""}</td>
+                      <td className="px-3 py-2 text-[length:var(--hoard-f1)]">{g.missing_members.length ? g.missing_members.join(", ") : ""}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -261,10 +261,10 @@ export default function Organizar() {
           ) : (
             <Empty title="Ningún elemento encaja con la lista">Revisa los nombres, los alias o activa «Aceptar el nombre dentro de uno más largo».</Empty>
           )}
-          {plan.groups_truncated > 0 && <p className="help mt-1 text-[12px]">Se muestran los primeros grupos; el plan completo se aplica igualmente.</p>}
+          {plan.groups_truncated > 0 && <p className="help mt-1 text-[length:var(--hoard-f1)]">Se muestran los primeros grupos; el plan completo se aplica igualmente.</p>}
 
           <Fold title="Ambiguos (coinciden con varios miembros)" count={s.ambiguous} open>
-            <ul className="space-y-1">{plan.ambiguous.map((a) => <li key={a.name}><span className="font-semibold">{a.name}</span> → {a.candidates.map((c) => `${c.member} (${c.group})`).join(" · ")}</li>)}</ul>
+            <ul className="space-y-1">{plan.ambiguous.map((a) => <li key={a.name}><span className="font-semibold">{a.name}</span> → {a.candidates.map((c) => `${c.member} (${c.group})`).join(", ")}</li>)}</ul>
           </Fold>
           <Fold title="Conflictos (no se moverán)" count={s.conflicts} open>
             <ul className="space-y-1">{plan.conflicts.map((c, i) => <li key={i}><span className="font-semibold">{c.name || c.group}</span>: {CONFLICT_LABEL[c.type] || c.type}{c.target ? ` («${c.target}»)` : ""}</li>)}</ul>

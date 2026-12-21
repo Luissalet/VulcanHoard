@@ -22,7 +22,7 @@ export function bindRelated(node, onCount) {
     if (node.state === "loading") {
       timer = setTimeout(() => {
         const status = node.shadowRoot?.querySelector(".status");
-        if (status) status.textContent = tr("Sigue buscando…", "Still looking…");
+        if (status) status.textContent = tr("Sigue buscando", "Still looking");
       }, 1000);
     }
     const note = node.shadowRoot?.querySelector(".note");

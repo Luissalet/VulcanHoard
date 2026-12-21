@@ -35,8 +35,9 @@ export function useGltfReport(modelId) {
 export function GltfChip({ model }) {
   const [report] = useGltfReport(model.id);
   const badge = gltfBadge(report?.summary);
+  if (!report?.summary || report.summary.state === "none" || (!badge.cls.includes("danger") && !badge.cls.includes("ok") && model.format !== "glb")) return null;
   return (
-    <a href="#gltf-panel" className={`chip ${badge.cls}`} data-gltf-chip={report?.summary?.state || "none"} title="Validación glTF oficial de Khronos">{badge.text}</a>
+    <a href={`#/modelo/${model.id}`} className={`chip ${badge.cls}`} data-gltf-chip={report?.summary?.state || "none"} title="Validación glTF oficial de Khronos">{badge.text}</a>
   );
 }
 
@@ -45,15 +46,15 @@ function Messages({ messages, truncated }) {
   const sorted = [...messages].sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
   return (
     <div className="mt-3" data-gltf-messages>
-      <ul className="text-[12px]" style={{ listStyle: "none", padding: 0 }}>
+      <ul className="text-[length:var(--hoard-f1)]" style={{ listStyle: "none", padding: 0 }}>
         {sorted.map((m, i) => (
           <li key={i} className="mb-1">
             <span className={`chip ${m.severity === "error" ? "chip-danger" : m.severity === "warning" ? "chip-warn" : ""}`}>{SEVERITY[m.severity] || m.severity}</span>{" "}
-            <code>{m.code}</code> — {m.message}{m.pointer ? <> · <code>{m.pointer}</code></> : null}
+            <code>{m.code}</code> — {m.message}{m.pointer ? <>, <code>{m.pointer}</code></> : null}
           </li>
         ))}
       </ul>
-      {truncated && <p className="help text-[12px]">Hay más mensajes de los que se muestran (el validador corta la lista).</p>}
+      {truncated && <p className="help text-[length:var(--hoard-f1)]">Hay más mensajes de los que se muestran (el validador corta la lista).</p>}
     </div>
   );
 }
@@ -65,7 +66,7 @@ function Facts({ info, report }) {
     ["Extensiones usadas", (info.extensions_used || []).join(", ") || "ninguna"], ["Extensiones requeridas", (info.extensions_required || []).join(", ") || "ninguna"],
   ].filter(([, v]) => v !== null && v !== undefined && v !== "");
   return (
-    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[12px]" data-gltf-info>
+    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[length:var(--hoard-f1)]" data-gltf-info>
       {rows.map(([k, v]) => (<React.Fragment key={k}><dt className="help">{k}</dt><dd>{String(v)}</dd></React.Fragment>))}
       <dt className="help">Validador</dt><dd>Khronos glTF-Validator {report.validator_version || ""}</dd>
     </dl>
@@ -90,27 +91,24 @@ export default function GltfValidationPanel({ model }) {
   return (
     <section className="panel-white mt-4" id="gltf-panel" data-gltf-panel>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[16px] font-semibold">Validación glTF (Khronos)</h2>
+        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Validación glTF (Khronos)</h2>
         <span className={`chip ${badge.cls}`} data-gltf-badge={summary?.state || "none"}>{badge.text}</span>
       </div>
-      <p className="help mt-1">
-        Comprueba con el validador oficial de Khronos {viaExport || !["glb", "gltf"].includes(model.format) ? "el GLB web que Vulcan genera de este modelo" : "este archivo"}.
-        Los avisos no impiden exportar; los errores se marcan.
-      </p>
+      
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => run(false)} data-gltf-validate>{done ? "Volver a validar" : "Validar"}</button>
         {done && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => run(true)}>Forzar</button>}
-        {busy && <span className="help">Validando…</span>}
+        {busy && <span className="help">Validando</span>}
       </div>
       {summary?.state === "not_installed" && <p className="help mt-2" style={{ color: "var(--danger-ink)" }}>{summary.message || "Hace falta Node.js y «npm install» en la carpeta de la app."}</p>}
       {summary?.state === "error" && <p className="help mt-2" style={{ color: "var(--danger-ink)" }}>{summary.message || report?.message}</p>}
       {done && (
         <div data-gltf-report>
-          <p className="help mt-2 text-[12px]">
-            {report.errors} errores · {report.warnings} avisos · {report.infos} informaciones · {report.hints} pistas{report.cached ? " · informe guardado" : ""}
-            {viaExport ? ` · exportado desde ${String(report.exported_from || model.format).toUpperCase()}` : ""}
+          <p className="help mt-2 text-[length:var(--hoard-f1)]">
+            {report.errors} errores, {report.warnings} avisos, {report.infos} informaciones, {report.hints} pistas{report.cached ? ", informe guardado" : ""}
+            {viaExport ? `, exportado desde ${String(report.exported_from || model.format).toUpperCase()}` : ""}
           </p>
-          {report.messages?.length > 0 ? <Messages messages={report.messages} truncated={report.truncated} /> : <p className="help mt-2 text-[12px]">Sin mensajes: el archivo cumple la especificación.</p>}
+          {report.messages?.length > 0 ? <Messages messages={report.messages} truncated={report.truncated} /> : <p className="help mt-2 text-[length:var(--hoard-f1)]">Sin mensajes: el archivo cumple la especificación.</p>}
           {report.info && <Facts info={report.info} report={report} />}
         </div>
       )}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { FORMAT_LABEL } from "../format.js";
+import { tr } from "./animationI18n.js";
 
 export function Toast({ message, onClose }) {
   useEffect(() => {
@@ -10,7 +11,7 @@ export function Toast({ message, onClose }) {
   if (!message) return null;
   return (
     <div className="toast" role="status">
-      {message} <button type="button" className="ml-3 underline" onClick={onClose}>Cerrar</button>
+      <span className="h-crece">{message}</span> <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={onClose}>{tr("Cerrar", "Close")}</button>
     </div>
   );
 }
@@ -21,28 +22,26 @@ export function Switch({ checked, onChange, label }) {
 
 export function Empty({ title, children, action }) {
   return (
-    <div className="rounded-lg border border-dashed p-8 text-center" style={{ borderColor: "var(--field-line)" }}>
-      <p className="font-semibold">{title}</p>
-      <p className="help mt-1">{children}</p>
-      {action && <div className="mt-4">{action}</div>}
+    <div className="vacio">
+      <b>{title}</b>
+      {children && <span>{children}</span>}
+      {action}
     </div>
   );
 }
 
-export function PageHeader({ title, description, children }) {
+/** The bar of a page: its name on the left, what can be done on the right. It stays in sight while the page scrolls. */
+export function PageHeader({ title, children }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-[26px] font-semibold leading-tight md:text-[30px]">{title}</h1>
-        {description && <p className="help mt-1 max-w-[70ch]">{description}</p>}
-      </div>
+    <header className="cabecera">
+      <h1>{title}</h1>
       {children}
     </header>
   );
 }
 
 export function FormatChip({ format }) {
-  return <span className="chip chip-accent">{FORMAT_LABEL[format] || format}</span>;
+  return <span className="chip">{FORMAT_LABEL[format] || format}</span>;
 }
 
 export function Progress({ progress }) {
@@ -57,7 +56,7 @@ export function Progress({ progress }) {
 }
 
 /** Editable list of tags: chips with a remove button plus an input that adds on Enter or comma. */
-export function TagEditor({ tags, onChange, placeholder = "añadir etiqueta…" }) {
+export function TagEditor({ tags, onChange, placeholder = "añadir etiqueta" }) {
   const [draft, setDraft] = useState("");
   const commit = () => {
     const extra = draft.split(/[,;]/).map((t) => t.trim().toLowerCase()).filter(Boolean);
@@ -94,7 +93,7 @@ export function TagEditor({ tags, onChange, placeholder = "añadir etiqueta…" 
 export function ErrorList({ errors }) {
   if (!errors || !errors.length) return null;
   return (
-    <ul className="mt-1 max-h-48 space-y-1 overflow-auto rounded-md border p-2 text-[12px]" style={{ borderColor: "var(--danger-line)", background: "var(--danger-bg)", color: "var(--danger-ink)" }}>
+    <ul className="mt-1 max-h-48 space-y-1 overflow-auto rounded-[var(--hoard-r2)] border p-2 text-[length:var(--hoard-f1)]" style={{ borderColor: "var(--danger-line)", background: "var(--danger-bg)", color: "var(--danger-ink)" }}>
       {errors.map((e, i) => (
         <li key={i}><span className="font-semibold">{e.path}</span>: {e.error}</li>
       ))}
