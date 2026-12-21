@@ -14,7 +14,7 @@ La ruta conjunta local recibe varias vistas ordenadas del mismo objeto y produce
 
 ## Ejecución
 
-En este equipo, abre `launch.cmd` o Daedalus en Hoard Hub. Puerto predeterminado: http://127.0.0.1:8830. El entorno propio está en `D:/LocalAI/HoardStorage/daedalus-runtime`; los pesos, en `D:/LocalAI/HoardStorage/daedalus-models`. La carpeta puede cambiarse en «4 gráficas». El programa no descarga pesos al generar.
+Abre `launch.cmd` o Daedalus en Hoard Hub. Puerto predeterminado: http://127.0.0.1:8830. El entorno propio y los pesos van en la carpeta de almacenamiento de los Hoards. La carpeta puede cambiarse en «4 gráficas». El programa no descarga pesos al generar.
 
 TRELLIS distribuye cada etapa entre dos y cuatro GPU CUDA detectadas. Antes de cargar los modelos, reserva memoria de cada tarjeta en el Hub y usa sus UUID para mantener el mismo reparto en el motor. La reconstrucción multivista y los borradores usan una tarjeta. Los refinadores mantienen su reparto de cuatro tarjetas. Si una reserva está ocupada, el trabajo espera y se puede cancelar.
 

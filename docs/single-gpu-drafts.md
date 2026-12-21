@@ -11,7 +11,7 @@ generations and versions remain intact.
 Run from the source checkout using Python3.11:
 
 ```powershell
-py -3.11 -m vulcan.studio_native.daedalus.tools.install_draft_engine --environment .engine-venv --models D:/LocalAI/HoardStorage/daedalus-models/triposr
+py -3.11 -m vulcan.studio_native.daedalus.tools.install_draft_engine --environment .engine-venv --models <models-folder>/triposr
 ```
 
 Setup downloads pinned public weights and ordinary Python packages. It does not
