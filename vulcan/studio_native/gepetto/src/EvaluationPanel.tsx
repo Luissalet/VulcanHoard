@@ -1,4 +1,5 @@
 import { tr } from './i18n';
+import ReliefComparison from './ReliefComparison';
 import { useState } from 'react';
 import { Cube, DownloadSimple } from '@phosphor-icons/react';
 import { api } from './types';
@@ -58,6 +59,7 @@ export default function EvaluationPanel({
           'Bake UVs, calculate displacement in Blender and let the AI inspect the result.',
         )}
       </p>
+      <ReliefComparison />
       {!project.blenderSource ? (
         <p className="review-warning">
           {window.sculptorsHoardDesktop

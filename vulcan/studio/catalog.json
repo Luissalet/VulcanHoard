@@ -14889,6 +14889,56 @@
     }
   },
   {
+    "name": "gepetto_compare_relief",
+    "description": "Compare two signed relief measurements in millimeters using the same probe plan. Comparar alturas del relieve antes y después del remallado. Each report includes plan, unit (mm or BU), delta by relationship, optional passed and estimated_mm_per_BU for BU.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "object",
+          "required": [
+            "before",
+            "after"
+          ],
+          "properties": {
+            "before": {
+              "type": "object"
+            },
+            "after": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "required": [
+        "body"
+      ]
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "native_name": "compare_relief",
+    "module": "gepetto",
+    "rest": {
+      "name": "compare_relief",
+      "description": "Compare two signed relief measurements in millimeters using the same probe plan. Comparar alturas del relieve antes y después del remallado. Each report includes plan, unit (mm or BU), delta by relationship, optional passed and estimated_mm_per_BU for BU.",
+      "method": "POST",
+      "path": "/api/relief/compare",
+      "readonly": true,
+      "params": {
+        "body": {
+          "orig": "body",
+          "in": "body",
+          "type": "object",
+          "required": true,
+          "description": "Two measurements named before and after."
+        }
+      }
+    }
+  },
+  {
     "name": "gepetto_evaluate_api_projects__pid__evaluate_post",
     "description": "Evaluate",
     "inputSchema": {

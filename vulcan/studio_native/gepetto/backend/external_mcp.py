@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mcp.server.fastmcp import FastMCP, Image as MCPImage
 
 from . import project_history
+from .relief_comparison import Comparison, compare
 from .hoard_link.atomic import replace_with_retry, write_json_atomic
 from .commands import EditPlan, Operation, apply_operations
 from .processing import segment, segment_with_anchors, describe, render, png_bytes, displacement_color, write_manual_palette
@@ -321,6 +322,11 @@ class Store:
 def make_server(directory):
     store = Store(directory)
     mcp = FastMCP("Sculptor's Hoard external CPU preparation")
+
+    @mcp.tool()
+    def compare_relief(body: Comparison) -> dict:
+        """Compare paired signed measurements from the same probe plan, in millimeters."""
+        return compare(body)
 
     @mcp.tool()
     def create_project(name: str) -> dict:

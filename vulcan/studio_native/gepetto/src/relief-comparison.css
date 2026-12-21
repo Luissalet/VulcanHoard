@@ -1,0 +1,94 @@
+.relief-compare {
+  border-block: 1px solid #89989b55;
+  margin: 10px 0;
+  padding: 10px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.relief-compare summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.relief-compare label {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+.relief-compare .source-name,
+.relief-compare > button {
+  background: #85858924;
+  border: 1px solid #92949e66;
+  color: inherit;
+  font: inherit;
+  padding: 8px;
+  border-radius: 6px;
+  text-align: left;
+}
+.relief-compare .source-name {
+  color: #e6ba82;
+}
+.relief-compare > button {
+  width: 100%;
+  background: #d29d61;
+  color: #1c1917;
+  text-align: center;
+  font-weight: 650;
+  cursor: pointer;
+}
+.relief-compare > button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.relief-compare label:focus-within .source-name,
+.relief-compare label:hover .source-name {
+  outline: 1px solid #e6ba82;
+}
+.relief-compare input[type='file'] {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  inset: 0;
+  height: 100%;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px;
+}
+.relief-compare label.filter-issues {
+  display: flex;
+  align-items: center;
+}
+.relief-compare .filter-issues input {
+  width: auto;
+  margin: 0 6px 0 0;
+}
+.relief-compare ol {
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 42vh;
+  overflow: auto;
+  list-style: none;
+}
+.relief-compare li {
+  padding: 9px 10px;
+  border-left: 3px solid #da8c47;
+  margin-bottom: 5px;
+  background: #8596a415;
+  font-variant-numeric: tabular-nums;
+}
+.relief-compare li[data-status='kept'] {
+  border-color: #45ad96;
+}
+.relief-compare li[data-status='inverted'] {
+  border-color: #dc5d60;
+}
+.relief-compare li strong,
+.relief-compare li span {
+  display: block;
+}
+.relief-compare li span {
+  margin-bottom: 3px;
+  font-size: 12px;
+}

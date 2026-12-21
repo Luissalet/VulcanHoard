@@ -29,6 +29,7 @@ from .processing import (
     HEIGHT_PALETTE,
 )
 from . import vision
+from .relief_comparison import Comparison, compare
 from vulcan.studio import global_http
 from . import family_events
 from .hoard_link.atomic import write_json_atomic
@@ -815,6 +816,15 @@ class CommandRequest(BaseModel):
     model: str = Field(min_length=1, max_length=100)
     instruction: str = Field(min_length=1, max_length=2000)
     selected: list[str] = Field(default_factory=list, max_length=130)
+
+
+@app.post("/api/relief/compare")
+def compare_relief(body: Comparison):
+    """Compare two signed relief reports in millimeters without saving or changing heights."""
+    try:
+        return compare(body)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 class EvaluationRequest(BaseModel):

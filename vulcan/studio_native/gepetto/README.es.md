@@ -8,6 +8,7 @@
 
 - **Preparación semántica:** observa la figura completa y asocia partes visibles con regiones UV y posiciones 3D. Conserva evidencias por pieza para que el artista pueda revisar lo que ha interpretado.
 - **Posado desde imagen de referencia, experimental:** propone una pose de rig ACNH a partir de una tarjeta de personaje u otra imagen y guarda una copia independiente de Blender. [Uso y límites](docs/REFERENCE_POSE.md).
+- **[Mediciones de relieve](docs/RELIEF_MEASUREMENTS.md)** compara en milímetros las alturas de los mismos puntos antes y después de tratar la malla. Señala inversiones, pérdidas de relieve y mediciones ausentes sin modificar el modelo.
 - **Comprobación en 3D real:** Blender ejecuta los nodos instalados de Figure Tools; la revisión compara el resultado con el original y un control de altura uniforme, incluidas vistas cercanas de la cara.
 - **Mapas grandes:** salida PNG RGBA a resolución nativa con alturas de 16 bits, procesamiento por filas con memoria acotada, padding UV y caché por contenido.
 - **Edición útil:** ajustes en lenguaje natural, alturas vinculadas, fusión y división de grupos, contraste de relieve, guardado automático, versiones, deshacer y rehacer.
