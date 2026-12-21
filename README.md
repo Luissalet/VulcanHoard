@@ -79,13 +79,26 @@ A model page shows every variant made from the same original: simplified copies,
 
 The source package declares Python 3.11 or newer and requires SQLite with FTS5. For the frontend build and the Node-based tools, use Node 22.13 or newer. The library scan and thumbnails use the CPU. Blender, ComfyUI, the code-modelling engine and the Daedalus GPU environment and weights are needed only for the operations that use them. See [studio setup](docs/STUDIO.md).
 
-```bat
-git clone <this repo> vulcan-hoard
-cd vulcan-hoard
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/VulcanHoard.git
+cd VulcanHoard
 python -m venv venv
-venv\Scripts\pip install -r requirements.txt
-venv\Scripts\python scripts/build_studio.py
-venv\Scripts\python -m vulcan
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python scripts/build_studio.py   # builds the interfaces
+venv\Scripts\python -m vulcan                 # http://127.0.0.1:5186
+```
+
+Linux and macOS:
+
+```sh
+git clone https://github.com/Luissalet/VulcanHoard.git
+cd VulcanHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python scripts/build_studio.py   # builds the interfaces
+venv/bin/python -m vulcan                 # http://127.0.0.1:5186
 ```
 
 

@@ -79,13 +79,26 @@ La ficha de un modelo muestra las variantes hechas desde el mismo original: copi
 
 El paquete declara Python 3.11 o superior y requiere SQLite con FTS5. Para compilar la interfaz y usar las herramientas basadas en Node, usa Node 22.13 o superior. El escaneo y las miniaturas usan la CPU. Blender, ComfyUI, el motor de modelado con código y el entorno GPU y los pesos de Daedalus solo hacen falta para las operaciones que los usan. Consulta [la instalación del estudio](docs/STUDIO.md).
 
-```bat
-git clone <este repo> vulcan-hoard
-cd vulcan-hoard
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/VulcanHoard.git
+cd VulcanHoard
 python -m venv venv
-venv\Scripts\pip install -r requirements.txt
-venv\Scripts\python scripts/build_studio.py
-venv\Scripts\python -m vulcan
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python scripts/build_studio.py   # compila las interfaces
+venv\Scripts\python -m vulcan                 # http://127.0.0.1:5186
+```
+
+Linux y macOS:
+
+```sh
+git clone https://github.com/Luissalet/VulcanHoard.git
+cd VulcanHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python scripts/build_studio.py   # compila las interfaces
+venv/bin/python -m vulcan                 # http://127.0.0.1:5186
 ```
 
 
