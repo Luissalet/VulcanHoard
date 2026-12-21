@@ -91,6 +91,10 @@ class BorrowedReader:
     def __init__(self, stream):
         self.stream = stream
 
+    def __iter__(self):
+        # Later Starlette 1.x releases unpack the hook's result as (file, stat); 1.9 uses it as the file.
+        return iter((self, os.fstat(self.stream.fileno())))
+
     async def operation(self, method, *args):
         working = asyncio.create_task(asyncio.to_thread(method, *args))
         await join_tasks([working])

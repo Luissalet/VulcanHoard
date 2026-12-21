@@ -99,7 +99,7 @@ PIECE_EDIT_TOOLS = [
     Tool("piece_changes_get", "See the changes waiting on a part over it: measures, grams and picture. Keywords: cambios propuestos.\n"
          "Also lists the edits already kept and the variant that carries them.\n"
          "Sinónimos: qué cambia en la pieza, ver la propuesta, cortes y añadidos.", PieceChangesArgs, ann(True), run_changes, timeout_s=180, capped=False),
-    Tool("print_weight_set", "Choose the filament, infill and walls used to estimate printed weight (write). Keywords: peso impreso, material.\n"
+    Tool("print_weight_set", "Choose the filament, infill and walls behind the printed weight (write). Keywords: peso impreso, material.\n"
          "Called with no arguments it returns the current choice.\n"
          "Sinónimos: cuánto pesa impreso, cambiar a PETG, relleno, paredes.", WeightArgs, ann(False, False, True), run_weight),
 ]
