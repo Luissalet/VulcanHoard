@@ -27,6 +27,7 @@ from .generator_model import Trellis2
 from .surface_vae import ShapeVae, TextureVae, SparseTensor, VarLenTensor
 
 DTYPE = torch.bfloat16
+SINGLE_CARD_BYTES = 32 * 10**9
 CALLS = Counter()
 PHYSICAL_GPUS = []
 EVENTS = []
@@ -202,8 +203,13 @@ def run(spec):
     out = ROOT
     out.mkdir(parents=True,exist_ok=True)
     PHYSICAL_GPUS = spec['physical_gpus']
-    if len(PHYSICAL_GPUS) < 2 or torch.cuda.device_count() != len(PHYSICAL_GPUS):
-        raise RuntimeError('TRELLIS requires at least two reserved CUDA GPUs visible to the worker.')
+    if torch.cuda.device_count() != len(PHYSICAL_GPUS):
+        raise RuntimeError('TRELLIS needs every reserved CUDA GPU visible to the worker.')
+    # One card holds the whole pipeline when it is big enough (a DGX Spark, a 48 GB workstation card).
+    if len(PHYSICAL_GPUS) < 2 and torch.cuda.get_device_properties(0).total_memory < SINGLE_CARD_BYTES:
+        raise RuntimeError('TRELLIS requires at least two reserved CUDA GPUs, or one with 32 GB or more.')
+    decoder_gpu = min(1, len(PHYSICAL_GPUS) - 1)
+    decoder_device = torch.device(f'cuda:{decoder_gpu}')
     texture_gpu = min(2, len(PHYSICAL_GPUS) - 1)
     texture_device = torch.device(f'cuda:{texture_gpu}')
     event('environment', torch=torch.__version__, devices=[torch.cuda.get_device_name(i)
@@ -222,7 +228,7 @@ def run(spec):
             with torch.cuda.device(i):
                 torch.cuda.empty_cache()
             torch.cuda.reset_peak_memory_stats(i)
-        shape_vae = load_vae(ShapeVae, 'trellis_2_shape_vae_bf16.safetensors', 'cuda:1')
+        shape_vae = load_vae(ShapeVae, 'trellis_2_shape_vae_bf16.safetensors', decoder_device)
         if args.resume and (out / 'latents.pt').exists():
             saved = torch.load(out / 'latents.pt', map_location='cpu', weights_only=True)
             shape = SparseTensor(saved['shape'].to('cuda:0'), saved['coords'].to('cuda:0'))
@@ -239,7 +245,7 @@ def run(spec):
             else:
                 noise = torch.randn((1, 8, 16, 16, 16), device='cuda:0')
                 structure = sample(model.structure_model, noise, conditions[512], config['sparse_structure_sampler']['params'], 'structure')
-                occupancy = shape_vae.decode_structure(structure.to(device='cuda:1', dtype=DTYPE)) > 0
+                occupancy = shape_vae.decode_structure(structure.to(device=decoder_device, dtype=DTYPE)) > 0
                 occupancy = F.max_pool3d(occupancy.float(), 2, 2) > 0.5
                 coords = torch.argwhere(occupancy)[:, [0, 2, 3, 4]].int().to('cuda:0')
                 event('structure_decoded', occupied_voxels=len(coords))
@@ -247,7 +253,7 @@ def run(spec):
                 shape = sample(model.img2shape_512, shape_noise, conditions[512], config['shape_slat_sampler']['params'], 'shape_512')
             if args.resolution == 1024:
                 physical_shape = denormalize(shape, config['shape_slat_normalization'])
-                high_coords = shape_vae.upsample_shape(move(physical_shape, torch.device('cuda:1')).to(dtype=DTYPE), 4)
+                high_coords = shape_vae.upsample_shape(move(physical_shape, decoder_device).to(dtype=DTYPE), 4)
                 quant = torch.cat([high_coords[:, :1], ((high_coords[:, 1:] + 0.5) / 512 * 64).int()], 1)
                 coords = quant.unique(dim=0).to('cuda:0')
                 event('cascade_upsampled', occupied_voxels=len(coords))
@@ -267,7 +273,7 @@ def run(spec):
             with torch.cuda.device(i):
                 torch.cuda.empty_cache()
         event('decode_start', memory=memory())
-        meshes, subs = shape_vae.decode_shape_slat(move(physical_shape, torch.device('cuda:1')).to(dtype=DTYPE), args.resolution)
+        meshes, subs = shape_vae.decode_shape_slat(move(physical_shape, decoder_device).to(dtype=DTYPE), args.resolution)
         vertices, faces = meshes[0]
         vertices = vertices.float().cpu().numpy()
         faces = faces.int().cpu().numpy()
@@ -275,7 +281,7 @@ def run(spec):
         event('geometry_decoded', vertices=len(vertices), faces=len(faces), memory=memory())
         shape_vae.cpu()
         del shape_vae
-        with torch.cuda.device(1):
+        with torch.cuda.device(decoder_gpu):
             torch.cuda.empty_cache()
         tex_vae = load_vae(TextureVae, 'trellis_2_texture_vae_bf16.safetensors', texture_device)
         subs = [move(sub, texture_device) for sub in subs]
