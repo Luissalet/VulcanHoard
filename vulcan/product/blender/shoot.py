@@ -299,7 +299,8 @@ def clean(work, out, size, tool):
     env = {k: v for k, v in os.environ.items() if k != "LD_LIBRARY_PATH"}
     for wait in (0, 3, 10, 30):                                  # a card full for a moment is not a failure
         time.sleep(wait)
-        run = subprocess.run(args + ["-o", done], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        run = subprocess.run(args + ["-o", done], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not run.returncode:
             break
     if run.returncode or not os.path.isfile(done):

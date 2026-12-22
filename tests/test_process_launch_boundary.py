@@ -17,6 +17,8 @@ PERMITTED = {
     ("studio_native/daedalus/daedalus/__main__.py", "main", "webbrowser.open", "f'http://127.0.0.1:{args.port}'"),
     # Runs inside the Blender interpreter, which has no access to the shared package. It passes CREATE_NO_WINDOW itself.
     ("studio_native/gepetto/pose_engine/core/card_pose_vision.py", "run_codex", "subprocess.Popen", "cmd"),
+    # The same for the denoiser of the photo session.
+    ("product/blender/shoot.py", "clean", "subprocess.run", "args + ['-o', done]"),
 }
 LAUNCHERS = {
     "subprocess.run", "subprocess.Popen", "subprocess.call", "subprocess.check_call",
