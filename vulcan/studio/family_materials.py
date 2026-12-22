@@ -127,7 +127,9 @@ class Things:
     def poster(self, source: Path, stem: str):
         """A small picture of a mesh in its colours, or None when it cannot be drawn. Kept per version of the file."""
         info = source.stat()
-        target = self.exports() / f"{re.sub(r'[^\w-]+', '-', stem).strip('-')[:60] or 'model'}-{hashlib.sha256(f'{source}|{info.st_mtime_ns}|{info.st_size}'.encode()).hexdigest()[:10]}.webp"
+        name = re.sub(r"[^\w-]+", "-", stem).strip("-")[:60] or "model"
+        version = hashlib.sha256(f"{source}|{info.st_mtime_ns}|{info.st_size}".encode()).hexdigest()[:10]
+        target = self.exports() / f"{name}-{version}.webp"
         if not target.is_file():
             from ..figure import poster
 
