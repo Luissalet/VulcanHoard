@@ -7,21 +7,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { imageUrl } from './types';
 import type { Asset, ImageMode, Project, Surface } from './types';
 
-/** A colour of the family theme as rgb(): the 3D library does not read the newer CSS notations. */
-function themeColour(name: string, fallback: string) {
-  const probe = document.createElement('i');
-  document.documentElement.append(probe);
-  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')!;
-  for (const colour of ['var(--hoard-base, #1e1e1c)', `var(${name}, ${fallback})`]) {   // a line may be see-through: it is read over the page
-    probe.style.color = colour;
-    ctx.fillStyle = getComputedStyle(probe).color;
-    ctx.fillRect(0, 0, 1, 1);
-  }
-  probe.remove();
-  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-  return `rgb(${r}, ${g}, ${b})`;
-}
-
 type MeshInfo = {
   name: string;
   material: string;
@@ -411,13 +396,7 @@ export default forwardRef<ViewportHandle, Props>(function Viewport(props, ref) {
       return;
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-    const dress = () => renderer.setClearColor(themeColour('--hoard-base', '#1e1e1c'));
-    dress();
-    const themed = new MutationObserver(() => {
-      dress();
-      render();
-    });
-    themed.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    renderer.setClearColor(0x272c2b);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
@@ -438,7 +417,7 @@ export default forwardRef<ViewportHandle, Props>(function Viewport(props, ref) {
     scene.add(fill);
     const root = new THREE.Group();
     scene.add(root);
-    const grid = new THREE.GridHelper(10, 40, themeColour('--hoard-tinta-off', '#6b6b66'), themeColour('--hoard-linea', '#3a3a37'));
+    const grid = new THREE.GridHelper(10, 40, 0x555d58, 0x373e3a);
     grid.position.y = -0.85;
     scene.add(grid);
     const plane = new THREE.Mesh(
@@ -523,7 +502,6 @@ export default forwardRef<ViewportHandle, Props>(function Viewport(props, ref) {
     engine.current = e;
     render();
     return () => {
-      themed.disconnect();
       engine.current = null;
       e.dispose();
     };
@@ -602,7 +580,6 @@ export default forwardRef<ViewportHandle, Props>(function Viewport(props, ref) {
       for (const obj of loaded)
         obj.traverse((o) => {
           if (!(o instanceof THREE.Mesh)) return;
-          if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
           const materials = Array.isArray(o.material) ? o.material : [o.material];
           const replacements = materials.map((old) => {
             const previous = old as THREE.MeshStandardMaterial;
@@ -668,10 +645,10 @@ export default forwardRef<ViewportHandle, Props>(function Viewport(props, ref) {
       current.current.onStatus(
         missing
           ? tr(
-              `${rows.length} superficies visibles, ${missing} sin textura vinculada. Importa la carpeta del modelo con sus imágenes.`,
-              `${rows.length} visible surfaces, ${missing} without a linked texture. Import the model folder with its images.`,
+              `${rows.length} superficies visibles · ${missing} sin textura vinculada. Importa la carpeta del modelo con sus imágenes.`,
+              `${rows.length} visible surfaces · ${missing} without a linked texture. Import the model folder with its images.`,
             )
-          : tr(`${rows.length} superficies, UV vinculadas`, `${rows.length} surfaces, UVs linked`),
+          : tr(`${rows.length} superficies · UV vinculadas`, `${rows.length} surfaces · UVs linked`),
       );
     }
     load().catch((err) => {

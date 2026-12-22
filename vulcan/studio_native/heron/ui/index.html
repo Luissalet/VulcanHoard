@@ -1,79 +1,21 @@
-<!doctype html>
-<html lang="es" data-hoard-app="vulcan">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.png"><title>CAD con medidas</title>
-<style>
-:root{--bien:var(--hoard-bien);--mal:var(--hoard-peligro-tinta);--ojo:var(--hoard-acento-tinta)}
-*{box-sizing:border-box}[hidden]{display:none!important}
-html,body{height:100%}body{margin:0;display:flex;flex-direction:column;background:var(--hoard-base);color:var(--hoard-tinta);font:400 13px/20px var(--hoard-sans)}
-main{flex:1;min-height:0;display:flex;flex-direction:column}
-.h-tabs>button{font:500 13px/20px var(--hoard-sans)}.h-tabs{flex:none;height:44px;align-items:stretch;padding:0 10px}
-.mesa{flex:1;min-height:0;display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr)}
-.lado{overflow:auto;padding:14px 16px 72px;border-right:1px solid var(--hoard-linea);display:flex;flex-direction:column;gap:12px;align-items:stretch}
-.sale{overflow:auto;padding:14px 20px 72px;min-width:0}
-.sale>:first-child{margin-top:0}
-h3{margin:0 0 6px;font:600 15px/22px var(--hoard-sans)}h4{margin:18px 0 6px;font:600 13px/20px var(--hoard-sans)}p{margin:6px 0;max-width:80ch}
-label{display:block;color:var(--hoard-tinta-3);font-size:12.5px}
-select,textarea,input{display:block;width:100%;margin-top:3px;min-height:28px;padding:3px 9px;border:0;border-radius:5px;background:var(--hoard-campo);color:var(--hoard-tinta);font:inherit;font-size:13px;box-shadow:inset 0 0 0 1px var(--hoard-linea),0 1px 0 var(--hoard-linea-suave)}
-textarea{min-height:380px;padding:7px 9px;font:12.5px/18px ui-monospace,Consolas,monospace;resize:vertical}
-select{cursor:pointer}select option{background:var(--hoard-alza);color:var(--hoard-tinta)}
-:is(select,textarea,input):focus{outline:0;box-shadow:inset 0 0 0 1px var(--hoard-acento),0 0 0 1px var(--hoard-acento)}
-main button:not([role=tab]),a.download{display:inline-flex;align-items:center;min-height:28px;padding:0 11px;border:0;border-radius:5px;cursor:pointer;font:500 13px/18px var(--hoard-sans);color:var(--hoard-tinta);text-decoration:none;background:linear-gradient(var(--hoard-tecla-alta),var(--hoard-tecla));box-shadow:inset 0 1px 0 var(--hoard-filo),0 0 0 1px var(--hoard-borde),var(--hoard-s1)}
-main button:not([role=tab]):hover,a.download:hover{box-shadow:inset 0 0 0 1px var(--hoard-filo),inset 0 1px 0 var(--hoard-filo-vivo),0 0 0 1px var(--hoard-borde),var(--hoard-s1)}
-#build,#asm-create,#part-create{background:var(--hoard-acento);color:var(--hoard-sobre-acento);font-weight:600}
-main button:not([role=tab]):disabled{color:var(--hoard-tinta-off);background:none;box-shadow:0 0 0 1px var(--hoard-linea);cursor:default}
-:focus-visible{outline:2px solid var(--hoard-acento);outline-offset:2px}
-.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.preview{display:block;width:100%;height:min(56vh,560px);margin:10px 0;object-fit:contain;background:#fff;border-radius:2px}
-.muted,#status,#asm-status,#part-status{color:var(--hoard-tinta-3);font-size:12.5px;line-height:18px;margin:0;min-height:18px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/17px ui-monospace,Consolas,monospace;color:var(--hoard-tinta-2)}
-details{border-top:1px solid var(--hoard-linea-suave);padding:6px 0}summary{cursor:pointer;min-height:28px;display:flex;align-items:center;font-weight:500}
-details textarea{margin:6px 0 10px}
-.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12.5px}th{font-weight:500;color:var(--hoard-tinta-3)}th,td{border-bottom:1px solid var(--hoard-linea-suave);padding:5px 10px 5px 0;text-align:left;vertical-align:top}td{font-variant-numeric:tabular-nums}
-.badge{display:inline-block;padding:1px 7px;border-radius:3px;font-weight:500;background:var(--hoard-pasar);box-shadow:inset 0 0 0 1px var(--hoard-linea-suave)}
-.badge.solved,.ok{color:var(--bien)}.badge.under_constrained,.badge.ambiguous,.warn{color:var(--ojo)}.badge.incompatible,.badge.invalid_geometry,.badge.invalid_reference,.badge.feature_failed,.bad{color:var(--mal)}
-.params{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:10px}
-.views{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:10px 0}.views img{width:100%;height:260px;object-fit:contain;background:#fff;border-radius:2px}
-.sketch-editor{display:block;width:100%;max-height:520px;margin:8px 0;border-radius:2px;touch-action:none}.drag-point{cursor:grab}.drag-point:focus-visible circle{stroke:var(--hoard-acento);stroke-width:4}
-#part-editor .actions{margin-top:8px}#part-editor input,#part-editor select{width:auto;margin:0}#output>select{width:auto}#output>button,#asm-output>button{margin:0 8px 8px 0}
-.vacio{color:var(--hoard-tinta-2)}
-#output .balda{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px 16px}#output .pieza-hecha,#output .pieza-hecha:hover{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;justify-content:stretch;justify-items:start;width:auto;height:auto;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:left;color:var(--hoard-tinta)}#output .pieza-hecha img,#output .pieza-hecha i{width:100%;height:112px;margin:0 0 6px;border:0;background:none;object-fit:contain;object-position:left bottom}#output .pieza-hecha b{width:100%;padding-top:6px;border-top:1px solid var(--hoard-linea-suave);font:600 13px/20px var(--hoard-sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#output .pieza-hecha small{font:400 12.5px/18px var(--hoard-sans);color:var(--hoard-tinta-3)}#output .pieza-hecha:hover b{text-decoration:underline;text-underline-offset:3px}html[data-theme=dark] #output img{background:none;filter:invert(.9)}@media(max-width:800px){summary{min-height:40px}html,body{height:auto}.mesa{grid-template-columns:minmax(0,1fr)}.lado{border-right:0;overflow:visible;padding-bottom:16px}.sale{overflow:visible;border-top:1px solid var(--hoard-linea)}textarea{min-height:240px}main button:not([role=tab]),a.download,select,input{min-height:40px}.preview{height:300px}}
-</style>
-</head>
-<body><main>
-<div class="h-tabs" role="tablist" aria-label="CAD">
-<button type="button" role="tab" data-tab="recipe-table" aria-selected="true">Piezas</button><button type="button" role="tab" data-tab="assembly" aria-selected="false">Ensamblajes</button><button type="button" role="tab" data-tab="design" aria-selected="false">Bocetos</button></div>
-
-<section class="mesa" id="recipe-table" aria-label="Piezas">
-<div class="lado"><label>Empezar con<select id="template"></select></label>
-<label>Operaciones y medidas<textarea id="recipe" spellcheck="false"></textarea></label>
-<div class="actions"><button id="build">Construir y verificar</button><button id="history" class="secondary">Ver anteriores</button></div><p id="status" role="status"></p>
-<details><summary>Campos y límites</summary><pre id="schema"></pre></details></div>
-<div class="sale"><div id="output"><p class="vacio">La pieza sale aquí, con tres vistas y sus medidas.</p></div></div></section>
-
-<section class="mesa asm" id="assembly" aria-label="Ensamblajes" hidden>
-<div class="lado"><div class="actions"><button id="asm-example-box" class="secondary">Caja, placa y tapa</button><button id="asm-example-bracket" class="secondary">Soporte con tornillo</button><button id="asm-example-hinge" class="secondary">Panel con bisagra</button></div>
-<details id="asm-spec-box" open><summary>Piezas y relaciones (JSON)</summary><textarea id="asm-spec" spellcheck="false" aria-label="Definición del ensamblaje"></textarea></details>
-<div class="actions"><button id="asm-create">Resolver y guardar</button><button id="asm-list" class="secondary">Ver ensamblajes</button></div><p id="asm-status" role="status"></p></div>
-<div class="sale"><div id="asm-output"></div></div></section>
-
-<section class="mesa asm" id="design" aria-label="Bocetos con restricciones" hidden>
-<div class="lado"><div class="actions" id="part-examples"></div>
-<details id="part-spec-box" open><summary>Boceto y operaciones (JSON)</summary><textarea id="part-spec" spellcheck="false" aria-label="Definición de la pieza"></textarea></details>
-<div class="actions"><button id="part-create">Construir y guardar</button><button id="part-solve" class="secondary">Resolver el boceto</button><button id="part-revise" class="secondary">Guardar como revisión</button><button id="part-list" class="secondary">Ver piezas</button></div><p id="part-status" role="status"></p>
-<details><summary>Importar una receta de la biblioteca</summary><textarea id="part-recipe" spellcheck="false" aria-label="Receta CAD de la biblioteca" style="min-height:140px"></textarea><div class="actions"><button id="part-import" class="secondary">Importar</button></div></details>
-<details><summary>Restricciones y referencias</summary><pre id="part-help"></pre></details></div>
-<div class="sale"><div id="part-editor"></div><div id="part-output"></div></div></section>
-</main>
-<script>
-(() => {
-  const tabs = [...document.querySelectorAll('[data-tab]')];
-  const open = (id) => { for (const tab of tabs) { const on = tab.dataset.tab === id; tab.setAttribute('aria-selected', String(on)); document.getElementById(tab.dataset.tab).hidden = !on; } try { sessionStorage.setItem('heron.tab', id); } catch { /* private window */ } };
-  for (const tab of tabs) tab.onclick = () => open(tab.dataset.tab);
-  const query = new URLSearchParams(location.search);
-  let kept = null; try { kept = sessionStorage.getItem('heron.tab'); } catch { /* private window */ }
-  open(query.has('assembly') ? 'assembly' : query.has('build') ? 'recipe-table' : document.getElementById(kept) ? kept : 'recipe-table');
-  window.heronTab = open;
-})();
-</script>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.png"><title>Heron's Hoard — Taller CAD</title>
+<style>:root{color-scheme:dark;--ink:var(--hoard-text);--line:var(--hoard-border);--paper:var(--hoard-deep)}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--hoard-font-sans)}main{max-width:1280px;padding:40px 24px;margin:auto}header{display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:24px}header img{width:64px;height:64px}h1{font:500 38px var(--hoard-font-serif);margin:0}h2{font:500 24px var(--hoard-font-serif)}p{max-width:72ch}.grid{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(0,1.1fr);gap:32px;margin-top:28px}label{display:block;margin:12px 0}select,textarea,button,input{font:inherit;color:inherit}textarea,select,input{width:100%;border:1px solid var(--line);border-radius:4px;background:var(--hoard-surface);padding:10px}textarea{font:13px/1.5 ui-monospace,monospace;min-height:360px;resize:vertical}button,a.download{min-height:44px;border:1px solid var(--ink);padding:10px 16px;border-radius:4px;background:var(--hoard-accent);color:var(--hoard-accent-ink);cursor:pointer;text-decoration:none;display:inline-block}button:disabled{opacity:.5;cursor:wait}:focus-visible{outline:3px solid #29776e;outline-offset:3px}.actions{display:flex;gap:10px;flex-wrap:wrap}.secondary{background:transparent;color:var(--ink)}.preview{width:100%;height:360px;border:1px solid var(--line);background:var(--hoard-surface);object-fit:contain}.muted{color:var(--hoard-text-muted);font-size:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}details{border-top:1px solid var(--line);padding:14px 0}summary{cursor:pointer;min-height:32px}#status{min-height:26px}footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px}@media(max-width:800px){main{padding:24px 16px}.grid{grid-template-columns:1fr}h1{font-size:30px}.preview{height:280px}}.asm{margin-top:40px;border-top:1px solid var(--line);padding-top:8px}.asm table{width:100%;border-collapse:collapse;font-size:14px}.asm th,.asm td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.asm .tablewrap{overflow-x:auto}.badge{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid var(--ink);font-weight:600}.badge.solved,.ok{color:#5fbf8f}.badge.under_constrained,.badge.ambiguous,.warn{color:#e0b44c}.badge.incompatible,.bad{color:#ef6f6f}.params{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.params label{margin:0;font-size:14px}.asm .views{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.asm .views img{width:100%;height:220px;object-fit:contain;border:1px solid var(--line);background:var(--hoard-surface)}.asm textarea{min-height:220px}.badge.invalid_geometry,.badge.invalid_reference,.badge.feature_failed{color:#ef6f6f}#design h4{margin:18px 0 6px}#design .views img{background:#fff}.sketch-editor{width:100%;max-height:480px;border:1px solid var(--line);touch-action:none;display:block}.drag-point{cursor:grab}.drag-point:focus-visible circle{stroke:#29776e;stroke-width:4}#part-editor .actions{margin-top:8px;align-items:center}#part-editor input,#part-editor select{width:auto}</style>
+</head><body><main><header><img src="/icon.png" alt=""><div><h1>CAD con medidas</h1><div class="muted">Geometría medida · CAD paramétrico · STEP y STL</div></div></header>
+<p>Diseña piezas con medidas en milímetros, conserva la receta y revisa las exportaciones verificadas. Puedes combinar cajas, cilindros y esferas, recortar, intersectar, girar y redondear aristas.</p>
+<div class="grid"><section><h2>La receta</h2><label>Empezar con<select id="template"></select></label><label>Operaciones y medidas<textarea id="recipe" spellcheck="false" aria-describedby="recipe-help"></textarea></label><p id="recipe-help" class="muted">Cada resultado conserva su receta. Al editar y construir se crea una versión nueva; volver a consultar un encargo conserva el mismo identificador.</p><div class="actions"><button id="build">Construir y verificar</button><button id="history" class="secondary">Ver anteriores</button></div><p id="status" role="status"></p><details><summary>Campos y límites disponibles</summary><pre id="schema"></pre></details></section>
+<section><h2>La pieza</h2><div id="output"><p class="muted">Construye una receta para ver tres vistas y el informe de geometría.</p></div></section></div>
+<section class="asm" id="assembly" aria-labelledby="asm-title"><h2 id="asm-title">Ensamblajes</h2>
+<p>Coloca piezas con relaciones explícitas entre referencias con nombre (caras, ejes de taladros): coincidencia, distancia entre planos, coaxialidad, ángulos (en grados) entre planos o ejes y relaciones de punto (centros de taladro, esquinas) con un componente fijo. Los tornillos pueden declarar su rosca (M3, M4…) para comprobar que el agujero de paso es suficiente. Cada cambio de cota crea una revisión nueva que vuelve a resolver las posiciones y a comprobar choques. Las revisiones anteriores y las piezas originales no se modifican.</p>
+<div class="actions"><button id="asm-example-box" class="secondary">Ejemplo: caja, placa, separadores y tapa</button><button id="asm-example-bracket" class="secondary">Ejemplo: soporte con tornillo</button><button id="asm-example-hinge" class="secondary">Ejemplo: panel con bisagra (ángulos y puntos)</button><button id="asm-list" class="secondary">Ver ensamblajes</button></div>
+<details id="asm-spec-box"><summary>Definición del ensamblaje (JSON)</summary><textarea id="asm-spec" spellcheck="false" aria-label="Definición del ensamblaje"></textarea><div class="actions"><button id="asm-create">Resolver y guardar</button></div></details>
+<p id="asm-status" role="status"></p><div id="asm-output"></div></section>
+<section class="asm" id="design" aria-labelledby="design-title"><h2 id="design-title">Bocetos con restricciones</h2>
+<p>Dibuja el contorno con puntos, rectas y arcos y fíjalo con restricciones (horizontal, vertical, paralelas, perpendiculares, tangente, iguales, simétricos, distancias, radios y ángulos acotados por cotas con nombre). El boceto se resuelve y te dice cuántos grados de libertad quedan, qué puntos aún se mueven y qué restricciones sobran o chocan; en el boceto interactivo puedes arrastrar los puntos y el resolvedor los deja donde las restricciones permiten. Después se extruye o se revoluciona alrededor de una recta y se aplican taladros (sueltos o en patrón lineal o circular), redondeos, chaflanes, vaciados y resaltes o cajeras bocetados sobre caras nombradas por su significado (la cara superior, el lateral de una recta o arco, la cara que contiene un punto). Cambiar una cota crea una revisión nueva que conserva las restricciones; cada referencia de cara dice si se conserva o queda invalidada.</p>
+<div class="actions" id="part-examples"></div>
+<details id="part-spec-box" open><summary>Definición de la pieza (JSON)</summary><textarea id="part-spec" spellcheck="false" aria-label="Definición de la pieza"></textarea>
+<div class="actions"><button id="part-solve" class="secondary">Resolver el boceto</button><button id="part-create">Construir y guardar</button><button id="part-revise" class="secondary">Guardar como revisión de la pieza abierta</button><button id="part-list" class="secondary">Ver piezas</button></div></details>
+<details><summary>Importar una receta CAD de la biblioteca (JSON con un nodo extrude)</summary><textarea id="part-recipe" spellcheck="false" aria-label="Receta CAD de la biblioteca"></textarea><div class="actions"><button id="part-import" class="secondary">Importar como boceto con restricciones</button></div></details>
+<details><summary>Restricciones y referencias disponibles</summary><pre id="part-help"></pre></details>
+<p id="part-status" role="status"></p><div id="part-editor"></div><div id="part-output"></div></section>
+<footer class="muted">Motor CadQuery/OCCT local · STL con cierre y orientación comprobados · STEP reimportado para comparar el volumen. Estas comprobaciones no certifican resistencia mecánica ni parámetros de impresión.</footer></main>
 <script src="/copilot-context.js"></script><script src="/app.js"></script><script src="/assembly.js"></script><script src="/design.js"></script></body></html>

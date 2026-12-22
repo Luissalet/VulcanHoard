@@ -3,8 +3,6 @@ export const PART_NAMES = {
   rails:["Vías del tren","Railways"], green:["Zonas verdes","Green areas"], trees:["Árboles","Trees"], paths:["Caminos","Paths"],
   rock:["Roca","Rock"], snow:["Nieve","Snow"], frame:["Marco","Frame"], fields:["Campos","Fields"], plazas:["Plazas","Squares"],
   track:["Ruta","Route"], highlight:["Tu sitio","Your place"], plaque:["Placa","Plaque"], towers:["Torres","Towers"],
-  land:["Tierra","Land"], woods:["Bosques","Woods"], sand:["Arena","Sand"], towns:["Ciudades","Towns"], roofs:["Tejados","Roofs"], borders:["Fronteras","Borders"],
-  names:["Nombres","Names"], numbers:["Capítulos","Chapters"], trail:["Viaje","Journey"], fog:["Niebla","Fog"], base:["Peana","Base"], title:["Título","Title"],
 };
 export const partName = (key,lang) => PART_NAMES[key]?.[lang === "en" ? 1 : 0] || key;
 export default {

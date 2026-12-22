@@ -1,20 +1,3 @@
-const english = navigator.language.toLowerCase().startsWith("en");
-const tr = (es, en) => (english ? en : es);
-document.documentElement.lang = english ? "en" : "es";
-if (english) {
-  for (const node of document.querySelectorAll("[data-en]")) node.textContent = node.dataset.en;
-  for (const node of document.querySelectorAll("[data-en-label]")) { node.placeholder = node.dataset.enLabel; node.setAttribute("aria-label", node.dataset.enLabel); }
-}
-const ENGLISH = {
-  library: ["3D library", "STL, 3MF, OBJ, GLB, glTF and FBX models: measures, collections, changes, animations and shop listings.", "Watch the folders and read them again when it turns on."],
-  gepetto: ["Figures and reliefs", "Textures, UV, regions, editable relief and Blender projects."],
-  daedalus: ["3D generation", "From a picture to a mesh, with refining, repair and models ready for games.", "Go on with the pending jobs when it turns on."],
-  plato: ["Silhouettes", "Outline editor, composition, fit, relief and STL."],
-  heron: ["CAD with measures", "Parametric recipes, booleans and checked solids in STEP and STL."],
-  gulliver: ["Terrain and cities", "Maps, geographic relief, buildings and printable sets in STL and 3MF."],
-  print: ["Print", "Print queue, sharing out in beds, filament, cost and how each piece came out."],
-};
-const said = (module) => { const [name, description, automation] = (english && ENGLISH[module.id]) || [module.name, module.description, module.automation]; return { name, description, automation }; };
 let dockQuery = "";
 let dockFocus = null;
 const dockFold = (value) => String(value || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
@@ -36,7 +19,7 @@ async function request(path, options = {}) {
     throw new Error(
       typeof data.detail === "string"
         ? data.detail
-        : data.detail?.error || data.error || tr("No se pudo completar la operación.", "The operation could not be completed."),
+        : data.error || "No se pudo completar la operación.",
     );
   return data;
 }
@@ -49,36 +32,50 @@ async function refresh() {
     const data = await request("/api/modules");
     const active = data.modules.filter((module) => module.enabled).length;
     const pending = data.modules.filter((module) => module.phase === "stopping").length;
-    $("#summary").textContent = pending ? tr(`${pending} por cerrar`, `${pending} still closing`) : active ? tr(`${active} de ${data.modules.length} encendidas`, `${active} of ${data.modules.length} on`) : tr("Todas apagadas", "All off");
+    $("#summary").textContent = pending
+      ? `${pending} cierres pendientes · ${active} funciones activas`
+      : active
+      ? `${active} de ${data.modules.length} funciones activas`
+      : "Todo desactivado · ningún motor en segundo plano";
     $("#stop-all").disabled = !active && !pending;
     // Preserve in-progress project forms while reflecting the current engines.
     for (const select of document.querySelectorAll("[data-module-selector]")) {
       for (const option of select.options) {
         const module = data.modules.find((item) => item.id === option.value);
-        if (module) option.textContent = said(module).name + (module.enabled ? "" : tr(" (apagada)", " (off)"));
+        if (module) option.textContent = module.name + (module.phase === "stopping" ? " · cierre pendiente" : module.enabled ? "" : " · apagada");
       }
     }
     $("#modules").replaceChildren();
+    $("#module-nav").replaceChildren();
     for (const module of data.modules) {
       const row = element("article", "", "module");
       row.id = module.id;
-      const words = said(module);
-      const heading = element("h2", "");
-      const open = element("a", words.name);
-      open.href = `/${module.id}/`;
-      heading.append(open);
-      const content = element("p", words.description);
+      const content = element("div", "");
+      const heading = element("h2", module.name);
+      heading.append(element("span", module.origin, "origin"));
+      content.append(heading, element("p", module.description));
       const details = element("details", "");
-      details.append(element("summary", tr("Sus datos", "Its data")), element("code", module.data_dir));
+      details.append(
+        element("summary", "Ubicación de los datos"),
+        element("code", module.data_dir),
+      );
+      content.append(details);
+      if (module.error)
+        content.append(element("p", module.error, "module-error"));
       const controls = element("div", "", "controls");
+      const open = element("a", "Abrir", "open");
+      open.href = `/${module.id}/`;
+      open.setAttribute("aria-label", `Abrir ${module.name}`);
+      open.setAttribute("aria-disabled", String(!module.enabled));
+      if (!module.enabled) open.tabIndex = -1;
       const toggle = element("button", "", "switch");
       toggle.type = "button";
       toggle.setAttribute("role", "switch");
       toggle.setAttribute("aria-checked", String(module.enabled));
-      toggle.setAttribute("aria-label", words.name);
+      toggle.setAttribute("aria-label", module.name);
       const label = element(
         "span",
-        module.phase === "stopping" ? tr("Volver a apagar", "Turn off again") : module.enabled ? tr("Encendida", "On") : tr("Apagada", "Off"),
+        module.phase === "stopping" ? "Reintentar apagado" : module.enabled ? "Activada" : "Desactivada",
       );
       const track = element("span", "", "switch-track");
       track.setAttribute("aria-hidden", "true");
@@ -86,7 +83,7 @@ async function refresh() {
       toggle.append(label, track);
       toggle.onclick = async () => {
         toggle.disabled = true;
-        label.textContent = module.enabled || module.phase === "stopping" ? tr("Apagando", "Turning off") : tr("Encendiendo", "Turning on");
+        label.textContent = module.enabled || module.phase === "stopping" ? "Deteniendo…" : "Activando…";
         showError("");
         try {
           await request(`/api/modules/${module.id}`, {
@@ -100,15 +97,16 @@ async function refresh() {
           document.getElementById(module.id)?.querySelector("button")?.focus();
         }
       };
+      controls.append(open, toggle);
       if (module.automation) {
         const auto = element("label", "", "automation");
         const check = element("input", "");
         check.type = "checkbox";
         check.checked = module.automatic;
-        check.className = "h-cas";
-        auto.title = words.automation;
-        auto.append(check, document.createTextNode(module.id === "library" ? tr("Vigilar carpetas", "Watch folders") : tr("Seguir los trabajos", "Resume the jobs")));
+        check.setAttribute("aria-label", `Automatismos de ${module.name}`);
+        auto.append(check, document.createTextNode("Automatismos"));
         controls.append(auto);
+        content.append(element("p", module.automation, "automation-help"));
         check.onchange = async () => {
           check.disabled = true;
           try {
@@ -126,22 +124,21 @@ async function refresh() {
           }
         };
       }
-      const enter = element("a", tr("Abrir", "Open"), "h-btn");
-      enter.href = open.href;
-      enter.setAttribute("aria-label", `${tr("Abrir", "Open")} ${words.name}`);
-      controls.append(toggle, enter);
-      row.append(heading, content, controls, details);
-      if (module.error) row.append(element("p", module.error, "module-error"));
+      row.append(content, controls);
       $("#modules").append(row);
+      const nav = element("a", module.name, "nav-link");
+      nav.href = "#" + module.id;
+      $("#module-nav").append(nav);
     }
     $("#modules").setAttribute("aria-busy", "false");
   } catch (error) {
     showError(
-      `${tr("Vulcan no responde", "Vulcan is not answering")}: ${error.message}`,
+      `${error.message} Comprueba que el servidor siga abierto y recarga la página.`,
     );
   }
 }
 const familyArrival = new URLSearchParams(location.search).get("family") === "1";
+const familyLanguage = navigator.language.toLowerCase().startsWith("en") ? "en" : "es";
 let arrivedProject;
 function showProjectArrival() {
   if (!familyArrival || !location.hash.startsWith("#project-") || arrivedProject === location.hash) return;
@@ -150,14 +147,14 @@ function showProjectArrival() {
   const notice = $("#family-arrival");
   if (!row) {
     notice.classList.remove("sr-only");
-    notice.textContent = english ? "This item is no longer available" : "Este elemento ya no está";
+    notice.textContent = familyLanguage === "en" ? "This item is no longer available" : "Este elemento ya no está";
     return;
   }
   row.tabIndex = -1;
   row.focus({ preventScroll: true });
   row.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   row.setAttribute("data-hoard-arrived", "");
-  notice.textContent = (english ? "Opened from the family: " : "Abierto desde la familia: ") + row.dataset.projectTitle;
+  notice.textContent = (familyLanguage === "en" ? "Opened from the family: " : "Abierto desde la familia: ") + row.dataset.projectTitle;
   setTimeout(() => row.removeAttribute("data-hoard-arrived"), 4000);
 }
 
@@ -186,7 +183,7 @@ async function projects() {
     list.append(
       element(
         "p",
-        tr("Ningún proyecto todavía.", "No projects yet."),
+        "No hay proyectos compartidos. Crea uno para reunir las revisiones de una pieza.",
       ),
     );
   for (const project of data.projects) {
@@ -198,31 +195,34 @@ async function projects() {
     row.append(element("h3", project.title));
     const status = element("p", "", "project-status");
     status.setAttribute("role", "status");
-    const objects = element("div", "", "objetos");
-    row.append(objects);
-    const named = (key) => said(modules.modules.find((module) => module.id === key) || { id: key, name: key }).name;
     for (const link of project.links) {
-      const target = element("a", "");
+      const target = element(
+        "a",
+        `${link.title || link.native_id} · ${link.module}${link.revision ? " · revisión " + link.revision : ""}`,
+      );
       target.href = localProjectUrl(link.url, link.module);
-      target.append(element("span", link.title || link.native_id), element("small", named(link.module)), element("small", link.revision ? `${tr("revisión", "revision")} ${String(link.revision).slice(0, 12)}` : ""));
-      objects.append(target);
+      row.append(target, element("br", ""));
     }
     project.artifacts.forEach((artifact, index) => {
       const block = element("div", "", "artifact-path");
       const download = element("a", artifact.path.split(/[\\/]/).pop());
       download.href = `/api/studio/projects/${project.id}/artifacts/${index}/file`;
-      const from = element("small", named(artifact.module));
-      from.title = `SHA-256 ${artifact.sha256}`;
-      block.append(download, from);
+      block.append(
+        download,
+        element(
+          "p",
+          `Referencia registrada · SHA256 ${artifact.sha256.slice(0, 12)} · ${artifact.module}`,
+        ),
+      );
       const indexButton = element(
         "button",
-        tr("Llevar a la biblioteca", "Take to the library"),
-        "h-btn h-btn-s",
+        "Indexar en biblioteca",
+        "secondary",
       );
       indexButton.type = "button";
       indexButton.onclick = async () => {
         indexButton.disabled = true;
-        status.textContent = tr("Llevándolo a la biblioteca", "Taking it to the library");
+        status.textContent = "Indexando el archivo con la biblioteca…";
         try {
           await request(`/api/studio/projects/${project.id}/index-artifact`, {
             method: "POST",
@@ -236,33 +236,28 @@ async function projects() {
         }
       };
       block.append(indexButton);
-      objects.append(block);
+      row.append(block);
     });
-    const more = element("details", "");
-    more.append(element("summary", tr("Añadir", "Add")));
-    row.append(more);
     const bind = element("fieldset", "");
-    bind.append(element("legend", tr("Una pieza de una mesa", "A part from a table")));
+    bind.append(element("legend", "Vincular una pieza existente"));
     const fields = element("div", "", "piece-fields");
     const moduleSelect = element("select", "");
     moduleSelect.dataset.moduleSelector = "true";
-    moduleSelect.className = "h-campo";
-    moduleSelect.setAttribute("aria-label", `${tr("Mesa para", "Table for")} ${project.title}`);
+    moduleSelect.setAttribute("aria-label", `Función para ${project.title}`);
     for (const module of modules.modules) {
       const option = element(
         "option",
-        said(module).name + (module.enabled ? "" : tr(" (apagada)", " (off)")),
+        module.name + (module.enabled ? "" : " · apagada"),
       );
       option.value = module.id;
       moduleSelect.append(option);
     }
-    const read = element("button", tr("Ver sus piezas", "See its parts"), "h-btn");
+    const read = element("button", "Leer piezas", "secondary");
     read.type = "button";
     const objectSelect = element("select", "");
-    objectSelect.className = "h-campo";
-    objectSelect.setAttribute("aria-label", `${tr("Pieza para", "Part for")} ${project.title}`);
+    objectSelect.setAttribute("aria-label", `Pieza para ${project.title}`);
     objectSelect.disabled = true;
-    const save = element("button", tr("Añadir", "Add"), "h-btn");
+    const save = element("button", "Vincular", "secondary");
     save.type = "button";
     save.disabled = true;
     let available = [];
@@ -273,7 +268,7 @@ async function projects() {
     };
     read.onclick = async () => {
       read.disabled = true;
-      status.textContent = tr("Leyendo sus piezas", "Reading its parts");
+      status.textContent = "Leyendo la función seleccionada…";
       try {
         const result = await request(
           "/api/studio/objects/" + moduleSelect.value,
@@ -283,18 +278,18 @@ async function projects() {
         for (const object of available) {
           const option = element(
             "option",
-            object.title,
+            object.title + (object.revision ? " · " + object.revision : ""),
           );
           option.value = object.native_id;
           objectSelect.append(option);
         }
         objectSelect.disabled = save.disabled = !available.length;
         status.textContent = available.length
-          ? ""
-          : tr("Esta mesa todavía no tiene piezas.", "This table has no parts yet.");
+          ? "Selecciona la pieza que quieres vincular."
+          : "Esta función todavía no tiene piezas.";
       } catch (error) {
         status.textContent =
-          tr("Enciende la mesa para ver sus piezas.", "Turn the table on to see its parts.");
+          "Activa la función para consultar sus piezas. " + error.message;
       } finally {
         read.disabled = false;
       }
@@ -318,38 +313,42 @@ async function projects() {
     };
     fields.append(moduleSelect, read, objectSelect, save);
     bind.append(fields);
-    more.append(bind);
+    row.append(bind);
     const artifactForm = element("form", "");
     const artifacts = element("fieldset", "");
-    artifacts.append(element("legend", tr("Un archivo exportado", "An exported file")));
+    artifacts.append(element("legend", "Registrar un archivo exportado"));
     const origin = element("select", "");
     origin.setAttribute(
       "aria-label",
-      `${tr("De qué pieza sale el archivo de", "Which part the file comes from in")} ${project.title}`,
+      `Pieza de origen del archivo para ${project.title}`,
     );
     project.links.forEach((link, index) => {
       const option = element(
         "option",
-        `${link.title || link.native_id} (${named(link.module)})`,
+        `${link.title || link.native_id} · ${link.module}`,
       );
       option.value = String(index);
       origin.append(option);
     });
     const path = element("input", "");
     path.required = true;
-    path.className = "h-campo";
-    origin.className = "h-campo";
-    path.placeholder = tr("Ruta del archivo", "Path of the file");
+    path.placeholder = "Ruta del archivo exportado en este equipo";
     path.setAttribute(
       "aria-label",
-      `${tr("Ruta del archivo exportado para", "Path of the exported file for")} ${project.title}`,
+      `Ruta del archivo exportado para ${project.title}`,
     );
-    const register = element("button", tr("Añadir", "Add"), "h-btn");
+    const register = element("button", "Registrar archivo", "secondary");
     register.type = "submit";
     register.disabled = !project.links.length;
     const artifactFields = element("div", "", "piece-fields");
     artifactFields.append(origin, path, register);
-    artifacts.append(artifactFields);
+    artifacts.append(
+      artifactFields,
+      element(
+        "p",
+        "Se conserva una referencia con su hash. El archivo no se copia ni se cambia de formato.",
+      ),
+    );
     artifactForm.append(artifacts);
     artifactForm.onsubmit = async (event) => {
       event.preventDefault();
@@ -372,8 +371,7 @@ async function projects() {
         register.disabled = false;
       }
     };
-    more.append(artifactForm);
-    row.append(status);
+    row.append(artifactForm, status);
     list.append(row);
   }
   for (const draft of drafts) {
@@ -455,9 +453,10 @@ function installAppDock() {
     await point(cursor, rows[0] || $('#projects-title')); location.hash = '#projects'; dockFocus = null;
     return { query, count: rows.length };
   });
-  tool('vulcan_module', 'Open a native module by id or unique name; it turns on by itself', reference, [], async (args, { cursor }) => {
+  tool('vulcan_module', 'Open an enabled native module by id or unique name', reference, [], async (args, { cursor }) => {
     requireRef(args);
     const module = choose((await request('/api/modules')).modules, args, (item) => item.name);
+    if (!module.enabled) throw error('disabled', 'The module is off; enable it from Functions first');
     await point(cursor, document.getElementById(module.id));
     location.assign(`/${encodeURIComponent(module.id)}/`);
     return { opened: module.id };

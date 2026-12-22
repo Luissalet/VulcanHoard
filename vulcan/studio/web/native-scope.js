@@ -2,13 +2,9 @@
 (() => {
   const key = document.currentScript.dataset.studioModule;
   const prefix = "/" + key;
-  // The other tables and the home of the studio are not of this module.
-  // Nor is what the studio serves for all of them: the theme, the gestures and the things of the family.
-  const outside = /^\/(library|gepetto|daedalus|plato|heron|gulliver|print|estudio)(\/|$)|^\/api\/family\/(gestures|theme|fonts|hub|things)/;
   const scoped = (value) => {
     const url = new URL(value, location.href);
     if (
-      !outside.test(url.pathname) &&
       url.origin === location.origin &&
       url.pathname !== prefix &&
       !url.pathname.startsWith(prefix + "/") &&
@@ -18,7 +14,6 @@
     return url.href;
   };
   const fetchNative = window.fetch.bind(window);
-  window.studioFetch = fetchNative; // the studio itself, outside this module
   window.fetch = (input, init) =>
     fetchNative(
       input instanceof Request

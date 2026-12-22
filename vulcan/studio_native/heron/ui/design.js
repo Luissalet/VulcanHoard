@@ -2,7 +2,7 @@
 (() => {
   const el = (id) => document.getElementById(id);
   const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = String(text); if (cls) n.className = cls; return n; };
-  const fmt = (v, d = 3) => (typeof v === 'number' ? (Math.abs(v) < 1e-9 ? '0' : v.toFixed(d)) : (v ?? ''));
+  const fmt = (v, d = 3) => (typeof v === 'number' ? (Math.abs(v) < 1e-9 ? '0' : v.toFixed(d)) : (v ?? '—'));
   const STATUS = {
     solved: 'Resuelto: todas las restricciones se cumplen y no quedan grados de libertad',
     under_constrained: 'Faltan cotas: las restricciones se cumplen pero quedan movimientos libres (se construye con la geometría actual)',
@@ -77,7 +77,7 @@
       svg.append(g);
     });
     box.append(make('h4', 'Boceto interactivo'),
-      make('p', 'Arrastra un punto. Los naranjas todavía se mueven; los demás vuelven a su sitio.', 'muted'),
+      make('p', 'Arrastra un punto: el resolvedor lo lleva lo más cerca posible sin romper ninguna restricción (los puntos naranjas aún tienen grados de libertad; los fijados por cotas vuelven a su sitio). La definición JSON se actualiza con las nuevas posiciones de partida; guarda una revisión para conservarla.', 'muted'),
       svg);
     const manual = make('div', null, 'actions');
     const pick = make('select'); pick.id = 'part-drag-point'; pick.setAttribute('aria-label', 'Punto a mover');
@@ -101,7 +101,7 @@
         'the point moved as far as its constraints allow (nearest reachable position)': 'se ha movido hasta donde le dejan sus restricciones (la posición alcanzable más cercana)' };
       renderSolve(r.solve, r.spec, true);
       el('part-status').textContent = `${pid} ${NOTE[r.note] || r.note}: ahora en (${fmt(r.position[0], 3)}, ${fmt(r.position[1], 3)}) mm, movido ${fmt(r.moved_mm, 3)} mm` +
-        (r.moved_points.length > 1 ? `, también se movieron ${r.moved_points.filter((p) => p !== pid).join(', ')}` : '');
+        (r.moved_points.length > 1 ? ` · también se movieron ${r.moved_points.filter((p) => p !== pid).join(', ')}` : '');
     });
   }
   let examples = {}, current = null;
@@ -116,7 +116,7 @@
     const buttons = [...document.querySelectorAll('#design button')];
     buttons.forEach((b) => (b.disabled = true));
     el('part-status').textContent = message;
-    try { await fn(); if (el('part-status').textContent === message) el('part-status').textContent = ''; }
+    try { await fn(); if (el('part-status').textContent === message) el('part-status').textContent = 'Listo.'; }
     catch (e) { el('part-status').textContent = e.message; }
     finally { buttons.forEach((b) => (b.disabled = false)); }
   }
@@ -124,7 +124,7 @@
     const wrap = make('div', null, 'tablewrap'), t = make('table'), head = make('tr');
     headers.forEach((h) => head.append(make('th', h)));
     t.append(head);
-    rows.forEach((r) => { const tr = make('tr'); r.forEach((cell) => { const td = make('td'); if (cell instanceof Node) td.append(cell); else td.textContent = cell ?? ''; tr.append(td); }); t.append(tr); });
+    rows.forEach((r) => { const tr = make('tr'); r.forEach((cell) => { const td = make('td'); if (cell instanceof Node) td.append(cell); else td.textContent = cell ?? '—'; tr.append(td); }); t.append(tr); });
     wrap.append(t);
     return wrap;
   }
@@ -133,22 +133,22 @@
   function sketchSection(out, sketch) {
     const badge = make('span', STATUS[sketch.status] || sketch.status, 'badge ' + sketch.status);
     out.append(make('h4', 'Boceto'), badge);
-    out.append(make('p', `Grados de libertad: ${sketch.dof}, ${sketch.unknowns} incógnitas, ${sketch.equations} ecuaciones` +
-      (sketch.geometry ? `, área ${fmt(sketch.geometry.area_mm2, 2)} mm²` : '')));
+    out.append(make('p', `Grados de libertad: ${sketch.dof} · ${sketch.unknowns} incógnitas · ${sketch.equations} ecuaciones` +
+      (sketch.geometry ? ` · área ${fmt(sketch.geometry.area_mm2, 2)} mm²` : '')));
     if (sketch.free && sketch.free.length) {
       out.append(make('p', 'Se pueden mover: ' + sketch.free.map((f) => f.kind === 'circle' ? `${f.entity} (radio sin cota)` :
-        f.freedom === 2 ? `${f.entity} (libre)` : `${f.entity} (desliza en ${f.direction.map((v) => fmt(v, 2)).join(', ')})`).join(', '), 'warn'));
+        f.freedom === 2 ? `${f.entity} (libre)` : `${f.entity} (desliza en ${f.direction.map((v) => fmt(v, 2)).join(', ')})`).join(' · '), 'warn'));
     }
     (sketch.conflicts || []).forEach((c) => out.append(make('p', `«${c.failing_constraint}» (${TYPE[c.type] || c.type}) no puede cumplirse junto a: ${c.conflicts_with.join(', ') || 'las anteriores'}` +
-      (c.residual_mm !== undefined ? `, le faltan ${fmt(c.residual_mm)} mm` : '') + (c.residual_deg !== undefined ? `, ${fmt(c.residual_deg)}°` : ''), 'bad')));
+      (c.residual_mm !== undefined ? ` · le faltan ${fmt(c.residual_mm)} mm` : '') + (c.residual_deg !== undefined ? ` · ${fmt(c.residual_deg)}°` : ''), 'bad')));
     (sketch.geometry?.errors || []).forEach((e) => out.append(make('p', e, 'bad')));
     if (sketch.redundant_but_consistent && sketch.redundant_but_consistent.length) {
       out.append(make('p', 'Redundantes (ya implicadas por otras, sin conflicto): ' + sketch.redundant_but_consistent.map((r) => r.id).join(', '), 'warn'));
     }
     out.append(table(['Restricción', 'Tipo', 'Valor', 'Parámetros', 'Residuo', 'Estado'], (sketch.constraints || []).map((c) => [
-      c.id, TYPE[c.type] || c.type, c.value !== undefined ? fmt(c.value) + (c.type === 'angle' ? '°' : ' mm') : '', (c.parameters || []).join(', ') || '',
-      c.residual_mm !== undefined ? fmt(c.residual_mm, 6) + ' mm' : c.residual_deg !== undefined ? fmt(c.residual_deg, 6) + '°' : '',
-      make('span', (c.state === 'satisfied' ? 'se cumple' : 'NO se cumple') + (c.redundant ? ', redundante' : ''), c.state === 'satisfied' ? (c.redundant ? 'warn' : 'ok') : 'bad')])));
+      c.id, TYPE[c.type] || c.type, c.value !== undefined ? fmt(c.value) + (c.type === 'angle' ? '°' : ' mm') : '—', (c.parameters || []).join(', ') || '—',
+      c.residual_mm !== undefined ? fmt(c.residual_mm, 6) + ' mm' : c.residual_deg !== undefined ? fmt(c.residual_deg, 6) + '°' : '—',
+      make('span', (c.state === 'satisfied' ? 'se cumple' : 'NO se cumple') + (c.redundant ? ' · redundante' : ''), c.state === 'satisfied' ? (c.redundant ? 'warn' : 'ok') : 'bad')])));
   }
 
   function featuresSection(out, result) {
@@ -156,16 +156,16 @@
     out.append(make('h4', 'Operaciones sobre caras'));
     out.append(table(['Operación', 'Tipo', 'Cara', 'Estado', 'Cara encontrada / motivo'], result.features.map((f) => [
       f.id, OP[f.type] || f.type, f.face, make('span', FSTATE[f.state] || f.state, f.state === 'resolved' ? 'ok' : f.state === 'not_evaluated' ? 'warn' : 'bad'),
-      f.resolved ? `${f.resolved.surface}, centro ${f.resolved.center_mm.map((v) => fmt(v, 2)).join(', ')}, ${fmt(f.resolved.area_mm2, 1)} mm²` +
-        (f.holes ? `, ${f.holes.length} taladro(s)` : '') + (f.edges ? `, ${f.edges} aristas` : '') +
-        (f.pattern ? (f.pattern.type === 'linear' ? `, patrón lineal de ${f.pattern.count} cada ${fmt(f.pattern.spacing_mm, 2)} mm` : `, patrón circular de ${f.pattern.count} cada ${fmt(f.pattern.pitch_deg, 2)}°`) : '') +
-        (f.sketch ? `, boceto en la cara: ${STATUS[f.sketch.status] ? f.sketch.status : f.sketch.status}, ${f.sketch.dof} g.d.l., ${fmt(f.sketch.area_mm2, 2)} mm², volumen ${f.volume_change_mm3 >= 0 ? '+' : ''}${fmt(f.volume_change_mm3, 2)} mm³` : '')
-        : (f.reason || '')])));
+      f.resolved ? `${f.resolved.surface} · centro ${f.resolved.center_mm.map((v) => fmt(v, 2)).join(', ')} · ${fmt(f.resolved.area_mm2, 1)} mm²` +
+        (f.holes ? ` · ${f.holes.length} taladro(s)` : '') + (f.edges ? ` · ${f.edges} aristas` : '') +
+        (f.pattern ? (f.pattern.type === 'linear' ? ` · patrón lineal de ${f.pattern.count} cada ${fmt(f.pattern.spacing_mm, 2)} mm` : ` · patrón circular de ${f.pattern.count} cada ${fmt(f.pattern.pitch_deg, 2)}°`) : '') +
+        (f.sketch ? ` · boceto en la cara: ${STATUS[f.sketch.status] ? f.sketch.status : f.sketch.status}, ${f.sketch.dof} g.d.l., ${fmt(f.sketch.area_mm2, 2)} mm² · volumen ${f.volume_change_mm3 >= 0 ? '+' : ''}${fmt(f.volume_change_mm3, 2)} mm³` : '')
+        : (f.reason || '—')])));
     if ((result.reference_changes || []).length && current && current.base_revision) {
       out.append(make('h4', `Referencias frente a la revisión ${current.base_revision}`));
       out.append(table(['Operación', 'Cambio', 'Detalle'], result.reference_changes.map((r) => [
         r.id, make('span', CHANGE[r.change] || r.change, r.change === 'kept' ? 'ok' : r.change === 'invalidated' ? 'bad' : 'warn'),
-        r.change === 'kept' ? `la cara se ha movido ${fmt(r.face_center_moved_mm, 3)} mm, área ${r.area_change_mm2 >= 0 ? '+' : ''}${fmt(r.area_change_mm2, 2)} mm²` : (r.reason || r.was || '')])));
+        r.change === 'kept' ? `la cara se ha movido ${fmt(r.face_center_moved_mm, 3)} mm · área ${r.area_change_mm2 >= 0 ? '+' : ''}${fmt(r.area_change_mm2, 2)} mm²` : (r.reason || r.was || '—')])));
     }
   }
 
@@ -173,7 +173,7 @@
     if (!result.checks || !result.checks.length) return;
     out.append(make('h4', 'Medidas comprobadas en el sólido (independientes del boceto)'));
     out.append(table(['Comprobación', 'Medida', 'Esperado', 'Medido', 'Diferencia', 'Resultado'], result.checks.map((c) => [
-      c.id, MEASURE[c.measure] || c.measure, fmt(c.expected, 4), c.measured !== undefined ? fmt(c.measured, 4) : '', c.difference !== undefined ? fmt(c.difference, 6) : (c.note || ''),
+      c.id, MEASURE[c.measure] || c.measure, fmt(c.expected, 4), c.measured !== undefined ? fmt(c.measured, 4) : '—', c.difference !== undefined ? fmt(c.difference, 6) : (c.note || '—'),
       mark(c.passed, 'cumple', 'NO cumple')])));
   }
 
@@ -182,7 +182,7 @@
     const names = Object.keys(row.spec.parameters || {});
     if (!names.length) return;
     out.append(make('h4', 'Cotas con nombre'));
-    out.append(make('p', 'Vale un número o una expresión, como «hole_spacing + 5».', 'muted'));
+    out.append(make('p', 'Cambia una cota y regenera: se crea una revisión nueva que parte de la solución anterior y conserva todas las restricciones. Puedes escribir una expresión como «hole_spacing + 5».', 'muted'));
     const grid = make('div', null, 'params');
     const inputs = {};
     names.forEach((name) => {
@@ -218,7 +218,7 @@
     const out = el('part-output');
     out.replaceChildren();
     const head = make('div', null, 'actions');
-    head.append(make('h3', `${row.spec.title}, revisión ${row.revision}`));
+    head.append(make('h3', `${row.spec.title} · revisión ${row.revision}`));
     if ((row.revisions || []).length > 1) {
       const pick = make('select');
       pick.setAttribute('aria-label', 'Revisión de la pieza');
@@ -231,9 +231,9 @@
     if (row.state !== 'finished') { out.append(make('p', row.result?.error || 'La evaluación no terminó.', 'bad')); return; }
     const result = row.result;
     out.append(make('span', STATUS[result.status] || result.status, 'badge ' + result.status));
-    if (result.changes) out.append(make('p', 'Cambios: ' + result.changes.map((c) => `${c.parameter || c.constraint} ${fmt(c.from)} → ${fmt(c.to)}`).join(', ')));
+    if (result.changes) out.append(make('p', 'Cambios: ' + result.changes.map((c) => `${c.parameter || c.constraint} ${fmt(c.from)} → ${fmt(c.to)}`).join(' · ')));
     if (result.import) out.append(make('p', `Importada de la receta (${result.import.source_node}): ${result.import.points} puntos, ${result.import.constraints} restricciones` +
-      (result.import.not_imported.length ? ', Sin importar: ' + result.import.not_imported.join('; ') : ''), 'muted'));
+      (result.import.not_imported.length ? ' · Sin importar: ' + result.import.not_imported.join('; ') : ''), 'muted'));
     if (row.downloads) {
       const views = make('div', null, 'views');
       [['sketch.svg', 'Boceto resuelto'], ['isometric.svg', 'Perspectiva'], ['front.svg', 'Frontal'], ['top.svg', 'Superior']].forEach(([name, alt]) => {
@@ -242,8 +242,8 @@
       });
       out.append(views);
       const rt = result.roundtrip || {};
-      out.append(make('p', `${fmt(result.volume_mm3, 2)} mm³, ${result.bounds_mm.map((v) => fmt(v, 3)).join(' × ')} mm, ${result.faces} caras`));
-      if (rt.step) out.append(make('p', `STEP reimportado: ${rt.step.solids} sólido, volumen Δ ${fmt(rt.step.volume_difference_mm3, 9)} mm³, caja Δ ${fmt(rt.step.max_bounds_difference_mm, 9)} mm, STL ${rt.stl.watertight ? 'cerrado' : 'abierto'} (${rt.stl.faces} triángulos), ` + (rt.ok ? 'coincide' : 'NO coincide'), rt.ok ? 'ok' : 'bad'));
+      out.append(make('p', `${fmt(result.volume_mm3, 2)} mm³ · ${result.bounds_mm.map((v) => fmt(v, 3)).join(' × ')} mm · ${result.faces} caras`));
+      if (rt.step) out.append(make('p', `STEP reimportado: ${rt.step.solids} sólido, volumen Δ ${fmt(rt.step.volume_difference_mm3, 9)} mm³, caja Δ ${fmt(rt.step.max_bounds_difference_mm, 9)} mm · STL ${rt.stl.watertight ? 'cerrado' : 'abierto'} (${rt.stl.faces} triángulos) · ` + (rt.ok ? 'coincide' : 'NO coincide'), rt.ok ? 'ok' : 'bad'));
       const actions = make('div', null, 'actions');
       ['model.step', 'model.stl'].forEach((name) => { const a = make('a', 'Descargar ' + name, 'download'); a.href = row.downloads[name]; a.download = name; actions.append(a); });
       out.append(actions);
@@ -261,7 +261,7 @@
   function renderSolve(result, spec, keepPart) {
     if (!keepPart) current = null;
     const out = el('part-output');
-    out.replaceChildren(make('h3', 'Boceto resuelto (sin guardar)' + (current ? `, cambios sobre ${current.spec.title}, revisión ${current.revision}` : '')));
+    out.replaceChildren(make('h3', 'Boceto resuelto (sin guardar)' + (current ? ` · cambios sobre ${current.spec.title}, revisión ${current.revision}` : '')));
     sketchSection(out, result);
     sketchEditor(spec || readSpec(), result);
   }
@@ -279,7 +279,7 @@
     out.append(table(['Pieza', 'Revisión', 'Estado', 'Grados de libertad', 'Medidas', ''], parts.map((p) => {
       const open = make('button', 'Abrir', 'secondary');
       open.onclick = () => busy('Leyendo la pieza…', async () => { const row = await call('/api/parts/' + encodeURIComponent(p.id)); el('part-spec').value = JSON.stringify(row.spec, null, 2); render(row); });
-      return [p.title, p.revision, make('span', p.status || p.state, 'badge ' + (p.status || '')), p.dof ?? '', p.checks_passed === undefined || p.checks_passed === null ? '' : mark(p.checks_passed, 'cumplen', 'fallan'), open];
+      return [p.title, p.revision, make('span', p.status || p.state, 'badge ' + (p.status || '')), p.dof ?? '—', p.checks_passed === undefined || p.checks_passed === null ? '—' : mark(p.checks_passed, 'cumplen', 'fallan'), open];
     })));
   }
 
@@ -288,9 +288,9 @@
     examples = data.examples;
     const bar = el('part-examples');
     Object.entries(examples).forEach(([key, spec]) => {
-      const button = make('button', spec.title.split(' / ')[0], 'secondary');
+      const button = make('button', 'Ejemplo: ' + spec.title.split(' / ')[0], 'secondary');
       button.id = 'part-example-' + key;
-      button.onclick = () => { el('part-spec').value = JSON.stringify(spec, null, 2); el('part-spec-box').open = true; el('part-status').textContent = ''; };
+      button.onclick = () => { el('part-spec').value = JSON.stringify(spec, null, 2); el('part-spec-box').open = true; el('part-status').textContent = 'Ejemplo cargado: resuélvelo o constrúyelo.'; };
       bar.append(button);
     });
     el('part-help').textContent = Object.entries(data.constraint_types).map(([k, v]) => `${k}: ${v}`).join('\n') + '\n\nCaras: ' +

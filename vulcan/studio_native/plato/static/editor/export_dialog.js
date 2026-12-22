@@ -94,7 +94,7 @@ export class ExportDialog {
     const el = this.els.fitStatus;
     if (el) {
       el.textContent = sil
-        ? `${pieces} piezas en ${files} archivos (${fmts.map((f) => f.toUpperCase()).join(' y ')}) y manifest.json`
+        ? `${pieces} piezas · ${files} archivos (${fmts.map((f) => f.toUpperCase()).join('+')}) + manifest.json`
         : 'Importa siluetas para exportar.';
     }
   }
@@ -210,7 +210,7 @@ export class ExportDialog {
       }
       const progress = Number(job.progress);
       const percent = Number.isFinite(progress) && progress > 0
-        ? `, ${Math.round(progress * 100)} %` : '';
+        ? ` · ${Math.round(progress * 100)} %` : '';
       const phase = job.state === 'queued' ? 'En cola' : this._phaseLabel(job.phase);
       const message = `${phase}${percent}`;
       const b = this.els.exportBatch;

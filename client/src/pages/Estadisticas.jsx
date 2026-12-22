@@ -2,16 +2,15 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { PageHeader } from "../components/ui.jsx";
-import { FORMAT_LABEL, PHASE_LABEL, bytes, num, when, folder } from "../format.js";
+import { FORMAT_LABEL, PHASE_LABEL, bytes, num, when } from "../format.js";
 import { useCopilotRefresh } from "../copilot.js";
-import { tr } from "../components/animationI18n.js";
 
 function Stat({ label, value, help }) {
   return (
-    <div className="dato">
-      <dt>{label}</dt>
-      <dd className="num">{value}</dd>
-      <dd className="help">{help}</dd>
+    <div className="panel-white">
+      <div className="help text-[11px] uppercase tracking-wide">{label}</div>
+      <div className="num mt-1 text-[24px] font-semibold leading-tight">{value}</div>
+      {help && <div className="help mt-1">{help}</div>}
     </div>
   );
 }
@@ -31,40 +30,42 @@ export default function Estadisticas() {
   useEffect(() => {
     api.stats().then(setStats).catch(() => {});
   }, [status?.counts?.models, status?.worker?.busy]);
-  if (!status || !stats) return <p className="help">{tr("Cargando", "Loading")}</p>;
+  if (!status || !stats) return <p className="help">Cargando…</p>;
   const w = status.worker;
   const maxFormat = Math.max(1, ...stats.by_format.map((f) => f.models));
   const maxCollection = Math.max(1, ...stats.by_collection.map((c) => c.models));
 
   return (
     <div>
-      <PageHeader title={tr("Estadísticas", "Statistics")} />
-      <dl className="datos">
-        <Stat label={tr("Modelos", "Models")} value={num(stats.models)} help={tr(`${num(stats.errors)} con error, ${num(stats.skipped)} sin analizar`, `${num(stats.errors)} with errors, ${num(stats.skipped)} not analysed`)} />
-        <Stat label={tr("Triángulos", "Triangles")} value={num(stats.triangles)} help={tr(`${num(stats.thumbs)} miniaturas`, `${num(stats.thumbs)} thumbnails`)} />
-        <Stat label={tr("En disco", "On disk")} value={bytes(stats.bytes)} help={tr(`índice ${bytes(stats.db_bytes)}, miniaturas ${bytes(stats.thumbs_bytes)}`, `index ${bytes(stats.db_bytes)}, thumbnails ${bytes(stats.thumbs_bytes)}`)} />
-        <Stat label={tr("Fichas", "Listings")} value={num(stats.listings)} help={tr(`${num(stats.models - stats.listings)} modelos sin ficha`, `${num(stats.models - stats.listings)} models with no listing`)} />
-        <Stat label={tr("Estancos", "Watertight")} value={num(stats.watertight)} help={tr(`${num(stats.not_watertight)} con agujeros`, `${num(stats.not_watertight)} with holes`)} />
-        <Stat label={tr("Duplicados", "Duplicates")} value={num(stats.duplicates)} help={<a className="btn-link" href="#/galeria?dupes=1">{tr("ver en la galería", "see in the gallery")}</a>} />
-        <Stat label={tr("Unidades dudosas", "Doubtful units")} value={num(stats.odd_units)} help={tr("probablemente pulgadas o metros", "probably inches or metres")} />
-        <Stat label={tr("Cola", "Queue")} value={w.queue_depth + (w.current ? 1 : 0)} help={w.busy ? tr("escaneando ahora", "scanning now") : tr("en reposo", "idle")} />
-      </dl>
+      <PageHeader title="Estadísticas" description="Cuántos modelos tienes, cuánto ocupan, en qué formatos y qué queda por revisar." />
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <Stat label="Modelos" value={num(stats.models)} help={`${num(stats.errors)} con error · ${num(stats.skipped)} sin analizar`} />
+        <Stat label="Triángulos" value={num(stats.triangles)} help={`${num(stats.thumbs)} miniaturas`} />
+        <Stat label="En disco" value={bytes(stats.bytes)} help={`índice ${bytes(stats.db_bytes)} · miniaturas ${bytes(stats.thumbs_bytes)}`} />
+        <Stat label="Fichas" value={num(stats.listings)} help={`${num(stats.models - stats.listings)} modelos sin ficha`} />
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+        <Stat label="Estancos" value={num(stats.watertight)} help={`${num(stats.not_watertight)} con agujeros`} />
+        <Stat label="Duplicados" value={num(stats.duplicates)} help={<a className="btn-link" href="#/galeria?dupes=1">ver en la galería</a>} />
+        <Stat label="Unidades dudosas" value={num(stats.odd_units)} help="probablemente pulgadas o metros" />
+        <Stat label="Cola" value={w.queue_depth + (w.current ? 1 : 0)} help={w.busy ? "escaneando ahora" : "en reposo"} />
+      </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section className="panel-white">
-          <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Por formato", "By format")}</h2>
+          <h2 className="text-[16px] font-semibold">Por formato</h2>
           {stats.by_format.map((f) => (
-            <div key={f.format} className="mt-3 text-[length:var(--hoard-f2)]">
-              <div className="flex justify-between"><span className="font-semibold">{FORMAT_LABEL[f.format] || f.format}</span><span className="help num">{num(f.models)}, {bytes(f.bytes)}, {num(f.triangles)} tri</span></div>
+            <div key={f.format} className="mt-3 text-[13px]">
+              <div className="flex justify-between"><span className="font-semibold">{FORMAT_LABEL[f.format] || f.format}</span><span className="help num">{num(f.models)} · {bytes(f.bytes)} · {num(f.triangles)} tri</span></div>
               <Bar value={f.models} max={maxFormat} />
             </div>
           ))}
         </section>
         <section className="panel-white">
-          <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Carpetas con más modelos", "Folders with most models")}</h2>
+          <h2 className="text-[16px] font-semibold">Carpetas con más modelos</h2>
           {stats.by_collection.slice(0, 12).map((c) => (
-            <div key={c.collection} className="mt-3 text-[length:var(--hoard-f2)]">
-              <div className="flex justify-between gap-2"><a className="btn-link truncate" href={`#/galeria?collection=${encodeURIComponent(c.collection)}`}>{folder(c.collection)}</a><span className="help num">{num(c.models)}</span></div>
+            <div key={c.collection} className="mt-3 text-[13px]">
+              <div className="flex justify-between gap-2"><a className="btn-link truncate" href={`#/galeria?collection=${encodeURIComponent(c.collection)}`}>{c.collection}</a><span className="help num">{num(c.models)}</span></div>
               <Bar value={c.models} max={maxCollection} />
             </div>
           ))}
@@ -72,28 +73,28 @@ export default function Estadisticas() {
       </div>
 
       <section className="panel-white mt-4">
-        <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Carpetas raíz", "Root folders")}</h2>
-        {stats.by_root.length === 0 && <p className="help mt-2">{tr("Ninguna todavía. ", "None yet. ")}<a className="btn-link" href="#/carpetas">{tr("Añade una carpeta", "Add a folder")}</a>.</p>}
+        <h2 className="text-[16px] font-semibold">Carpetas raíz</h2>
+        {stats.by_root.length === 0 && <p className="help mt-2">Ninguna todavía. <a className="btn-link" href="#/carpetas">Añade una carpeta</a>.</p>}
         {stats.by_root.map((r) => {
           const p = w.progress[String(r.id)];
           return (
             <div key={r.id} className="row">
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{folder(r.name)}</div>
-                <div className="help num">{num(r.models)}{tr(" modelos, ", " models, ")}{bytes(r.bytes)}, {num(r.triangles)}{tr(" triángulos", " triangles")}{r.errors ? tr(`, ${r.errors} con error`, `, ${r.errors} with errors`) : ""}, {when(r.scanned_at)}</div>
+                <div className="font-semibold">{r.name}</div>
+                <div className="help num">{num(r.models)} modelos · {bytes(r.bytes)} · {num(r.triangles)} triángulos{r.errors ? ` · ${r.errors} con error` : ""} · {when(r.scanned_at)}</div>
               </div>
-              {(p || status.watching.includes(r.id)) && <span className="chip">{p ? PHASE_LABEL[p.phase] || p.phase : "vigilada"}</span>}
+              <span className="chip">{p ? PHASE_LABEL[p.phase] || p.phase : status.watching.includes(r.id) ? "vigilada" : "—"}</span>
             </div>
           );
         })}
       </section>
 
       <section className="panel-white mt-4">
-        <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Modelos más pesados", "Heaviest models")}</h2>
+        <h2 className="text-[16px] font-semibold">Modelos más pesados</h2>
         {stats.largest.map((m) => (
           <a key={m.id} className="row row-link" href={`#/modelo/${m.id}`}>
             <span className="min-w-0 flex-1 truncate font-semibold">{m.name}</span>
-            <span className="help num">{num(m.triangles)} tri, {bytes(m.size_bytes)}</span>
+            <span className="help num">{num(m.triangles)} tri · {bytes(m.size_bytes)}</span>
           </a>
         ))}
       </section>

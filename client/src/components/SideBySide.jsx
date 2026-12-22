@@ -27,7 +27,7 @@ async function fetchModel(variant, colours) {
 /** Two variants with one camera: turning or zooming one moves the other. One canvas, two halves (stacked on a phone). */
 export default function SideBySide({ a, b }) {
   const host = useRef(null), controller = useRef(null);
-  const [phase, setPhase] = useState(tr("Cargando variantes", "Loading variants"));
+  const [phase, setPhase] = useState(tr("Cargando variantes…", "Loading variants…"));
   const [colours, setColours] = useState(true), [sameScale, setSameScale] = useState(true);
   const scaleRef = useRef(true);
   useEffect(() => { scaleRef.current = sameScale; controller.current?.fit(); }, [sameScale]);
@@ -47,7 +47,7 @@ export default function SideBySide({ a, b }) {
     controls.enableDamping = true;
     const sides = [a, b].map(() => {
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--hoard-pozo').trim() || '#191918');
+      scene.background = new THREE.Color(0xfbf9f6);
       scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7f74, 1.6));
       const key = new THREE.DirectionalLight(0xffffff, 1.8);
       key.position.set(-1, -1.5, 2.5);
@@ -101,14 +101,14 @@ export default function SideBySide({ a, b }) {
       frame = requestAnimationFrame(draw);
     };
     draw();
-    setPhase(tr("Cargando variantes", "Loading variants"));
+    setPhase(tr("Cargando variantes…", "Loading variants…"));
     Promise.all([a, b].map((variant) => fetchModel(variant, colours))).then((loaded) => {
       if (disposed) { loaded.forEach(({ holder }) => dispose(holder)); return; }
       loaded.forEach(({ holder, size }, index) => {
         const frameOf = new THREE.Group();
         frameOf.add(holder);
         const span = Math.max(size.x, size.y) * 1.5;
-        const grid = new THREE.GridHelper(span, 10, 0x4a4a47, 0x363634);
+        const grid = new THREE.GridHelper(span, 10, 0xd9cfc7, 0xe9e2dc);
         grid.rotation.x = Math.PI / 2;
         frameOf.add(grid);
         sides[index].scene.add(frameOf);
@@ -130,14 +130,14 @@ export default function SideBySide({ a, b }) {
   }, [a.id, a.sha256, b.id, b.sha256, colours]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div>
-    <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[length:var(--hoard-f2)]">
-      <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={colours} onChange={(event) => setColours(event.target.checked)} />{tr("Con colores", "Show colours")}</label>
-      <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={sameScale} onChange={(event) => setSameScale(event.target.checked)} />{tr("A la misma escala", "Same scale")}</label>
+    <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+      <label className="inline-flex items-center gap-1"><input type="checkbox" checked={colours} onChange={(event) => setColours(event.target.checked)} />{tr("Con colores", "Show colours")}</label>
+      <label className="inline-flex items-center gap-1"><input type="checkbox" checked={sameScale} onChange={(event) => setSameScale(event.target.checked)} />{tr("A la misma escala", "Same scale")}</label>
       <button type="button" className="btn btn-sm sm:ml-auto" onClick={() => controller.current?.fit()}>{tr("Encajar", "Fit")}</button>
     </div>
     <div ref={host} className="side-by-side" data-side-by-side={phase ? "loading" : "ready"}>
-      <span className="side-name" data-side="a">A, {a.label || a.name}</span>
-      <span className="side-name" data-side="b">B, {b.label || b.name}</span>
+      <span className="side-name" data-side="a">A · {a.label || a.name}</span>
+      <span className="side-name" data-side="b">B · {b.label || b.name}</span>
       {phase && <p role="status" className="side-phase">{phase}</p>}
     </div>
   </div>;

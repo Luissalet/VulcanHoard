@@ -4,7 +4,6 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   root: 'client',
-  base: './',   // the studio serves this under its own path
   plugins: [react(), tailwindcss()],
   build: {
     outDir: '../gulliver_hoard/static',

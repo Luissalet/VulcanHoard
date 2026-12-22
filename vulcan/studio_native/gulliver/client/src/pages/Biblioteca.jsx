@@ -3,7 +3,6 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Bar, Empty, ErrorBox, Icon, ICONS, Rel, useLoad } from "../components/ui.jsx";
 import { num } from "../format.js";
-import { handed, routeFile } from "../track.js";
 
 export default function Biblioteca() {
   const { t, lang, version } = useApp();
@@ -17,11 +16,11 @@ export default function Biblioteca() {
   }, [building, reload]);
 
   return (
-    <div className="space-y-5 drop-route" onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => { const file = routeFile(e.dataTransfer); if (file) { e.preventDefault(); handed.file = file; window.location.hash = "#/nueva"; } }}>
+    <div className="space-y-5">
       <div className="page-head">
         <div className="min-w-0 flex-1">
           <h1>{t("library_title")}</h1>
+          <p className="help">{t("library_help")}</p>
         </div>
         <a className="btn btn-primary" href="#/nueva"><Icon d={ICONS.plus} size={15} /> {t("new_model")}</a>
       </div>
@@ -46,7 +45,7 @@ export default function Biblioteca() {
               <div className="model-body">
                 <div className="flex items-start gap-2">
                   <b className="trunc flex-1">{m.name}</b>
-                  {m.status !== "ready" && <StatusChip status={m.status} t={t} />}
+                  <StatusChip status={m.status} t={t} />
                 </div>
                 {m.place && <div className="help trunc">{m.place}</div>}
                 {active && job && (
@@ -62,7 +61,7 @@ export default function Biblioteca() {
                     {r.weight_g_pla && <span>≈{num(r.weight_g_pla, 0, lang)} g</span>}
                   </div>
                 )}
-                {m.status === "failed" && m.error && <div className="help clamp-2" style={{ color: "var(--danger)" }}>{m.error}</div>}
+                {m.status === "failed" && m.error && <div className="help clamp-2" style={{ color: "#ff9a8e" }}>{m.error}</div>}
                 <div className="help"><Rel ts={m.updated} /></div>
               </div>
             </a>

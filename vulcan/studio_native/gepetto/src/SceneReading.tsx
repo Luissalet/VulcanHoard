@@ -36,7 +36,7 @@ export default function SceneReading({ scene }: { scene: SceneUnderstanding }) {
             <small>{representation[part.representation]}</small>
           </summary>
           <p>
-            {part.appearance}, {part.location}
+            {part.appearance} · {part.location}
           </p>
           <dl>
             <dt>{tr('En la geometría original', 'In the original geometry')}</dt>

@@ -104,7 +104,7 @@ export default function ReliefComparison() {
       {!!rows.length && (
         <>
           <p role="status">
-            {rows.length} {tr('relaciones', 'relationships')}, {count}{' '}
+            {rows.length} {tr('relaciones', 'relationships')} · {count}{' '}
             {tr('para revisar', 'to review')}
           </p>
           {count > 0 && (
@@ -125,7 +125,7 @@ export default function ReliefComparison() {
                   <strong>{r.name}</strong>
                   <span>{labels[r.status]}</span>
                   <div>
-                    {mm(r.before_mm)} → {mm(r.after_mm)} mm, {mm(r.change_mm)}
+                    {mm(r.before_mm)} → {mm(r.after_mm)} mm · Δ {mm(r.change_mm)}
                   </div>
                 </li>
               ))}

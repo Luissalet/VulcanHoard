@@ -288,7 +288,7 @@ export class Viewport2D {
     // Stable per-layer colour. Selection uses the dashed overlay only —
     // filling selected layers blue made nested pieces look like a rim.
     const node = store.layerById(layerId);
-    if (node?.locked) return '#a5a29a';
+    if (node?.locked) return '#9ca3af';
     const idx = this._layerIndex(layerId);
     const hue = (idx * 137.508) % 360;
     return `hsl(${hue.toFixed(0)}, 65%, 45%)`;

@@ -224,7 +224,7 @@ export default function OperationsPanel({
                   {g.totalMiB === null ? '—' : (g.totalMiB / 1024).toFixed(1)} GB
                 </strong>
                 <span>
-                  {g.utilization ?? '—'}% {tr('uso', 'used')}, {g.temperature ?? '—'} °C
+                  {g.utilization ?? '—'}% {tr('uso', 'used')} · {g.temperature ?? '—'} °C
                 </span>
               </div>
               <progress
@@ -367,7 +367,7 @@ export default function OperationsPanel({
                   ))}
                 </div>
                 <p>
-                  {chosen.length} {tr('seleccionadas', 'selected')}, {files.length}{' '}
+                  {chosen.length} {tr('seleccionadas', 'selected')} · {files.length}{' '}
                   {tr('escenas encontradas, más recientes primero.', 'scenes found, newest first.')}
                 </p>
                 <label className="field-select">
@@ -375,14 +375,14 @@ export default function OperationsPanel({
                   <select value={recipe} onChange={(e) => setRecipe(e.target.value)}>
                     <option value="complete">
                       {tr(
-                        'Figura completa, cuerpo y ropa mTops',
-                        'Complete figure, body and mTops clothing',
+                        'Figura completa · cuerpo y ropa mTops',
+                        'Complete figure · body and mTops clothing',
                       )}
                     </option>
                     <option value="body">
-                      {tr('Solo cuerpo, separar mTops', 'Body only, separate mTops')}
+                      {tr('Solo cuerpo · separar mTops', 'Body only · separate mTops')}
                     </option>
-                    <option value="clothing">{tr('Solo ropa, mTops', 'Clothing only, mTops')}</option>
+                    <option value="clothing">{tr('Solo ropa · mTops', 'Clothing only · mTops')}</option>
                   </select>
                 </label>
                 <button
@@ -408,9 +408,9 @@ export default function OperationsPanel({
                 </div>
                 <p>{serverMessage(item.message)}</p>
                 <small>
-                  {item.model}, {tr('intento', 'attempt')} {item.attempt}
+                  {item.model} · {tr('intento', 'attempt')} {item.attempt}
                   {item.started
-                    ? `, ${Math.round(((item.finished || Date.now() / 1000) - item.started) / 60)} min`
+                    ? ` · ${Math.round(((item.finished || Date.now() / 1000) - item.started) / 60)} min`
                     : ''}
                 </small>
                 <div className="operation-actions">
