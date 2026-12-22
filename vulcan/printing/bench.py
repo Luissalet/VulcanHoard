@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..hoard_link import atomic, fam_notify, family
-from . import cost, estimate, filament, lessons, packing, plan, shape, slicing
+from . import cost, estimate, filament, lessons, packing, plan, shape, shelf, slicing
 from .db import Database, dumps, new_id
 from .links import KINDS, Away, connect
 from .plastics import PLASTICS, about, colour, name_of, plastic
@@ -283,18 +283,12 @@ class Bench:
             if not file.is_absolute() or not file.is_file():
                 raise ValueError(f"The file does not exist: {path}")
             return {"path": file, "uri": uri, "title": shape.title_of(file)}
-        found = re.fullmatch(r"hoard://vulcan/model/(\d+)(?:#.*)?", uri)
+        found = shelf.model_of(uri)
         if found and self.library is not None:
-            import sqlite3
-            from contextlib import closing
-
-            store = Path(self.library()) / "vulcan-hoard.db"
-            if store.is_file():
-                with closing(sqlite3.connect(f"{store.resolve().as_uri()}?mode=ro", uri=True)) as db:
-                    row = db.execute("SELECT name, path FROM models WHERE id = ?", (int(found[1]),)).fetchone()
-                if row and Path(row[1]).is_file():
-                    return {"path": Path(row[1]), "uri": f"hoard://vulcan/model/{found[1]}", "title": row[0]}
-            raise LookupError(f"Model {found[1]} is not in the library, or its file is gone.")
+            row = shelf.model(self.library(), found)
+            if row is None:
+                raise LookupError(f"Model {found} is not in the library, or its file is gone.")
+            return {"path": row["path"], "uri": f"hoard://vulcan/model/{found}", "title": row["name"], "recipe": row["recipe"]}
         if uri.startswith("hoard://"):
             from ..hoard_link._hubclient import fetch
             from urllib.parse import quote
@@ -324,7 +318,10 @@ class Bench:
             raise ValueError("copies goes from 1 to 500.")
         source = self.source(path=path, uri=uri, model=model)
         sha, kept, kind, facts = self.measure(source["path"])
-        data = {"colours": [colour(c) for c in colours or []], "settings": clean_settings(settings), "note": note.strip()[:600], "printers": [self.printer(p)["id"] for p in printers or []], "source": str(source["path"])}
+        recipe = source.get("recipe") or {}                                  # how it came out well the last time
+        if not material and str(recipe.get("material") or "").upper() in PLASTICS:
+            material = recipe["material"]
+        data = {"colours": [colour(c) for c in colours or []], "settings": {**clean_settings({k: recipe.get(k) for k in shelf.KEPT}), **clean_settings(settings)}, "note": note.strip()[:600], "printers": [self.printer(p)["id"] for p in printers or []], "source": str(source["path"])}
         chosen = plastic(material or (facts["filaments"][0].get("material") if kind == "gcode" and facts.get("filaments") else None), self.preferences()["material"])
         when = None if due in (None, "") else stamp(due)
         now = self.clock()
@@ -1180,6 +1177,7 @@ class Bench:
                     self.db.execute("UPDATE items SET done = done + 1, updated_at = ? WHERE id = ?", (now, unit.item["id"]))
             self.db.execute("UPDATE items SET status = 'done', updated_at = ? WHERE status = 'queued' AND done >= copies", (now,))
             self._set_bed(bed["id"], status="closed", closed_at=now, data={"result": "ok" if not again else "failed" if not good else "partly", "note": note.strip()[:600], "photo": picture})
+        self._shelve(bed, printer, units, pieces, result)
         self.touch(replan=True)
         self.emit("vulcan.print.result", {"print": bed["id"], "uri": f"hoard://vulcan/print/{bed['id']}", "title": self.title(bed), "printer": printer["name"], "result": "ok" if not again else "failed" if not good else "partly",
                                           "faults": sorted({f for v in [faults or [], *(v for v in (pieces or {}).values() if isinstance(v, list))] for f in v}), "good": good, "failed": sum(again.values()),
@@ -1187,6 +1185,23 @@ class Bench:
         return {"ok": True, "good": good, "again": sum(again.values()), "advice": [{"item": i, "title": self.item(i)["title"], **self.item(i)["advice"]} for i in again], "cost": self.bed_cost(self._bed(bed["id"]))}
 
     # ---------------------------------------------------------------- what was learnt
+    def _shelve(self, bed: dict[str, Any], printer: dict[str, Any], units: list[plan.Unit], pieces: dict[str, Any] | None, result: str) -> None:
+        """The models of the library that came out well remember it, with the settings of this time."""
+        if self.library is None:
+            return
+        good: dict[str, list] = {}
+        for unit, p in zip(units, bed["pieces"]):
+            if (pieces or {}).get(p["id"], "ok" if result in ("ok", "partly") else "failed") == "ok" and shelf.model_of(unit.item["source_uri"]):
+                good.setdefault(unit.item["id"], []).append(unit)
+        for same in good.values():
+            item = same[0].item
+            used = {**estimate.settings_of(item, printer), **item["settings"], "supports": estimate.supported(item)} if item["kind"] == "mesh" else {}
+            recipe = {**{k: used.get(k) for k in shelf.KEPT}, "slicer": (printer.get("profile") or {}).get("slicer"), "material": item["material"], "printer": printer["name"]}
+            try:
+                shelf.printed(self.library(), shelf.model_of(item["source_uri"]), len(same), recipe, str(bed.get("gcode") or item_path(self, item)), self.clock())
+            except Exception:  # noqa: BLE001 - the result is already written down here
+                log.exception("the library could not note the print of %s", item["title"])
+
     def _outcomes(self, limit: int = 3000) -> list[dict[str, Any]]:
         return [{**dict(r), **{k: json.loads(r[k]) for k in ("faults", "settings", "features", "figures")}} for r in self.db.query("SELECT * FROM outcomes ORDER BY at DESC LIMIT ?", (limit,))]
 
@@ -1258,11 +1273,14 @@ class Bench:
         unit = plan.Unit(item, 0, plan.bed_key(item), self.bands(item), estimate.piece(item), plan.outline_of(item)) if kind == "mesh" else None
         able = [p for p in ([chosen] if chosen else self.printers()) if unit is None or plan.why_not(unit, p) is None]
         use = able[0] if able else chosen or {"id": "", "name": "", "speed": "normal", "slots": 4, "bed": [256, 256, 256]}
+        if not use["id"] and not self.printers():                             # none declared yet: the one the slicer used last
+            seen = next(iter(self.known_printers()), None)
+            use = {**use, "speed": "fast", "slots": 16, **{k: seen[k] for k in ("name", "bed", "nozzle_mm", "round", "profile")}} if seen else use
         warnings = self.warnings(item)
         if not able and self.printers():
             reason = plan.why_not(unit, use if chosen else self.printers()[0]) or "size"
-            es, en = REASONS[reason]
-            warnings.append({"code": "does_not_fit", "es": es.format(title=item["title"], printer=use["name"] or self.printers()[0]["name"]), "en": en.format(title=item["title"], printer=use["name"] or self.printers()[0]["name"])})
+            told = {"title": item["title"], "material": item["material"], "printer": use["name"] or self.printers()[0]["name"]}
+            warnings.append({"code": "does_not_fit", **{lang: words.format(**told) for lang, words in zip(("es", "en"), REASONS[reason])}})
         figures, extra = self.figures_of(item, use if use["id"] else None), {}
         if slice and kind == "mesh":
             profile, out = {**(use.get("profile") or {}), "purge_factor": use.get("purge_factor", 1)}, self.data_dir / "quotes" / f"{sha[:12]}-{hashlib.sha256(dumps([item['settings'], item['colours'], use['id'], item['material'], copies, matrix]).encode()).hexdigest()[:8]}"
@@ -1273,6 +1291,8 @@ class Bench:
                                            presets=self.presets(), title=item["title"])
             except (ValueError, OSError) as error:
                 made = {"ok": False, "error": str(error)}
+            for old in sorted(out.parent.glob("*"), key=lambda p: p.stat().st_mtime)[:-40]:
+                shutil.rmtree(old, ignore_errors=True)
             if made["ok"]:
                 names = list(index)
                 figures = {**{k: made[k] for k in ("source", "engine", "seconds", "layers", "height", "changes", "grams", "support_g", "purge_g")}, "filaments": [{**f, "material": item["material"], "colour": names[f["slot"] - 1] if f["slot"] <= len(names) else f["colour"]} for f in made["filaments"]]}

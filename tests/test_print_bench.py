@@ -328,6 +328,17 @@ def test_the_cost_adds_up(bench, tmp_path):
     assert bench.printer(p["id"])["watts"] == 200
 
 
+def test_a_quote_says_what_does_not_fit_and_slices_with_the_last_printer_of_the_slicer(bench, tmp_path, monkeypatch):
+    calls = fake_slicer(monkeypatch)
+    path = solid(tmp_path, "a", (40, 40, 20))
+    monkeypatch.setattr(bench, "known_printers", lambda: [{"name": "Del laminador", "bed": [300, 300, 300], "nozzle_mm": 0.4, "round": False, "profile": PROFILE}])
+    quote = bench.quote(path=path, slice=True)
+    assert quote["source"] == "slicer" and quote["printer_name"] == "Del laminador" and Path(quote["gcode"]).is_file() and calls[0]["pieces"][0].copies == 1
+    printer(bench, "Una")
+    told = bench.quote(path=path, material="TPU")
+    assert next(w for w in told["warnings"] if w["code"] == "does_not_fit")["es"] == "A: Una no imprime TPU"
+
+
 def test_bad_input_is_said(bench, tmp_path):
     with pytest.raises(ValueError):
         bench.save_printer({"name": "x", "bed": [10, 0, 5]})
@@ -370,3 +381,30 @@ def test_turned_pieces_have_the_right_box():
     wide, deep = packing.box(outline, 45)
     assert wide == pytest.approx(35.4, abs=1.5) and deep == pytest.approx(35.4, abs=1.5)
     assert plan.tower({"bed": [200, 200, 200], "slots": 1}) is None and bench_module is not None
+
+
+def test_a_model_of_the_library_remembers_how_it_came_out(scanned, tmp_path, monkeypatch):
+    from vulcan import print_recipes
+
+    fake_slicer(monkeypatch)
+    services = scanned[0]
+    row = services.db.conn.execute("SELECT id, path FROM models WHERE path LIKE '%.stl' AND bbox_x BETWEEN 5 AND 150 AND bbox_y BETWEEN 5 AND 150 LIMIT 1").fetchone()
+    print_recipes.set_recipe(services, row["id"], {"material": "PETG", "layer_mm": 0.24, "walls": 4, "orientation": "de pie"})
+    clock = Clock()
+    bench = Bench(tmp_path / "print", clock=clock, call=lambda *a, **k: {"ok": False, "status": None}, emit=lambda *a: None, notify=lambda *a, **k: None, executable=lambda: "/bin/true", background=False,
+                  library=lambda: services.config.data_dir)
+    try:
+        printer(bench)
+        item = bench.add(model=row["id"], copies=2, settings={"walls": 5})
+        assert item["material"] == "PETG" and item["settings"]["layer_mm"] == 0.24 and item["settings"]["walls"] == 5 and item["title"]
+        bed = planned(bench)[0]
+        bench.slice(bed["id"])
+        assert bench.start(bed["id"], force=True)["ok"]
+        clock.t += 90000
+        bench.poll(force=True)
+        bench.result(bed["id"])
+    finally:
+        bench.close()
+    about = print_recipes.get_recipe(services, row["id"])
+    assert about["recipe"]["walls"] == 5 and about["recipe"]["orientation"] == "de pie" and about["recipe"]["printer"] == "Uno"
+    assert about["jobs"][0]["copies"] == 2

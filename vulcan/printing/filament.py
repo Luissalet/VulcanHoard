@@ -89,6 +89,8 @@ class Stock:
                 except ValueError:
                     continue
                 data.update({k: s[k] for k in ("name", "brand", "price", "total_g", "location", "uri", "opened", "dried", "code", "photo", "finish", "nozzle_c", "bed_c") if s.get(k) is not None})
+                if str(data.get("name") or "").startswith("Filamento "):       # the name Home gives by itself: here it goes without saying
+                    data.pop("name")
                 row = self.db.one("SELECT id FROM spools WHERE home_id = ?", (s["id"],))
                 ident = row["id"] if row else s["id"]
                 seen.add(ident)
