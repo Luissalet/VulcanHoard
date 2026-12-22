@@ -6,9 +6,10 @@ import { day, dims, num, folder } from "../format.js";
 
 export function Thumb({ model, className = "" }) {
   const url = api.thumbUrl(model);
+  const [lost, setLost] = React.useState("");  // the picture that could not be read: words, not a broken image
   return (
     <div className={`thumb ${className}`} data-look="content">
-      {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <span className="ph">{model.status === "ok" ? tr("Sin vista", "No picture") : model.status === "skipped" ? tr("Muy grande", "Too big") : tr("No se lee", "Unreadable")}</span>}
+      {url && lost !== url ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setLost(url)} /> : <span className="ph">{model.status === "ok" ? tr("Sin vista", "No picture") : model.status === "skipped" ? tr("Muy grande", "Too big") : tr("No se lee", "Unreadable")}</span>}
     </div>
   );
 }

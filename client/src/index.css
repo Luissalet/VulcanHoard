@@ -141,6 +141,7 @@
 .balda { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 26px 22px; padding: 20px 20px 80px; }
 .balda .h-cosa { cursor: pointer; text-decoration: none; }
 .balda .h-cosa .thumb { aspect-ratio: auto; }
+.balda .h-cosa .thumb:has(> .ph) { aspect-ratio: 1; }
 .balda .h-cosa .thumb img { height: auto; aspect-ratio: 1; margin-bottom: -6%; }
 .balda .h-cosa > b { border-top: 1px solid var(--hoard-linea-suave); padding-top: 6px; margin-top: 0; }
 .piezas td:first-child { width: 44px; padding: 0 0 0 10px; }
