@@ -226,6 +226,8 @@ class Bench:
         printer = self.printer(ident)
         if self.db.one("SELECT 1 FROM beds WHERE printer_id = ? AND status IN ('printing','paused')", (printer["id"],)):
             raise ValueError(f"{printer['name']} is printing.")
+        if self.db.one("SELECT 1 FROM beds WHERE printer_id = ? AND status IN ('finished','failed')", (printer["id"],)):
+            raise ValueError(f"{printer['name']} still has a bed on it: say first how it came out.")   # without its printer nobody could, and its pieces would never come back
         with self.db.tx():
             self.db.execute("DELETE FROM beds WHERE printer_id = ? AND status IN ('planned','ready')", (printer["id"],))
             self.db.execute("DELETE FROM printers WHERE id = ?", (printer["id"],))
@@ -792,7 +794,8 @@ class Bench:
             raise ValueError("There is nothing to undo.")
         state = json.loads(row["state"])
         with self.db.tx():
-            gone = {r["id"] for r in self.db.query("SELECT id FROM beds WHERE status NOT IN ('planned','ready')")}
+            here = {r["id"] for r in self.db.query("SELECT id FROM printers")}
+            gone = {r["id"] for r in self.db.query("SELECT id FROM beds WHERE status NOT IN ('planned','ready')")} | {b["id"] for b in state["beds"] if b["printer_id"] not in here}
             made = {r["id"]: r["done"] for r in self.db.query("SELECT id, done FROM items")}
             self.db.execute("DELETE FROM beds WHERE status IN ('planned','ready')")
             self.db.execute("DELETE FROM items WHERE id NOT IN (SELECT item_id FROM placements) AND id NOT IN (SELECT item_id FROM outcomes)")

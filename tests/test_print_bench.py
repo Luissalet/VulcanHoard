@@ -284,6 +284,27 @@ def test_a_printer_without_connection_runs_by_the_clock(bench, tmp_path, monkeyp
     assert bench.bed(bed["id"])["status"] == "finished"
 
 
+def test_a_printer_leaves_without_taking_pieces_with_it(bench, tmp_path, monkeypatch):
+    fake_slicer(monkeypatch)
+    hand = {"link": {"kind": "by_hand", "folder": str(tmp_path)}}
+    one = printer(bench, "Uno", **hand)
+    item = bench.add(path=solid(tmp_path, "a"), copies=2)
+    assert planned(bench)
+    bench.change(item["id"], {"note": "despacio"})
+    bench.remove_printer(one["id"])
+    bench.undo()                                                                   # its beds stay out, the queue goes back
+    assert not bench.view()["beds"] and bench.item(item["id"])["pending"] == 2
+    two = printer(bench, "Dos", **hand)
+    bed = planned(bench)[0]
+    bench.slice(bed["id"])
+    bench.start(bed["id"], force=True)
+    bench.control(bed["id"], "finish")
+    with pytest.raises(ValueError, match="how it came out"):
+        bench.remove_printer(two["id"])
+    bench.result(bed["id"], result="failed")
+    assert bench.item(item["id"])["pending"] == 2 and bench.remove_printer(two["id"])["ok"]
+
+
 def test_the_slicer_can_fail(bench, tmp_path, monkeypatch):
     fake_slicer(monkeypatch, fail="No layers")
     printer(bench)
