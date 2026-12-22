@@ -116,7 +116,7 @@ export default function UvInspection({ id }) {
   return (
     <section className="panel-white mt-4" data-uv-inspection>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">{tr("Atlas UV por material", "UV atlas by material")}</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Atlas UV por material", "UV atlas by material")}</h2>
         <button className="btn btn-sm" type="button" onClick={inspect} disabled={busy || packing}>
           {busy ? tr("Midiendo", "Measuring") : tr("Medir UV", "Measure UVs")}
         </button>

@@ -91,7 +91,7 @@ export default function GltfValidationPanel({ model }) {
   return (
     <section className="panel-white mt-4" id="gltf-panel" data-gltf-panel>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Validación glTF (Khronos)</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">Validación glTF (Khronos)</h2>
         <span className={`chip ${badge.cls}`} data-gltf-badge={summary?.state || "none"}>{badge.text}</span>
       </div>
       

@@ -192,7 +192,7 @@ export default function PieceVariants({ model, onPiece }) {
   const remove = (variant) => api.unlinkPiece(variant.id).then(() => { if (other === variant.id) setOther(null); return load(); }).catch((problem) => setError(problem.message));
   return <section className="panel-white mb-5" aria-labelledby="piece-title" data-piece={piece.base_id}>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="piece-title" className="text-[length:var(--hoard-f3)] font-semibold">{piece.count > 1 ? tr(`Variantes de la pieza (${piece.count})`, `Variants of this piece (${piece.count})`) : tr("Variantes de la pieza", "Variants of this piece")}</h2>
+      <h2 id="piece-title" className="text-[length:var(--hoard-f2)] font-semibold">{piece.count > 1 ? tr(`Variantes de la pieza (${piece.count})`, `Variants of this piece (${piece.count})`) : tr("Variantes de la pieza", "Variants of this piece")}</h2>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-sm" aria-expanded={open === "send"} onClick={() => toggle("send")}>{tr("Llevar a otra app", "Take to another app")}</button>
         <button type="button" className="btn btn-sm" aria-expanded={open === "link"} onClick={() => toggle("link")}>{tr("Añadir variante", "Add variant")}</button>

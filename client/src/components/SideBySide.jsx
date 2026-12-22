@@ -131,8 +131,8 @@ export default function SideBySide({ a, b }) {
 
   return <div>
     <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[length:var(--hoard-f2)]">
-      <label className="inline-flex items-center gap-1"><input type="checkbox" checked={colours} onChange={(event) => setColours(event.target.checked)} />{tr("Con colores", "Show colours")}</label>
-      <label className="inline-flex items-center gap-1"><input type="checkbox" checked={sameScale} onChange={(event) => setSameScale(event.target.checked)} />{tr("A la misma escala", "Same scale")}</label>
+      <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={colours} onChange={(event) => setColours(event.target.checked)} />{tr("Con colores", "Show colours")}</label>
+      <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={sameScale} onChange={(event) => setSameScale(event.target.checked)} />{tr("A la misma escala", "Same scale")}</label>
       <button type="button" className="btn btn-sm sm:ml-auto" onClick={() => controller.current?.fit()}>{tr("Encajar", "Fit")}</button>
     </div>
     <div ref={host} className="side-by-side" data-side-by-side={phase ? "loading" : "ready"}>

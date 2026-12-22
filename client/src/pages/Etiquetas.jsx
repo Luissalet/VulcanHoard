@@ -8,6 +8,7 @@ const STYLES = [["relief", tr("Relieve", "Raised")], ["engraved", tr("Hundido", 
 const MOUNTS = [["none", tr("Lisa", "Plain")], ["hole", tr("Agujero", "Hole")], ["tape", tr("Hueco para adhesivo", "Adhesive recess")]];
 const KEY = "vulcan.labels";
 const blank = () => ({ key: Math.random().toString(36).slice(2), title: "", line: "", target: "" });
+const EXAMPLE = [{ key: "example", target: "TALLER-07", title: tr("Tornillos M4", "M4 screws"), line: tr("Cajón 2", "Drawer 2") }];
 const START = { style: "relief", mount: "none", width: "", height: "", base: "#ffffff", code: "#111111", copies: 1, bed_x: 256, bed_y: 256 };
 
 function remembered() {
@@ -18,9 +19,9 @@ function Choice({ label, options, value, onChange }) {
   return (
     <div role="group" aria-label={label}>
       <span className="label">{label}</span>
-      <div className="flex flex-wrap gap-2">
+      <div className="h-seg reparte">
         {options.map(([id, text]) => (
-          <button key={id} type="button" className="btn" aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>
+          <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>
         ))}
       </div>
     </div>
@@ -50,7 +51,8 @@ export default function Etiquetas() {
   const turn = useRef(0);
   const change = (patch) => { setOpt({ ...opt, ...patch }); setMade(null); };
   const edit = (key, patch) => { setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r))); setMade(null); };
-  const wanted = body(rows, opt);
+  const written = rows.some((r) => r.target.trim());
+  const wanted = body(written ? rows : EXAMPLE, opt);       // until something is written, an example shows how it will look
   const signature = JSON.stringify(wanted);
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(opt)); } catch { /* private window */ } }, [opt]);
@@ -77,8 +79,8 @@ export default function Etiquetas() {
   const plates = plan?.plates || [];
   return (
     <div className="touch" lang={tr("es", "en")}>
-      <PageHeader title={tr("Etiquetas", "Labels")} />
-      <div className="grid gap-5 pt-3 lg:grid-cols-[minmax(320px,2fr)_minmax(0,3fr)]">
+      <PageHeader title={tr("Etiquetas", "Labels")}>{written && plan && !made && <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>{busy ? tr("Creando", "Creating") : tr("Crear", "Create")}</button>}</PageHeader>
+      <div className="dos-lados">
         <div className="grid min-w-0 content-start gap-4">
           {rows.map((r, i) => (
             <fieldset key={r.key} className="etiqueta-datos grid min-w-0 gap-3">
@@ -114,11 +116,12 @@ export default function Etiquetas() {
           {error && <p role="alert" className="mb-3" style={{ color: "var(--danger-ink)" }}>{error}</p>}
           {plates.map((plate, n) => (
             <figure key={n} className="mb-4 min-w-0">
-              <div className="labels-plate" dangerouslySetInnerHTML={{ __html: plate.svg }} />
+              <div className="labels-plate" data-ejemplo={written ? undefined : ""} dangerouslySetInnerHTML={{ __html: plate.svg }} />
+              {!written && <figcaption className="help mt-2">{tr("Ejemplo", "Example")}</figcaption>}
               {plates.length > 1 && <figcaption className="help mt-2">{tr("Placa", "Plate")} {n + 1}, {plate.count}</figcaption>}
             </figure>
           ))}
-          {plan && (
+          {plan && written && (
             <dl className="meta mb-4" style={{ maxWidth: 440 }}>
               {plan.labels.map((l, i) => <React.Fragment key={i}>
                 <dt>{l.title || l.code || `${tr("Etiqueta", "Label")} ${i + 1}`}</dt>
@@ -126,7 +129,6 @@ export default function Etiquetas() {
               </React.Fragment>)}
             </dl>
           )}
-          {plan && !made && <button type="button" className="btn btn-primary" disabled={busy} onClick={create}>{busy ? tr("Creando…", "Creating…") : tr("Crear", "Create")}</button>}
           {made && (
             <section className="panel" aria-live="polite">
               <h2>{made.count === 1 ? tr("Etiqueta creada", "Label created") : tr(`${made.count} etiquetas creadas`, `${made.count} labels created`)}</h2>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { api } from "../api.js";
+import { tr } from "../components/animationI18n.js";
 import { PageHeader } from "../components/ui.jsx";
 import { WEB_GLB_TO_MM, dispose, load, prepare } from "../components/Viewer.jsx";
 import { ImpostorField } from "../impostor.js";
@@ -79,7 +80,7 @@ export default function Mesa({ query }) {
     const models = data.models;
     const cols = Math.max(1, Math.ceil(Math.sqrt(models.length)));
     const rows = Math.max(1, Math.ceil(models.length / cols));
-    const table = new THREE.GridHelper(Math.max(cols, rows) * SPACING, Math.max(cols, rows), 0x4a4a47, 0x363634);
+    const table = new THREE.GridHelper(Math.max(cols, rows) * SPACING, Math.max(cols, rows), ...(document.documentElement.dataset.theme === "light" ? [0xb9b9b5, 0xc9c9c5] : [0x4a4a47, 0x363634]));
     table.rotation.x = Math.PI / 2;
     scene.add(table);
     const field = useImpostors ? new ImpostorField(scene, { grid: data.grid }) : null;
@@ -255,56 +256,49 @@ export default function Mesa({ query }) {
   };
   const apply = () => setSettings({ ...draft });
 
+  const baking = batch?.status === "running";
+  const say = (n) => n.toLocaleString(tr("es-ES", "en-GB"));
+
   return (
-    <div className="space-y-4">
-      <PageHeader title="Mesa 3D" />
-      <section className="panel-white space-y-3" aria-label="Opciones de la mesa">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="block"><span className="label">Modelos</span>
-            <select className="field" value={draft.count} onChange={(e) => setDraft({ ...draft, count: Number(e.target.value) })}>
-              {COUNTS.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select></label>
-          <label className="block"><span className="label">Nombre o ruta</span>
-            <input className="field" value={draft.q} placeholder="todos" onChange={(e) => setDraft({ ...draft, q: e.target.value })} /></label>
-          <label className="block"><span className="label">Colección</span>
-            <input className="field" value={draft.collection} placeholder="todas" onChange={(e) => setDraft({ ...draft, collection: e.target.value })} /></label>
-          <label className="block"><span className="label">Máximo de triángulos por modelo</span>
-            <select className="field" value={draft.maxTriangles} onChange={(e) => setDraft({ ...draft, maxTriangles: Number(e.target.value) })}>
-              {[[50_000, "50 000"], [200_000, "200 000"], [1_000_000, "1 millón"], [2_000_000, "2 millones"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-            </select></label>
-          <button type="button" className="btn btn-primary" onClick={apply}>Mostrar</button>
-        </div>
-        <div className="flex flex-wrap items-center gap-4 text-[length:var(--hoard-f2)]">
-          <label className="inline-flex items-center gap-2"><input type="checkbox" checked={settings.impostors} data-impostors-toggle
-            onChange={(e) => { setSettings({ ...settings, impostors: e.target.checked }); setDraft({ ...draft, impostors: e.target.checked }); }} />Usar impostores para los lejanos</label>
-          <label className="inline-flex items-center gap-2"><input type="checkbox" checked={settings.blend} disabled={!settings.impostors}
-            onChange={(e) => setSettings({ ...settings, blend: e.target.checked })} />Mezclar las tres vistas vecinas</label>
-          <label className="inline-flex items-center gap-2">Malla real a menos de
-            <input type="range" min={100} max={1500} step={20} value={settings.near} disabled={!settings.impostors}
-              onChange={(e) => setSettings({ ...settings, near: Number(e.target.value) })} /><span className="num">{settings.near} mm</span></label>
-          <label className="inline-flex items-center gap-2">Máximo de mallas reales
-            <input className="field num" style={{ width: 80 }} type="number" min={0} max={200} value={settings.maxMeshes} disabled={!settings.impostors}
-              onChange={(e) => setSettings({ ...settings, maxMeshes: Math.max(0, Number(e.target.value) || 0) })} /></label>
-          <button type="button" className="btn" onClick={() => setSpin(!spin)}>{spin ? "Parar el giro" : "Girar la cámara"}</button>
-        </div>
-        {data && (
-          <p className="help" data-impostor-ready={data.ready} data-impostor-total={data.total}>
-            {data.ready} de {data.total} modelos tienen impostor ({data.grid} × {data.grid} vistas).
-            {missing.length > 0 && settings.impostors && " Los que no lo tienen se dibujan siempre con su malla."}
-          </p>
-        )}
-        {missing.length > 0 && (
-          <button type="button" className="btn" disabled={batch?.status === "running"} onClick={bake}>
-            {batch?.status === "running" ? `Generando impostores… ${batch.done} de ${batch.total}` : `Generar los ${missing.length} impostores que faltan`}</button>
-        )}
-        {batch && batch.status !== "running" && <p className="help" role="status">Lote terminado: {batch.baked} generados, {batch.cached} ya estaban, {batch.failed.length} con error, {batch.seconds} s.</p>}
-        {error && <p role="alert" className="text-[length:var(--hoard-f2)]" style={{ color: "var(--danger-ink)" }}>{error}</p>}
-      </section>
-      <div ref={host} className="viewer" style={{ height: "68vh", minHeight: 360 }} aria-label="Mesa 3D" data-mesa-mode={settings.impostors ? "impostors" : "meshes"}>
-        <div className="hud">
-          {stats ? `${stats.fps} fps, ${stats.impostors} impostores, ${stats.meshes} mallas reales${stats.loading ? `, cargando ${stats.loading}` : ""}, ${stats.calls} llamadas de dibujo, ${stats.triangles.toLocaleString("es-ES")} triángulos`
-            : "Preparando la mesa"}
-        </div>
+    <div className="mesa-pagina">
+      <PageHeader title={tr("Mesa 3D", "3D Table")}>
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); apply(); }}>
+          <input type="search" className="field" style={{ width: 170 }} value={draft.q} placeholder={tr("Nombre o ruta", "Name or path")} aria-label={tr("Nombre o ruta", "Name or path")} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+          <input className="field" style={{ width: 130 }} value={draft.collection} placeholder={tr("Carpeta", "Folder")} aria-label={tr("Carpeta", "Folder")} onChange={(e) => setDraft({ ...draft, collection: e.target.value })} />
+          <select className="field" style={{ width: "auto" }} value={draft.count} aria-label={tr("Cuántas piezas", "How many parts")} onChange={(e) => setDraft({ ...draft, count: Number(e.target.value) })}>
+            {COUNTS.map((n) => <option key={n} value={n}>{tr(`Hasta ${say(n)}`, `Up to ${say(n)}`)}</option>)}
+          </select>
+          <button type="submit" className="btn btn-primary">{tr("Mostrar", "Show")}</button>
+        </form>
+      </PageHeader>
+      <div ref={host} className="mesa-escena" aria-label={tr("Mesa 3D", "3D Table")} data-mesa-mode={settings.impostors ? "impostors" : "meshes"}>
+        <details className="mesa-opciones">
+          <summary className="btn">{tr("Dibujo", "Drawing")}</summary>
+          <div className="h-suelto" aria-label={tr("Opciones de la mesa", "Table options")}>
+            <label className="opcion"><input type="checkbox" className="h-cas" checked={settings.impostors} data-impostors-toggle
+              onChange={(e) => { setSettings({ ...settings, impostors: e.target.checked }); setDraft({ ...draft, impostors: e.target.checked }); }} />{tr("Lejos, dibujar una imagen de la pieza", "Far away, draw a picture of the part")}</label>
+            <label className="opcion"><input type="checkbox" className="h-cas" checked={settings.blend} disabled={!settings.impostors}
+              onChange={(e) => setSettings({ ...settings, blend: e.target.checked })} />{tr("Mezclar las tres vistas más cercanas", "Blend the three nearest views")}</label>
+            <label className="regla"><span>{tr("Pieza entera a menos de", "Whole part closer than")}</span>
+              <input type="range" className="h-des" min={100} max={1500} step={20} value={settings.near} disabled={!settings.impostors}
+                onChange={(e) => setSettings({ ...settings, near: Number(e.target.value) })} /><span className="num">{settings.near} mm</span></label>
+            <label className="regla"><span>{tr("Piezas enteras a la vez", "Whole parts at once")}</span><i />
+              <input className="field num" type="number" min={0} max={200} value={settings.maxMeshes} disabled={!settings.impostors}
+                onChange={(e) => setSettings({ ...settings, maxMeshes: Math.max(0, Number(e.target.value) || 0) })} /></label>
+            <label className="regla"><span>{tr("Triángulos por pieza", "Triangles per part")}</span><i />
+              <select className="field" value={draft.maxTriangles} onChange={(e) => { const maxTriangles = Number(e.target.value); setDraft({ ...draft, maxTriangles }); setSettings({ ...settings, maxTriangles }); }}>
+                {[50_000, 200_000, 1_000_000, 2_000_000].map((v) => <option key={v} value={v}>{say(v)}</option>)}
+              </select></label>
+            {data && <p className="help num" data-impostor-ready={data.ready} data-impostor-total={data.total}>{tr(`${data.ready} de ${data.total} piezas con sus imágenes`, `${data.ready} of ${data.total} parts with their pictures`)}</p>}
+            {missing.length > 0 && <button type="button" className="btn" disabled={baking} onClick={bake}>
+              {baking ? tr(`Preparando ${batch.done} de ${batch.total}`, `Preparing ${batch.done} of ${batch.total}`) : tr(`Preparar las ${missing.length} que faltan`, `Prepare the ${missing.length} missing`)}</button>}
+            {batch && !baking && <p className="help num" role="status">{tr(`${batch.baked} preparadas, ${batch.cached} ya estaban, ${batch.failed.length} con error, ${batch.seconds} s`, `${batch.baked} prepared, ${batch.cached} already there, ${batch.failed.length} with errors, ${batch.seconds} s`)}</p>}
+            {stats && <p className="help num">{stats.fps} fps, {tr(`${stats.impostors} imágenes, ${stats.meshes} enteras, ${stats.calls} llamadas de dibujo, ${say(stats.triangles)} triángulos`, `${stats.impostors} pictures, ${stats.meshes} whole, ${stats.calls} draw calls, ${say(stats.triangles)} triangles`)}</p>}
+          </div>
+        </details>
+        <button type="button" className="btn mesa-giro" aria-pressed={spin} onClick={() => setSpin(!spin)}>{tr("Girar", "Turn")}</button>
+        {(!stats || stats.loading > 0) && !error && <span className="h-carga mesa-espera">{stats?.loading ? tr(`Cargando ${stats.loading}`, `Loading ${stats.loading}`) : tr("Preparando la mesa", "Setting the table")}</span>}
+        {error && <p role="alert" className="mesa-espera" style={{ color: "var(--danger-ink)" }}>{error}</p>}
       </div>
     </div>
   );

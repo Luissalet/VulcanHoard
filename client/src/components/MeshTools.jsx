@@ -46,11 +46,11 @@ export function SimplifyPanel({ model, onCreated }) {
   const after = result?.saved ? api.thumbUrl({ id: result.id, has_thumb: true, sha256: String(result.seconds) }) : result?.preview_png;
   return (
     <section className="panel-white mt-4" data-simplify-panel>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Simplificar (LOD)</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Simplificar (LOD)</h2>
       <div className="mt-3 grid gap-3">
         <div>
           <label className="label" htmlFor="lod-ratio">Triángulos que se conservan: {percent} %, {num(model.triangles)} → ~{num(expected)}</label>
-          <input id="lod-ratio" type="range" min="1" max="100" step="1" value={percent} onChange={(e) => setPercent(Number(e.target.value))} className="w-full" />
+          <input id="lod-ratio" type="range" className="h-des" min="1" max="100" step="1" value={percent} onChange={(e) => setPercent(Number(e.target.value))} className="w-full" />
         </div>
         <div className="flex flex-wrap items-center gap-4 text-[length:var(--hoard-f2)]">
           <label className="inline-flex items-center gap-2">Modo
@@ -59,9 +59,9 @@ export function SimplifyPanel({ model, onCreated }) {
               <option value="sloppy">Rápido y tosco (sloppy)</option>
             </select>
           </label>
-          <label className="inline-flex items-center gap-2"><input type="checkbox" checked={borders} onChange={(e) => setBorders(e.target.checked)} />Mantener bordes</label>
+          <label className="inline-flex items-center gap-2"><input type="checkbox" className="h-cas" checked={borders} onChange={(e) => setBorders(e.target.checked)} />Mantener bordes</label>
           <label className="inline-flex items-center gap-2" title="Máximo de la desviación superficial medida (Hausdorff a dos lados sobre muestras), el mismo «Error medido máx.» que se muestra al terminar. Se mide y se ajusta el motor hasta cumplirlo; si no se puede, no se guarda.">
-            <input type="checkbox" checked={useError} onChange={(e) => setUseError(e.target.checked)} />Desviación máxima de la superficie
+            <input type="checkbox" className="h-cas" checked={useError} onChange={(e) => setUseError(e.target.checked)} />Desviación máxima de la superficie
             <input type="number" className="field" style={{ width: 90 }} min="0" step="0.01" value={error} disabled={!useError} onChange={(e) => setError(e.target.value)} aria-label="Desviación máxima en mm" /> mm
           </label>
         </div>
@@ -137,7 +137,7 @@ export function LookPanel({ model }) {
   }, [model.id]);
   return (
     <section className="panel-white" data-look-panel>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Vistas y comprobación</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Vistas y comprobación</h2>
       {scene?.warnings?.length > 0 ? (
         <ul className="mt-2 list-disc pl-5 text-[length:var(--hoard-f1)]" style={{ color: "var(--warn-ink, var(--danger-ink))" }}>{scene.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
       ) : scene && <p className="help mt-1">Sin avisos: malla {scene.watertight ? "estanca" : "abierta"}, {scene.bodies} cuerpo{scene.bodies === 1 ? "" : "s"}.</p>}
@@ -185,12 +185,12 @@ export function PhotosPanel({ model }) {
   const shown = result?.photos || sets[0]?.photos || [];
   return (
     <section className="panel-white" data-photos-panel>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Fotos para la ficha (Blender)</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Fotos para la ficha (Blender)</h2>
       
       {status && !status.available && <p className="help mt-1" style={{ color: "var(--danger-ink)" }}>{status.note}</p>}
       <div className="mt-3 flex flex-wrap gap-3 text-[length:var(--hoard-f2)]" role="group" aria-label="Ángulos">
         {PHOTO_VIEWS.map(([key, label]) => (
-          <label key={key} className="inline-flex items-center gap-1"><input type="checkbox" checked={views.includes(key)} onChange={() => toggle(key)} />{label}</label>
+          <label key={key} className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={views.includes(key)} onChange={() => toggle(key)} />{label}</label>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-[length:var(--hoard-f2)]">
@@ -201,7 +201,7 @@ export function PhotosPanel({ model }) {
         </label>
         <label className="inline-flex items-center gap-2">Filamento<input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Color del filamento" /></label>
         <label className="inline-flex items-center gap-2">Fondo<input type="color" value={background} disabled={transparent} onChange={(e) => setBackground(e.target.value)} aria-label="Color del fondo" /></label>
-        <label className="inline-flex items-center gap-2"><input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} />PNG transparente</label>
+        <label className="inline-flex items-center gap-2"><input type="checkbox" className="h-cas" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} />PNG transparente</label>
         <label className="inline-flex items-center gap-2">Tamaño
           <select className="field" style={{ width: "auto" }} value={size} onChange={(e) => setSize(e.target.value)}>
             {[512, 1024, 1600, 2048].map((s) => <option key={s} value={s}>{s} px</option>)}
@@ -245,7 +245,7 @@ export function WebGlbPanel({ model, onPreview }) {
   };
   return (
     <section className="panel-white" data-webglb-panel>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">GLB comprimido para la web</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">GLB comprimido para la web</h2>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-sm" onClick={build}>Exportar GLB web</button>
         {result && <a className="btn btn-sm" href={api.webGlbUrl(model.id)} download>Descargar ({bytes(result.bytes)})</a>}

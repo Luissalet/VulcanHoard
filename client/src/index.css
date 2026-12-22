@@ -294,7 +294,83 @@ hoard-links { display: block; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
+/* ── Albums and folders: a strip of their parts ── */
+.seccion { padding-top: 14px; }
+.seccion > h2 { font-size: var(--hoard-f2); line-height: 24px; }
+.album { padding: 8px 0 10px; border-bottom: 1px solid var(--hoard-linea-suave); }
+.album-cab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 28px; }
+.album-cab > .pieza-nombre { flex: 0 1 auto; field-sizing: content; min-width: 90px; margin-left: -8px; font-size: var(--hoard-f2); }
+.album-cab > .help { margin-right: auto; }
+.album-nombre { font-weight: 600; text-decoration: none; }
+.album-nombre:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tira { display: flex; align-items: flex-end; gap: 14px; margin-top: 4px; overflow: hidden; }
+.tira .thumb { flex: 0 0 74px; width: 74px; }
+.tira:hover .thumb img { filter: brightness(1.06); }
+.album-piezas { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 14px; margin: 10px 0 4px; padding: 0; list-style: none; }
+.album-piezas li { position: relative; min-width: 0; }
+.album-piezas a { display: block; text-decoration: none; }
+.album-piezas b { display: block; font-weight: 500; font-size: var(--hoard-f1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.album-piezas li > .btn { position: absolute; right: 0; top: 0; opacity: 0; }
+.album-piezas li:hover > .btn, .album-piezas li > .btn:focus-visible { opacity: 1; }
+.buscador { position: relative; max-width: 420px; margin-top: 8px; }
+.buscador-lista { display: grid; margin-top: 4px; }
+.buscador-lista .h-fila { height: 38px; } .buscador-lista .thumb { width: 32px; flex: none; }
+
+/* ── A list and what is chosen in it ── */
+.lista-ficha { display: flex; flex-direction: column; height: 100%; padding-bottom: 0 !important; }
+.lista-ficha > .lista-ficha-cuerpo { flex: 1; min-height: 0; margin: 0 !important; max-width: none !important; display: grid; grid-template-columns: minmax(0, 1fr) 420px; }
+.lista-ficha-lista { min-width: 0; overflow: auto; padding-bottom: 72px; }
+.lista-ficha-lista .vacio { padding: 24px 16px; }
+.lista-ficha-lista tr { cursor: pointer; }
+.lista-ficha-pie { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px; }
+.lista-ficha-detalle { overflow: auto; border-left: 1px solid var(--hoard-linea); background: var(--hoard-alza); }
+.ficha-texto { display: grid; align-content: start; gap: 12px; padding: 12px 16px 80px; max-width: 760px; }
+.ficha-texto .label { display: flex; justify-content: space-between; gap: 12px; }
+.ficha-cab { display: flex; align-items: center; gap: 10px; }
+.incidencias { margin: 0; padding: 8px 12px; list-style: none; border-radius: var(--hoard-r2); background: var(--hoard-peligro-velo); color: var(--hoard-peligro-tinta); font-size: var(--hoard-f1); line-height: 19px; }
+.solo-movil { display: none; }
+
+/* ── What is asked on the left, what comes out on the right ── */
+.dos-lados { display: grid; grid-template-columns: 344px minmax(0, 1fr); gap: 28px; padding-top: 14px; }
+.dos-lados.mitades { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.dos-lados > * > .panel-white:first-child, .dos-lados > * > .panel:first-child { border-top: 0; padding-top: 0; }
+.dos-lados table { width: 100%; font-size: var(--hoard-f1); } .dos-lados th { text-align: left; font-weight: 500; color: var(--hoard-tinta-3); } .dos-lados th, .dos-lados td { padding: 4px 8px 4px 0; }
+.reparte { display: flex; } .reparte > button { flex: 1 1 auto; padding: 0 6px; white-space: nowrap; }
+.opcion { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.regla { display: grid; grid-template-columns: 150px minmax(0, 1fr) 106px; gap: 10px; align-items: center; min-height: 28px; }
+.regla > span:first-child { color: var(--hoard-tinta-2); } .regla > .num { text-align: right; }
+
+.cuentas { display: flex; flex-wrap: wrap; gap: 6px 34px; margin: 0 0 12px; }
+.cuentas dt { font-size: var(--hoard-f1); color: var(--hoard-tinta-3); } .cuentas dd { margin: 0; font-size: var(--hoard-f4); line-height: 26px; font-weight: 600; }
+.saltados { margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--hoard-f1); line-height: 20px; color: var(--hoard-tinta-2); overflow-wrap: anywhere; }
+.saltados b { color: var(--hoard-tinta); font-weight: 500; }
+.aviso-hecho { padding: 0 0 12px; margin-bottom: 12px; border-bottom: 1px solid var(--hoard-linea-suave); }
+.destino td { height: auto; padding-block: 7px; vertical-align: top; white-space: normal; } .destino td > b { display: block; font-weight: 500; }
+.entra { display: inline-block; margin: 0 14px 2px 0; }
+
+/* ── The table fills the window ── */
+.mesa-pagina { display: flex; flex-direction: column; height: 100%; padding-bottom: 0 !important; }
+.mesa-pagina > .mesa-escena { position: relative; flex: 1; min-height: 0; margin: 0 !important; max-width: none !important; overflow: hidden; }
+.mesa-escena > canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; outline: none; }
+.mesa-opciones, .mesa-giro { position: absolute; z-index: 2; bottom: 12px; }
+.mesa-opciones { left: 12px; } .mesa-giro { left: 92px; }
+.mesa-opciones > summary { list-style: none; } .mesa-opciones > summary::-webkit-details-marker { display: none; }
+.mesa-opciones[open] > summary { color: var(--hoard-acento-tinta); }
+.mesa-opciones > .h-suelto { position: absolute; left: 0; bottom: 38px; display: grid; gap: 6px; width: min(400px, calc(100vw - 24px)); padding: 12px 14px; }
+.mesa-espera { position: absolute; z-index: 2; left: 16px; top: 14px; }
+
+@media (max-width: 1000px) {
+  .lista-ficha > .lista-ficha-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .lista-ficha[data-abierta] .lista-ficha-lista, .lista-ficha:not([data-abierta]) .lista-ficha-detalle, .lista-ficha[data-abierta] > .cabecera { display: none; }
+  .lista-ficha-detalle { border-left: 0; background: none; }
+  .solo-movil { display: inline-flex; }
+  .dos-lados, .dos-lados.mitades { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .album-piezas li > .btn { opacity: 1; }
+}
+
 /* ── Labels and printing again ── */
+.labels-plate { max-width: 460px; }
+.labels-plate[data-ejemplo] { opacity: .55; }
 .labels-plate svg { display: block; width: 100%; height: auto; max-height: 60vh; }
 .etiqueta-datos { margin: 0; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--hoard-linea-suave); }
 @media (max-width: 767px) { .touch .btn, .touch .field { min-height: 44px; } .touch .field[type="color"] { height: 44px !important; } }

@@ -53,6 +53,7 @@ def test_build_edit_conflict_and_penetration_in_the_browser(server, tmp_path):
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(server + '/')
+        page.click('[data-tab=assembly]')
         page.click('#asm-example-box')
         page.wait_for_function("document.getElementById('asm-spec').value.includes('board_lid_gap')")
         page.click('#asm-create')
@@ -112,6 +113,7 @@ def test_angle_point_relations_and_thread_clearance_in_the_browser(server):
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(server + '/')
+        page.click('[data-tab=assembly]')
         page.click('#asm-example-hinge')
         page.wait_for_function("document.getElementById('asm-spec').value.includes('hinge_pin')")
         page.click('#asm-create')

@@ -59,7 +59,7 @@ export default function CadFitPanel({ info, canApply, onApply }) {
         <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
           <legend className="label">Parámetros que pueden cambiar (hasta cuatro)</legend>
           {params.map(p => <div key={p.name}>
-            <label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={Object.hasOwn(bounds, p.name)} disabled={!Object.hasOwn(bounds, p.name) && Object.keys(bounds).length >= 4}
+            <label className="flex min-h-8 items-center gap-2"><input type="checkbox" className="h-cas" checked={Object.hasOwn(bounds, p.name)} disabled={!Object.hasOwn(bounds, p.name) && Object.keys(bounds).length >= 4}
               onChange={() => toggle(bounds, p.name, { min: p.min ?? "", max: p.max ?? "" }, setBounds)} /><span>{p.name}, {p.value} {p.unit}</span></label>
             {Object.hasOwn(bounds, p.name) && <div className="grid gap-2 sm:grid-cols-2">
               {["min", "max"].map(key => <label key={key}><span className="label">{p.name}: {key === "min" ? "mínimo" : "máximo"}</span><input className="field" required type="number" step="any" min={p.min ?? undefined} max={p.max ?? undefined} value={bounds[p.name][key]} onChange={e => { setBounds({ ...bounds, [p.name]: { ...bounds[p.name], [key]: e.target.value } }); clear(); }} /></label>)}
@@ -69,7 +69,7 @@ export default function CadFitPanel({ info, canApply, onApply }) {
         <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
           <legend className="label">Medidas que deben coincidir</legend>
           <div className="grid gap-2 sm:grid-cols-2">{metrics.map(([key, label, fallback]) => <div key={key}>
-            <label className="flex min-h-8 items-center gap-2"><input type="checkbox" checked={key in tolerances} onChange={() => toggle(tolerances, key, fallback, setTolerances)} />{label}</label>
+            <label className="flex min-h-8 items-center gap-2"><input type="checkbox" className="h-cas" checked={key in tolerances} onChange={() => toggle(tolerances, key, fallback, setTolerances)} />{label}</label>
             {key in tolerances && <label><span className="label">Tolerancia, {label}</span><input className="field" type="number" min="0.000001" step="any" required value={tolerances[key]} onChange={e => { setTolerances({ ...tolerances, [key]: e.target.value }); clear(); }} /></label>}
           </div>)}</div>
         </fieldset>

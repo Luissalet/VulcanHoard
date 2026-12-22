@@ -2,7 +2,7 @@ import React from "react";
 import { api } from "../api.js";
 import { tr } from "./animationI18n.js";
 import { FormatChip } from "./ui.jsx";
-import { day, dims, num } from "../format.js";
+import { day, dims, num, folder } from "../format.js";
 
 export function Thumb({ model, className = "" }) {
   const url = api.thumbUrl(model);
@@ -64,7 +64,7 @@ export function ModelTable({ models, sort, onSort }) {
       <td className="h-num">{dims(model)}</td>
       <td className="h-num hidden lg:table-cell">{model.volume_cm3 != null ? `${num(model.volume_cm3, 1)} cm³` : ""}</td>
       <td className="h-num hidden lg:table-cell">{num(model.triangles)}</td>
-      <td className="hidden lg:table-cell">{model.collection}</td>
+      <td className="hidden lg:table-cell">{folder(model.collection)}</td>
       <td className="hidden lg:table-cell num">{day(model.file_modified_at)}</td>
       <td><span className="inline-flex gap-1"><FormatChip format={model.format} />{model.has_listing && <span className="h-ins hidden sm:inline-flex">{tr("Con ficha", "Listed")}</span>}<Warning model={model} /></span></td>
     </tr>)}</tbody>

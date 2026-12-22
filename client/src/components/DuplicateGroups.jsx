@@ -29,7 +29,7 @@ export default function DuplicateGroups() {
     <button type="button" className="btn btn-sm" aria-expanded={open} aria-controls="duplicate-groups"
       onClick={() => { invalidate(); setOpen(value => !value); }}>{tr("Ver por grupos", "See by groups")}</button>
     {open && <section id="duplicate-groups" data-copilot-editor="duplicate_groups" className="panel-white mt-3">
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">{tr("Grupos de copias", "Groups of copies")}</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Grupos de copias", "Groups of copies")}</h2>
       
       <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={query}>
         <label className="min-w-0"><span className="label">{tr("Qué comparten", "What they share")}</span><select className="field" data-copilot-field="kind" value={kind}

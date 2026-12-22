@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { Empty, ErrorList, PageHeader, Progress, Switch } from "../components/ui.jsx";
-import { PHASE_LABEL, THUMB_MODES, bytes, duration, num, when } from "../format.js";
+import { PHASE_LABEL, THUMB_MODES, bytes, duration, num, when, folder } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import { Fold } from "../components/PartSheet.jsx";
 import { tr } from "../components/animationI18n.js";
@@ -77,7 +77,7 @@ export default function Carpetas() {
             <section key={r.id} className="panel-white">
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1 basis-[320px]">
-                  <h2 className="text-[length:var(--hoard-f3)] font-semibold">{r.name}</h2>
+                  <h2 className="text-[length:var(--hoard-f2)] font-semibold">{folder(r.name)}</h2>
                   <div className="help truncate font-mono text-[length:var(--hoard-f1)]">{r.path}</div>
                   <div className="help mt-1 num">
                     {num(s.models ?? 0)} modelos, {bytes(s.bytes ?? 0)}, {num(s.triangles ?? 0)} triángulos{s.errors ? `, ${s.errors} con error` : ""}{s.skipped ? `, ${s.skipped} sin analizar (demasiado grandes)` : ""}, último escaneo {when(r.last_scanned_at)}

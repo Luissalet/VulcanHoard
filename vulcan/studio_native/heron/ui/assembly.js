@@ -2,7 +2,7 @@
 (() => {
   const el = (id) => document.getElementById(id);
   const make = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined && text !== null) n.textContent = String(text); if (cls) n.className = cls; return n; };
-  const fmt = (v, d = 3) => (typeof v === 'number' ? (Math.abs(v) < 1e-9 ? '0' : v.toFixed(d)) : (v ?? '—'));
+  const fmt = (v, d = 3) => (typeof v === 'number' ? (Math.abs(v) < 1e-9 ? '0' : v.toFixed(d)) : (v ?? ''));
   const STATUS = {
     solved: 'Resuelto: todas las relaciones se cumplen y no quedan movimientos libres',
     under_constrained: 'Grados de libertad restantes: las relaciones se cumplen pero hay movimientos libres',
@@ -26,7 +26,7 @@
     const buttons = [...document.querySelectorAll('#assembly button')];
     buttons.forEach((b) => (b.disabled = true));
     el('asm-status').textContent = 'Resolviendo y comprobando…';
-    try { await fn(); if (el('asm-status').textContent === 'Resolviendo y comprobando…') el('asm-status').textContent = 'Listo.'; }
+    try { await fn(); if (el('asm-status').textContent === 'Resolviendo y comprobando…') el('asm-status').textContent = ''; }
     catch (e) { el('asm-status').textContent = e.message; }
     finally { buttons.forEach((b) => (b.disabled = false)); }
   }
@@ -37,7 +37,7 @@
     const wrap = make('div', null, 'tablewrap'), t = make('table'), head = make('tr');
     headers.forEach((h) => head.append(make('th', h)));
     t.append(head);
-    rows.forEach((cells) => { const tr = make('tr'); cells.forEach((c) => { const td = make('td'); if (c instanceof Node) td.append(c); else td.textContent = c ?? '—'; tr.append(td); }); t.append(tr); });
+    rows.forEach((cells) => { const tr = make('tr'); cells.forEach((c) => { const td = make('td'); if (c instanceof Node) td.append(c); else td.textContent = c ?? ''; tr.append(td); }); t.append(tr); });
     wrap.append(t);
     return wrap;
   }
@@ -83,8 +83,8 @@
   }
 
   function revisionCheck(row) {
-    const box = make('details'), summary = make('summary', 'Comprobar otra revisión de un componente sin realinearla');
-    box.append(summary, make('p', 'La revisión nueva se coloca en la misma posición guardada del ensamblaje. No se vuelve a resolver ni se ajusta, para no ocultar choques.', 'muted'));
+    const box = make('details'), summary = make('summary', 'Probar otra revisión de una pieza');
+    box.append(summary, make('p', 'Se coloca donde estaba la anterior, para ver si choca.', 'muted'));
     const select = make('select'); select.setAttribute('aria-label', 'Componente a sustituir');
     row.spec.components.forEach((c) => { const o = make('option', c.id); o.value = c.id; select.append(o); });
     const source = make('textarea'); source.setAttribute('aria-label', 'Origen de la revisión'); source.id = 'asm-check-source';
@@ -113,7 +113,7 @@
     current = row;
     const out = el('asm-output'); out.replaceChildren();
     const r = row.result || {};
-    out.append(make('h3', row.spec.title + ' · revisión ' + row.revision));
+    out.append(make('h3', row.spec.title + ', revisión ' + row.revision));
     if (row.state !== 'finished') { out.append(make('p', 'Estado: ' + row.state + (r.error ? ' — ' + r.error : ''), 'bad')); return; }
     const badge = make('span', STATUS[r.status] || r.status, 'badge ' + r.status); badge.id = 'asm-badge'; badge.dataset.status = r.status;
     out.append(badge);
@@ -138,8 +138,8 @@
     }
     out.append(views);
     out.append(make('h4', 'Relaciones y residuos'));
-    const wanted = (x) => (x.value_deg !== undefined ? fmt(x.value_deg, 3) + '°' : x.value_mm !== undefined ? fmt(x.value_mm, 3) + ' mm' : '—');
-    out.append(table(['Relación', 'Tipo', 'A', 'B', 'Valor', 'Estado', 'Residuo (mm)', 'Residuo (°)'], r.relations.map((x) => [x.id, TYPE[x.type] || x.type, x.a || x.component, x.b || '', wanted(x), stateCell(x.state), x.type === 'clearance' ? 'mín ' + fmt(x.min_mm) + ' · medido ' + fmt(x.measured_gap_mm) : fmt(x.residual_mm, 6), fmt(x.residual_deg, 6)])));
+    const wanted = (x) => (x.value_deg !== undefined ? fmt(x.value_deg, 3) + '°' : x.value_mm !== undefined ? fmt(x.value_mm, 3) + ' mm' : '');
+    out.append(table(['Relación', 'Tipo', 'A', 'B', 'Valor', 'Estado', 'Residuo (mm)', 'Residuo (°)'], r.relations.map((x) => [x.id, TYPE[x.type] || x.type, x.a || x.component, x.b || '', wanted(x), stateCell(x.state), x.type === 'clearance' ? 'mín ' + fmt(x.min_mm) + ', medido ' + fmt(x.measured_gap_mm) : fmt(x.residual_mm, 6), fmt(x.residual_deg, 6)])));
     if (r.fasteners && r.fasteners.checked_screws) {
       out.append(make('h4', 'Roscas y agujeros de paso'));
       if (!r.fasteners.findings.length) out.append(make('p', 'Los tornillos con rosca declarada no atraviesan ningún agujero con medida conocida.', 'muted'));
@@ -161,7 +161,7 @@
       out.append(make('p', moved.length ? 'Ejes de montaje desplazados respecto a la revisión anterior: ' + moved.map((m) => m.reference + ' ' + fmt(m.axis_shift_mm) + ' mm').join(', ') : 'Los ejes de montaje se conservan respecto a la revisión anterior.', moved.length ? 'warn' : 'ok'));
     }
     const changes = Object.values(r.components).filter((c) => c.reference_changes && (c.reference_changes.invalidated.length || c.reference_changes.moved_in_part.length));
-    if (changes.length) out.append(table(['Componente', 'Referencias invalidadas', 'Referencias movidas en la pieza'], changes.map((c) => [c.id, c.reference_changes.invalidated.join(', ') || '—', c.reference_changes.moved_in_part.join(', ') || '—'])));
+    if (changes.length) out.append(table(['Componente', 'Referencias invalidadas', 'Referencias movidas en la pieza'], changes.map((c) => [c.id, c.reference_changes.invalidated.join(', ') || '', c.reference_changes.moved_in_part.join(', ') || ''])));
     out.append(make('h4', 'Componentes y posiciones'));
     out.append(table(['Componente', 'Origen', 'Revisión', 'Posición (mm)', 'Giro XYZ (°)'], Object.values(r.components).map((c) => [c.name, c.source.kind === 'family' ? c.source.family : c.source.kind === 'build' ? 'pieza ' + c.source.build_id : 'malla', (c.revision.digest || c.revision.step_sha256 || '').slice(0, 12), c.pose.translation_mm.map((v) => fmt(v, 3)).join(', '), c.pose.rotation_deg_xyz.map((v) => fmt(v, 2)).join(', ')])));
     const actions = make('div', null, 'actions');
@@ -176,17 +176,17 @@
     setSpec(row.spec);
   }
 
-  el('asm-example-box').onclick = () => busy(async () => { setSpec((await loadFamilies()).examples.box_board_lid); el('asm-status').textContent = 'Ejemplo cargado: pulsa «Resolver y guardar».'; });
-  el('asm-example-bracket').onclick = () => busy(async () => { setSpec((await loadFamilies()).examples.bracket_screw); el('asm-status').textContent = 'Ejemplo cargado: pulsa «Resolver y guardar».'; });
-  el('asm-example-hinge').onclick = () => busy(async () => { setSpec((await loadFamilies()).examples.hinge_panel); el('asm-status').textContent = 'Ejemplo cargado: pulsa «Resolver y guardar».'; });
+  el('asm-example-box').onclick = () => busy(async () => { setSpec((await loadFamilies()).examples.box_board_lid); el('asm-status').textContent = ''; });
+  el('asm-example-bracket').onclick = () => busy(async () => { setSpec((await loadFamilies()).examples.bracket_screw); el('asm-status').textContent = ''; });
+  el('asm-example-hinge').onclick = () => busy(async () => { setSpec((await loadFamilies()).examples.hinge_panel); el('asm-status').textContent = ''; });
   el('asm-create').onclick = () => busy(async () => { show(await call('/api/assemblies', { request_id: crypto.randomUUID(), spec: JSON.parse(el('asm-spec').value) })); });
   el('asm-list').onclick = () => busy(async () => {
     const out = el('asm-output'); out.replaceChildren();
     const rows = (await call('/api/assemblies')).assemblies;
     if (!rows.length) out.append(make('p', 'Todavía no hay ensamblajes guardados.'));
-    rows.forEach((a) => { const b = make('button', `${a.title} · r${a.revision} · ${a.status || a.state}`, 'secondary'); b.onclick = () => busy(async () => show(await call('/api/assemblies/' + encodeURIComponent(a.id)))); out.append(b); });
+    rows.forEach((a) => { const b = make('button', `${a.title}, r${a.revision}, ${a.status || a.state}`, 'secondary'); b.onclick = () => busy(async () => show(await call('/api/assemblies/' + encodeURIComponent(a.id)))); out.append(b); });
   });
   const opened = new URLSearchParams(location.search).get('assembly');
   if (opened) busy(async () => show(await call('/api/assemblies/' + encodeURIComponent(opened))));
-  window.heronAssembly = { current: () => current };
+  window.heronAssembly = { current: () => current, show };
 })();

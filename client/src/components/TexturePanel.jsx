@@ -76,7 +76,7 @@ export default function TexturePanel({ model, onPreview }) {
   const progress = job?.progress?.total ? Math.round((100 * job.progress.done) / job.progress.total) : 0;
   return (
     <section className="panel-white" data-texture-panel>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Texturizar con IA (proyección de vistas)</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Texturizar con IA (proyección de vistas)</h2>
       
       <div className="mt-2 flex flex-wrap gap-2 text-[length:var(--hoard-f1)]" data-texture-status>
         <span className={`chip ${status?.blender?.available ? "chip-ok" : "chip-warn"}`}>Blender {status ? (status.blender.available ? "listo" : "no encontrado") : "…"}</span>

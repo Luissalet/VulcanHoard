@@ -100,7 +100,7 @@ function ParametersPanel({ parameters, busy, ready, onApply }) {
     .map((p) => [p.name, Number(values[p.name])]));
   return (
     <section className="panel-white space-y-3" aria-labelledby="code-params" data-parameters>
-      <h2 id="code-params" className="text-[length:var(--hoard-f3)] font-semibold">{tr("Parámetros con nombre", "Named parameters")}</h2>
+      <h2 id="code-params" className="text-[length:var(--hoard-f2)] font-semibold">{tr("Parámetros con nombre", "Named parameters")}</h2>
       
       <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" }}>
         {top.map((p) => (
@@ -208,42 +208,23 @@ export default function Codigo({ param }) {
   const ready = status?.ready;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4" lang={tr("es", "en")}>
-      <PageHeader
-        title={tr("Modelar con código", "Model with code")}
-        description={tr(
-          "Describe la pieza y un modelo de lenguaje escribe un programa sand3d. El programa se ejecuta en un entorno aislado. La biblioteca guarda la pieza validada en STL y GLB junto con el código, que puedes editar y volver a ejecutar.",
-          "Describe the part and a language model writes a sand3d program. The program runs in an isolated environment. The library saves the validated part in STL and GLB along with the code, which you can edit and run again.",
-        )}
-      />
-
+    <div lang={tr("es", "en")}>
+      <PageHeader title={tr("Modelar con código", "Model with code")} />
+      <div className="dos-lados">
+        <div className="min-w-0">
       {status && !ready && (
         <section className="panel-white space-y-2" aria-labelledby="code-engine">
-          <h2 id="code-engine" className="text-[length:var(--hoard-f3)] font-semibold">{tr("El motor sand3d no está instalado", "The sand3d engine is not installed")}</h2>
-          <p className="help">{tr(
-            "El motor utiliza un entorno independiente con Python 3.11 o 3.13 y el paquete sand3d, que incluye el módulo bpy de Blender (unos 350 MB).",
-            "The engine uses a separate environment with Python 3.11 or 3.13 and the sand3d package, which includes Blender’s bpy module (about 350 MB).",
-          )}</p>
+          <h2 id="code-engine" className="text-[length:var(--hoard-f2)] font-semibold">{tr("El motor sand3d no está instalado", "The sand3d engine is not installed")}</h2>
+          <p className="help">{tr("Ocupa unos 350 MB y se instala aparte.", "It takes about 350 MB and is installed apart.")}</p>
           <button type="button" className="btn btn-primary" disabled={status.install?.status === "running"} onClick={install}>{status.install?.status === "running" ? tr("Instalando", "Installing") : tr("Instalar el motor", "Install engine")}</button>
           {status.install?.log?.length > 0 && <pre className="help" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{status.install.log.join("\n")}</pre>}
         </section>
       )}
-      {status && ready && (
-        <p className="help">
-          {status.engine.unverified
-            ? tr("Motor instalado. Se agotó la espera al comprobar la versión.", "Engine installed. The version check timed out.")
-            : tr("Motor", "Engine") + `: sand3d ${status.engine.sand3d}, Blender bpy ${status.engine.bpy}.`}{" "}
-          {status.llm.available
-            ? tr("Modelo de lenguaje", "Language model") + `: ${status.llm.model}.`
-            : tr("Ahora mismo no hay un modelo de lenguaje disponible. Puedes escribir el código a mano.", "The language model is unavailable. You can write the code by hand.")}
-        </p>
-      )}
-
       <section className="panel-white space-y-3" aria-labelledby="code-describe">
-        <h2 id="code-describe" className="text-[length:var(--hoard-f3)] font-semibold">{modeled ? tr("Describir otra pieza", "Describe another part") : tr("Describe la pieza", "Describe the part")}</h2>
-        <label className="block"><span className="label">{tr("Descripción (con medidas en mm)", "Description (with dimensions in mm)")}</span>
+        <h2 id="code-describe" className="text-[length:var(--hoard-f2)] font-semibold">{modeled ? tr("Describir otra pieza", "Describe another part") : tr("Describe la pieza", "Describe the part")}</h2>
+        <label className="block"><span className="label">{tr("Qué es, con sus medidas", "What it is, with its sizes")}</span>
           <textarea className="field" rows={3} maxLength={2000} placeholder={tr("Soporte de pared para un mando de consola, 3 mm de grosor", "Wall mount for a game controller, 3 mm thick")} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-        <label className="block"><span className="label">{tr("Nombre en la biblioteca (opcional)", "Library name (optional)")}</span>
+        <label className="block"><span className="label">{tr("Nombre", "Name")}</span>
           <input className="field" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></label>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" disabled={!!busy || !ready || description.trim().length < 3}
@@ -282,10 +263,34 @@ export default function Codigo({ param }) {
         )}
       </section>
 
+      {modeled && !dirty && <ParametersPanel parameters={info.parameters} busy={busy} ready={ready} onApply={(params) => runNow("params", { params })} />}
+
+      {modeled && (
+        <section className="panel-white space-y-3" aria-labelledby="code-edit">
+          <h2 id="code-edit" className="text-[length:var(--hoard-f2)] font-semibold">{tr("Cambiar hablando", "Edit by instruction")}</h2>
+          <label className="block"><span className="label">{tr("Instrucción", "Instruction")}</span>
+            <input className="field" maxLength={2000} placeholder={tr("Hazla 5 mm más gruesa y añade dos agujeros de 4 mm", "Make it 5 mm thicker and add two 4 mm holes")} value={instruction} onChange={(event) => setInstruction(event.target.value)} /></label>
+          <button type="button" className="btn" disabled={!!busy || !ready || instruction.trim().length < 3 || dirty} onClick={() => startJob("edit", () => api.codeEdit(modelId, instruction.trim()))}>{busy === "edit" ? tr("Aplicando", "Applying") : tr("Aplicar el cambio", "Apply change")}</button>
+          {dirty && <p className="help">{tr("Tienes cambios sin ejecutar en el código: ejecútalos o vuelve al código guardado.", "Run the edited code or revert to the saved version before applying an instruction.")}</p>}
+        </section>
+      )}
+      {status && ready && (
+        <p className="help">
+          {status.engine.unverified
+            ? tr("Motor instalado. Se agotó la espera al comprobar la versión.", "Engine installed. The version check timed out.")
+            : tr("Motor", "Engine") + `: sand3d ${status.engine.sand3d}, Blender bpy ${status.engine.bpy}.`}{" "}
+          {status.llm.available
+            ? tr("Modelo de lenguaje", "Language model") + `: ${status.llm.model}.`
+            : tr("Ahora mismo no hay un modelo de lenguaje disponible. Puedes escribir el código a mano.", "The language model is unavailable. You can write the code by hand.")}
+        </p>
+      )}
+
+        </div>
+        <div className="min-w-0">
       {modeled && model && (
         <section className="panel-white space-y-3" aria-labelledby="code-result">
-          <h2 id="code-result" className="text-[length:var(--hoard-f3)] font-semibold">{info.name}, {tr("modelo", "model")} {modelId}</h2>
-          <div style={{ maxWidth: 640 }}>
+          <h2 id="code-result" className="text-[length:var(--hoard-f2)] font-semibold">{info.name}, {tr("modelo", "model")} {modelId}</h2>
+          <div>
             <Suspense fallback={<div className="viewer"><div className="hud">{tr("Cargando visor", "Loading viewer")}</div></div>}>
               <Viewer key={`${model.id}-${model.sha256}`} model={model} />
             </Suspense>
@@ -306,12 +311,8 @@ export default function Codigo({ param }) {
       )}
 
       <section className="panel-white space-y-3" aria-labelledby="code-editor">
-        <h2 id="code-editor" className="text-[length:var(--hoard-f3)] font-semibold">{tr("Código sand3d", "sand3d code")}</h2>
-        <p className="help">
-          {tr("Medidas en mm. Importa solo sand3d y módulos matemáticos y asigna la pieza final a", "Use millimetres. Import only sand3d and math modules and assign the finished part to")} <code>model</code>.{" "}
-          {modeled ? tr("Al ejecutar, la pieza se rehace con el mismo ID.", "Running the code rebuilds the part with the same ID.") : tr("Al ejecutar, la pieza se añade a la biblioteca.", "Running the code adds the part to the library.")}
-        </p>
-        <textarea aria-label={tr("Código sand3d", "sand3d code")} className="field" spellCheck={false} rows={16} style={{ fontFamily: "ui-monospace, Consolas, monospace", fontSize: 12, minHeight: 260 }} value={code} onChange={(event) => setCode(event.target.value)} />
+        <h2 id="code-editor" className="text-[length:var(--hoard-f2)] font-semibold">{tr("Código sand3d", "sand3d code")}</h2>
+        <textarea aria-label={tr("Código sand3d", "sand3d code")} className="field" spellCheck={false} rows={22} style={{ fontFamily: "ui-monospace, Consolas, monospace", fontSize: 12.5, minHeight: 300 }} value={code} onChange={(event) => setCode(event.target.value)} />
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" disabled={!!busy || !ready || !code.trim()} onClick={() => runNow("run", { code, name: name.trim() || undefined, description: description.trim() || undefined })}>{busy === "run" ? tr("Ejecutando", "Running") : tr("Ejecutar este código", "Run this code")}</button>
           <button type="button" className="btn" disabled={!!busy || !ready || !modeled} onClick={() => runNow("regen", {})}>{busy === "regen" ? tr("Regenerando", "Regenerating") : tr("Regenerar", "Regenerate")}</button>
@@ -339,21 +340,8 @@ export default function Codigo({ param }) {
         )}
       </section>
 
-      {modeled && !dirty && <ParametersPanel parameters={info.parameters} busy={busy} ready={ready} onApply={(params) => runNow("params", { params })} />}
-
-      {modeled && (
-        <section className="panel-white space-y-3" aria-labelledby="code-edit">
-          <h2 id="code-edit" className="text-[length:var(--hoard-f3)] font-semibold">{tr("Cambiar hablando", "Edit by instruction")}</h2>
-          <p className="help">{tr(
-            "Si la instrucción solo pide una medida («hazla de 5 mm de grosor», «100 mm de ancho»), se cambia el parámetro correspondiente sin usar el modelo de lenguaje. Para otros cambios, el modelo reescribe el programa a partir del código guardado, sus parámetros y tu instrucción. Guarda antes lo que hayas cambiado a mano.",
-            "If the instruction only asks for a dimension (“make it 5 mm thick”, “100 mm wide”), Vulcan updates that parameter without using the language model. For other changes, the model rewrites the program using the saved code, its parameters and your instruction. Save any manual edits first.",
-          )}</p>
-          <label className="block"><span className="label">{tr("Instrucción", "Instruction")}</span>
-            <input className="field" maxLength={2000} placeholder={tr("Hazla 5 mm más gruesa y añade dos agujeros de 4 mm", "Make it 5 mm thicker and add two 4 mm holes")} value={instruction} onChange={(event) => setInstruction(event.target.value)} /></label>
-          <button type="button" className="btn" disabled={!!busy || !ready || instruction.trim().length < 3 || dirty} onClick={() => startJob("edit", () => api.codeEdit(modelId, instruction.trim()))}>{busy === "edit" ? tr("Aplicando", "Applying") : tr("Aplicar el cambio", "Apply change")}</button>
-          {dirty && <p className="help">{tr("Tienes cambios sin ejecutar en el código: ejecútalos o vuelve al código guardado.", "Run the edited code or revert to the saved version before applying an instruction.")}</p>}
-        </section>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

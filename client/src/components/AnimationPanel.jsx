@@ -81,8 +81,8 @@ function ClipRow({ clip, options, setClip, toggle, suggested }) {
           –
           <input className="field num" style={{ width: 64 }} aria-label={tr(`Fin de ${key}`, `End of ${key}`)} placeholder={clip.end_s.toFixed(2)} value={trim[1]} onChange={(e) => setClip("trims", key, [trim[0], e.target.value])} />
           s</span>
-        <label className="inline-flex items-center gap-1"><input type="checkbox" checked={options.close.includes(key)} onChange={() => toggle("close", key)} data-anim-close={key} />{tr("Cerrar bucle", "Close loop")}{suggested.close.includes(key) ? tr(" (sugerido)", " (suggested)") : ""}</label>
-        {travels && <label className="inline-flex items-center gap-1"><input type="checkbox" checked={options.inPlace.includes(key)} onChange={() => toggle("inPlace", key)} data-anim-in-place={key} />{tr("En el sitio", "In place")}{suggested.inPlace.includes(key) ? tr(" (sugerido)", " (suggested)") : ""}</label>}
+        <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={options.close.includes(key)} onChange={() => toggle("close", key)} data-anim-close={key} />{tr("Cerrar bucle", "Close loop")}{suggested.close.includes(key) ? tr(" (sugerido)", " (suggested)") : ""}</label>
+        {travels && <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={options.inPlace.includes(key)} onChange={() => toggle("inPlace", key)} data-anim-in-place={key} />{tr("En el sitio", "In place")}{suggested.inPlace.includes(key) ? tr(" (sugerido)", " (suggested)") : ""}</label>}
       </div>
     </div>
   );
@@ -293,7 +293,7 @@ export default function AnimationPanel({ model = null, path = "", onPreview }) {
 
   return (
     <section className="panel-white mt-4" data-animation-panel style={{ minWidth: 0 }}>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">{tr("Animaciones para entregar", "Animations for delivery")}</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Animaciones para entregar", "Animations for delivery")}</h2>
       <p className="help mt-1">{tr(
         <>El <b>informe</b> mide el esqueleto (huesos, influencias, pesos), los clips (nombres, duración, fotogramas, si el bucle cierra, cuánto avanza la raíz) y los morph targets frente a un perfil de destino animado, sin cambiar nada. <b>Preparar</b> escribe un GLB nuevo, lo vuelve a medir y lo reproduce en three.js para comparar la pose final de cada clip. Cerrar bucles y dejar clips en el sitio cambian el movimiento: solo se hacen si los marcas. Mide integridad y continuidad, no la calidad artística.</>,
         <>The <b>report</b> checks the skeleton, clips, loops, root motion and morph targets against a delivery profile. <b>Prepare</b> writes a new GLB, checks it again and plays it in three.js to compare each clip's final pose. Select loop closure or in-place motion to apply those changes. The report measures integrity and continuity.</>
@@ -327,10 +327,10 @@ export default function AnimationPanel({ model = null, path = "", onPreview }) {
           </div>}
           <div className="flex flex-wrap items-center gap-3 text-[length:var(--hoard-f1)]" data-anim-options>
             <b>{tr("Operaciones", "Operations")}</b>
-            <label className="inline-flex items-center gap-1"><input type="checkbox" checked={options.dropEmpty} onChange={(e) => setOptions({ ...options, dropEmpty: e.target.checked })} />{tr("Quitar canales vacíos", "Remove empty channels")}</label>
-            <label className="inline-flex items-center gap-1"><input type="checkbox" checked={options.dropBones} onChange={(e) => setOptions({ ...options, dropBones: e.target.checked })} data-anim-drop-bones />{tr("Quitar huesos sin influencia", "Remove unused bones")}{report.skeleton?.removable_bones?.length ? ` (${report.skeleton.removable_bones.map((b) => b.name).join(", ")})` : ""}</label>
-            <label className="inline-flex items-center gap-1"><input type="checkbox" checked={options.normalize} onChange={(e) => setOptions({ ...options, normalize: e.target.checked })} />{tr("Normalizar pesos", "Normalize weights")}</label>
-            {report.morph?.empty?.length > 0 && <label className="inline-flex items-center gap-1"><input type="checkbox" checked={options.dropMorph} onChange={(e) => setOptions({ ...options, dropMorph: e.target.checked })} data-anim-drop-morph />{tr("Quitar morph targets vacíos", "Remove empty morph targets")} ({report.morph.empty.map((m) => m.name).join(", ")})</label>}
+            <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={options.dropEmpty} onChange={(e) => setOptions({ ...options, dropEmpty: e.target.checked })} />{tr("Quitar canales vacíos", "Remove empty channels")}</label>
+            <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={options.dropBones} onChange={(e) => setOptions({ ...options, dropBones: e.target.checked })} data-anim-drop-bones />{tr("Quitar huesos sin influencia", "Remove unused bones")}{report.skeleton?.removable_bones?.length ? ` (${report.skeleton.removable_bones.map((b) => b.name).join(", ")})` : ""}</label>
+            <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={options.normalize} onChange={(e) => setOptions({ ...options, normalize: e.target.checked })} />{tr("Normalizar pesos", "Normalize weights")}</label>
+            {report.morph?.empty?.length > 0 && <label className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={options.dropMorph} onChange={(e) => setOptions({ ...options, dropMorph: e.target.checked })} data-anim-drop-morph />{tr("Quitar morph targets vacíos", "Remove empty morph targets")} ({report.morph.empty.map((m) => m.name).join(", ")})</label>}
             <label className="inline-flex items-center gap-1">{tr("Influencias máx.", "Max. influences")}<input className="field num" style={{ width: 56 }} value={options.limit} onChange={(e) => setOptions({ ...options, limit: e.target.value })} aria-label={tr("Influencias máximas por vértice", "Maximum influences per vertex")} /></label>
             <label className="inline-flex items-center gap-1">{tr("Remuestrear a", "Resample to")}<input className="field num" style={{ width: 64 }} value={options.fps} onChange={(e) => setOptions({ ...options, fps: e.target.value })} aria-label={RULE.target_fps} data-anim-fps />fps</label>
           </div>

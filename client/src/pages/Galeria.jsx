@@ -5,7 +5,7 @@ import { tr } from "../components/animationI18n.js";
 import { useApp } from "../App.jsx";
 import ModelCard, { ModelTable } from "../components/ModelCard.jsx";
 import { Empty } from "../components/ui.jsx";
-import { FORMAT_LABEL, SORT_OPTIONS, num } from "../format.js";
+import { FORMAT_LABEL, SORT_OPTIONS, num, folder } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import DuplicateGroups from "../components/DuplicateGroups.jsx";
 
@@ -134,7 +134,7 @@ export default function Galeria({ query }) {
       <Option active={filters.dupes === "1"} onClick={() => toggle("dupes", "1")} label={tr("Repetidas", "Duplicates")} />
     </FilterGroup>
     {facets?.collections?.length > 0 && <FilterGroup title={tr("Carpetas", "Folders")}>
-      {facets.collections.map((c) => <Option key={c.collection} active={filters.collection === c.collection} onClick={() => toggle("collection", c.collection)} label={c.collection} count={c.n} />)}
+      {facets.collections.map((c) => <Option key={c.collection} active={filters.collection === c.collection} onClick={() => toggle("collection", c.collection)} label={folder(c.collection)} count={c.n} />)}
     </FilterGroup>}
     {facets?.tags?.length > 0 && <FilterGroup title={tr("Etiquetas", "Tags")}>
       {facets.tags.map((t) => <Option key={t.tag} active={filters.tag === t.tag} onClick={() => toggle("tag", t.tag)} label={t.tag} count={t.n} />)}
@@ -143,7 +143,7 @@ export default function Galeria({ query }) {
       {(facets?.formats || []).map((f) => <Option key={f.format} active={filters.format === f.format} onClick={() => toggle("format", f.format)} label={FORMAT_LABEL[f.format] || f.format} count={f.n} />)}
     </FilterGroup>
     {roots.length > 1 && <FilterGroup title={tr("Carpeta raíz", "Root folder")}>
-      {roots.map((r) => <Option key={r.id} active={filters.root === String(r.id)} onClick={() => toggle("root", r.id)} label={r.name} />)}
+      {roots.map((r) => <Option key={r.id} active={filters.root === String(r.id)} onClick={() => toggle("root", r.id)} label={folder(r.name)} />)}
     </FilterGroup>}
     <form className="px-2" onSubmit={(event) => { event.preventDefault(); set(range); }}>
       <h2 className="!px-0">{tr("Lado mayor, en mm", "Longest side, in mm")}</h2>

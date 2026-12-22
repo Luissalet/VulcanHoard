@@ -1,9 +1,9 @@
-.room-workspace { max-width: 1300px; margin: 0 auto; }
+.room-workspace { }
 .room-heading { display: flex; gap: 20px; align-items: start; justify-content: space-between; margin-bottom: 26px; }
 .room-heading .help { margin-top: 10px; max-width: 72ch; }
-.room-workspace h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
-.room-workspace h3 { font-size: 14px; font-weight: 600; margin: 24px 0 8px; }
-.room-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(310px, 0.9fr); gap: 32px; align-items: start; }
+.room-workspace h2 { font-size: var(--hoard-f2); line-height: 24px; font-weight: 600; margin-bottom: 6px; }
+.room-workspace h3 { font-size: var(--hoard-f2); font-weight: 600; margin: 16px 0 6px; }
+.room-columns { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(310px, 0.9fr); gap: 28px; align-items: start; padding-top: 14px; }
 .room-columns > section { min-width: 0; }
 .room-spec { border-left: 1px solid var(--line); padding-left: 28px; }
 .room-spec > label, .room-details > label { display: block; margin: 12px 0; }
@@ -13,25 +13,25 @@
 .room-file { position: relative; overflow: hidden; cursor: pointer; }
 .room-file input { position: absolute; width: 100%; height: 100%; inset: 0; opacity: 0; cursor: pointer; }
 .room-file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-.room-drawing { margin: 18px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--white); }
+.room-drawing { margin: 18px 0; border: 0; border-radius: 2px; overflow: hidden; background: var(--hoard-pozo); }
 .room-drawing svg { display: block; width: 100%; max-height: 65vh; }
-.room-drawing text { fill: var(--ink); font: 24px 'Segoe UI', sans-serif; paint-order: stroke; stroke: var(--white); stroke-width: 7px; stroke-linejoin: round; }
+.room-drawing text { fill: var(--ink); font: 500 20px var(--hoard-sans); paint-order: stroke; stroke: var(--hoard-pozo); stroke-width: 7px; stroke-linejoin: round; }
 .room-drawing.is-tracing { cursor: crosshair; outline: 2px solid var(--focus); }
-.room-dimension { margin: 16px 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.room-dimension { margin: 12px 0; padding: 12px 0; border-top: 1px solid var(--line); }
 .room-dimension h3 { margin-top: 0; }
 .room-dimension .room-actions { margin-bottom: 0; }
-.room-dimension table { width: 100%; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.room-dimension table { width: 100%; margin-top: 12px; font-size: var(--hoard-f1); font-variant-numeric: tabular-nums; }
 .room-dimension th, .room-dimension td { border-bottom: 1px solid var(--line); padding: 7px 3px; text-align: right; }
 .room-dimension th:first-child { text-align: left; overflow-wrap: anywhere; }
 .room-dimension td { white-space: nowrap; }
-.room-details { margin: 18px 0; padding-top: 16px; border-top: 1px solid var(--line); }
-.room-details summary { font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
-.room-item { min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin: 14px 0; }
+.room-details { margin: 10px 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.room-details summary { font-size: var(--hoard-f2); font-weight: 600; cursor: pointer; margin-bottom: 12px; }
+.room-item { min-width: 0; border: 0; border-top: 1px solid var(--line); padding: 10px 0; margin: 8px 0; }
 .room-item legend { font-size: 12px; padding: 0 5px; color: var(--supporting-ink); }
 .room-vertex { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; margin: 10px 0; }
 .room-vertex > span { align-self: center; }
 .room-error { background: var(--danger-bg); color: var(--danger-ink); border: 1px solid var(--danger-line); padding: 14px; margin: 16px 0; border-radius: 6px; overflow-wrap: anywhere; }
-.room-assumptions { background: var(--panel); padding: 12px 16px; margin: 16px 0; font-size: 13px; }
+.room-assumptions { background: var(--panel); padding: 12px 16px; margin: 16px 0; font-size: var(--hoard-f1); }
 .room-assumptions h3 { margin-top: 0; }
 .room-assumptions ul { list-style: disc; padding-left: 18px; }
 .room-build { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -41,7 +41,7 @@
 .room-palette { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .room-palette .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); border-color: var(--accent); }
 .room-wall-material { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 12px; margin: 10px 0; }
-.room-check, .room-cutaway { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 16px 0; }
+.room-check, .room-cutaway { display: flex; align-items: center; gap: 8px; font-size: var(--hoard-f1); margin: 16px 0; }
 .room-workspace .field, .room-workspace .btn { min-height: 40px; }
 @media (max-width: 1100px) { .room-columns { grid-template-columns: minmax(0, 1fr); gap: 26px; } .room-spec { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); padding-top: 24px; } }
 @media (max-width: 520px) { .room-heading { display: block; } .room-heading > button { margin-top: 14px; } .room-drawing text { font-size: 29px; } .room-vertex { grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr); } .room-vertex > button { grid-column: 2 / 4; } }

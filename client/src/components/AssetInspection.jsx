@@ -167,7 +167,7 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
   const losses = report?.declared_losses || [];
   return (
     <section className="panel-white mt-4" data-asset-inspection-panel>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Inspector según destino</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Inspector según destino</h2>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select className="field" style={{ width: "auto" }} aria-label="Perfil de destino" value={target} onChange={(e) => setTarget(e.target.value)} data-asset-target>
           {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}{p.edited ? " (editado)" : ""}</option>)}
@@ -224,7 +224,7 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
             {report.blockers.length > 0 && <ul className="mt-1 list-disc pl-5" style={{ color: "var(--danger-ink)" }}>{report.blockers.map((b) => <li key={b.defect}>{b.defect}: {b.reason}</li>)}</ul>}
             {losses.length > 0 && (
               <label className="mt-2 flex items-start gap-2" style={{ color: "var(--warn-ink)" }}>
-                <input type="checkbox" checked={accept} onChange={(e) => setAccept(e.target.checked)} data-asset-accept />
+                <input type="checkbox" className="h-cas" checked={accept} onChange={(e) => setAccept(e.target.checked)} data-asset-accept />
                 <span>Esta operación perderá: {losses.map((x) => x.label).join(", ")}. Acepto la pérdida.</span>
               </label>
             )}
@@ -268,8 +268,8 @@ export default function AssetInspectionPanel({ model, onPreview, onOverlay }) {
             ))}
           </div>
           <div className="mt-2 flex flex-wrap gap-4">
-            <label className="inline-flex items-center gap-2"><input type="checkbox" checked={!!edit.require_watertight} onChange={(e) => setEdit({ ...edit, require_watertight: e.target.checked })} />Exigir malla cerrada</label>
-            <label className="inline-flex items-center gap-2"><input type="checkbox" checked={!!edit.require_uvs_if_textured} onChange={(e) => setEdit({ ...edit, require_uvs_if_textured: e.target.checked })} />Exigir UV si hay texturas</label>
+            <label className="inline-flex items-center gap-2"><input type="checkbox" className="h-cas" checked={!!edit.require_watertight} onChange={(e) => setEdit({ ...edit, require_watertight: e.target.checked })} />Exigir malla cerrada</label>
+            <label className="inline-flex items-center gap-2"><input type="checkbox" className="h-cas" checked={!!edit.require_uvs_if_textured} onChange={(e) => setEdit({ ...edit, require_uvs_if_textured: e.target.checked })} />Exigir UV si hay texturas</label>
           </div>
           <p className="help mt-1">Formatos: {show(edit.accepted_formats)}, unidad {edit.units}, salida {profile.output_format.toUpperCase()}{edit.min_wall_mm ? `, pared mínima ${edit.min_wall_mm} mm (estimación por muestreo, p5)` : ""}</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">

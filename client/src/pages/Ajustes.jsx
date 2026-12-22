@@ -23,7 +23,7 @@ function Slicers() {
   };
   return (
     <section className="panel-white mt-4" data-slicers-settings>
-      <h2 className="text-[length:var(--hoard-f3)] font-semibold">Laminadores</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Laminadores</h2>
       
       <div className="mt-2">
         {info.slicers.map((s) => (
@@ -70,7 +70,7 @@ export default function Ajustes() {
       <PageHeader title="Ajustes" />
 
       <section className="panel-white">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Mantenimiento</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">Mantenimiento</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className="btn" onClick={() => run("rescan-all", "Todas las carpetas en cola.")}>Reescanear todas las carpetas</button>
           <button type="button" className="btn" onClick={() => run("rebuild-fts", "Índice de búsqueda reconstruido.")}>Reconstruir el índice de búsqueda</button>
@@ -82,7 +82,7 @@ export default function Ajustes() {
       <Slicers />
 
       <section className="panel-white mt-4">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Valores en uso</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">Valores en uso</h2>
         <div className="mt-2">
           <Row name="VULCAN_DATA_DIR" value={<code>{status.data_dir}</code>} help="Base de datos, token del asistente y miniaturas." />
           <Row name="VULCAN_THUMBS" value={status.thumbnails ? "1 (se generan)" : "0 (desactivadas)"} help={`Miniaturas en ${status.thumbs_dir}, ${bytes(status.thumbs_bytes)}`} />
@@ -95,7 +95,7 @@ export default function Ajustes() {
       </section>
 
       <section className="panel-white mt-4 text-[length:var(--hoard-f2)]">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Asistente (MCP)</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">Asistente (MCP)</h2>
         <p className="help mt-2">
           Mientras esta aplicación está en marcha, el asistente se conecta con <code>python mcp_server.py</code>, que usa el token de <code>{status.data_dir}/mcp-token</code> y reenvía cada llamada a la API local. Nunca abre la base de datos. Faustus detecta la aplicación por <code>/api/health</code>.
         </p>
@@ -103,7 +103,7 @@ export default function Ajustes() {
       </section>
 
       <section className="panel-white mt-4 text-[length:var(--hoard-f2)]">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Estado</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">Estado</h2>
         <p className="help mt-2">Versión {status.version}, en marcha desde {when(status.started_at)}, índice {bytes(status.db_bytes)}, libres {bytes(status.disk_free_bytes)}</p>
         {status.worker.last_error && <p className="mt-2" style={{ color: "var(--danger-ink)" }}>Último error del escáner: {status.worker.last_error}</p>}
       </section>

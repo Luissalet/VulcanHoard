@@ -1,35 +1,44 @@
+import { tr } from "./components/animationI18n.js";
+
 export const FORMAT_LABEL = { stl: "STL", obj: "OBJ", "3mf": "3MF", glb: "GLB", gltf: "glTF", fbx: "FBX" };
 export const SCENE_FORMATS = ["glb", "gltf", "fbx"]; // glTF scenes (metres, Y up); an FBX is shown through its Blender conversion
 
 export const PHASE_LABEL = {
-  queued: "En cola",
-  scanning: "Explorando carpeta",
-  parsing: "Leyendo modelos",
-  done: "Al día",
+  queued: tr("En cola", "Queued"),
+  scanning: tr("Explorando carpeta", "Reading the folder"),
+  parsing: tr("Leyendo modelos", "Reading models"),
+  done: tr("Al día", "Up to date"),
   error: "Error",
-  cancelled: "Cancelado",
+  cancelled: tr("Cancelado", "Cancelled"),
 };
 
 export const UNITS_LABEL = {
   mm: "mm",
-  inches: "¿pulgadas?",
-  meters: "¿metros?",
-  large: "¿demasiado grande?",
+  inches: tr("¿pulgadas?", "inches?"),
+  meters: tr("¿metros?", "metres?"),
+  large: tr("¿demasiado grande?", "too big?"),
 };
 
 export const SORT_OPTIONS = [
-  { value: "name", label: "Por nombre, A a Z" },
-  { value: "-name", label: "Por nombre, Z a A" },
-  { value: "-date", label: "Más recientes" },
-  { value: "date", label: "Más antiguos" },
-  { value: "-extent", label: "Más grandes (mm)" },
-  { value: "extent", label: "Más pequeños (mm)" },
-  { value: "-volume", label: "Más volumen" },
-  { value: "-size", label: "Más grandes (bytes)" },
-  { value: "size", label: "Más pequeños (bytes)" },
-  { value: "-triangles", label: "Más triángulos" },
-  { value: "triangles", label: "Menos triángulos" },
+  { value: "name", label: tr("Por nombre, A a Z", "By name, A to Z") },
+  { value: "-name", label: tr("Por nombre, Z a A", "By name, Z to A") },
+  { value: "-date", label: tr("Más recientes", "Newest") },
+  { value: "date", label: tr("Más antiguos", "Oldest") },
+  { value: "-extent", label: tr("Más grandes (mm)", "Largest (mm)") },
+  { value: "extent", label: tr("Más pequeños (mm)", "Smallest (mm)") },
+  { value: "-volume", label: tr("Más volumen", "Most volume") },
+  { value: "-size", label: tr("Más grandes (bytes)", "Heaviest file") },
+  { value: "size", label: tr("Más pequeños (bytes)", "Lightest file") },
+  { value: "-triangles", label: tr("Más triángulos", "Most triangles") },
+  { value: "triangles", label: tr("Menos triángulos", "Fewest triangles") },
 ];
+
+/** The name of a folder as it is said: the ones the studio keeps for itself are called by what is in them. */
+export function folder(name) {
+  const own = /^Imported · (.+)$/.exec(name || "")?.[1];
+  if (!own) return name || "";
+  return { cad: tr("Diseñadas aquí", "Designed here"), edits: tr("Cambiadas aquí", "Changed here"), variants: tr("Variantes", "Variants") }[own] || own;
+}
 
 export function bytes(n) {
   if (n == null) return "";
@@ -41,7 +50,7 @@ export function bytes(n) {
 
 export function num(n, digits = 0) {
   if (n == null) return "";
-  return Number(n).toLocaleString("es-ES", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  return Number(n).toLocaleString(tr("es-ES", "en-GB"), { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }
 
 export function mm(v) {
@@ -58,7 +67,7 @@ export function dims(model) {
 export function when(epoch) {
   if (!epoch) return "";
   const date = new Date(epoch * 1000);
-  return date.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleString(tr("es-ES", "en-GB"), { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export function day(epoch) {

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { PageHeader } from "../components/ui.jsx";
-import { FORMAT_LABEL, PHASE_LABEL, bytes, num, when } from "../format.js";
+import { FORMAT_LABEL, PHASE_LABEL, bytes, num, when, folder } from "../format.js";
 import { useCopilotRefresh } from "../copilot.js";
 
 function Stat({ label, value, help }) {
@@ -51,7 +51,7 @@ export default function Estadisticas() {
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section className="panel-white">
-          <h2 className="text-[length:var(--hoard-f3)] font-semibold">Por formato</h2>
+          <h2 className="text-[length:var(--hoard-f2)] font-semibold">Por formato</h2>
           {stats.by_format.map((f) => (
             <div key={f.format} className="mt-3 text-[length:var(--hoard-f2)]">
               <div className="flex justify-between"><span className="font-semibold">{FORMAT_LABEL[f.format] || f.format}</span><span className="help num">{num(f.models)}, {bytes(f.bytes)}, {num(f.triangles)} tri</span></div>
@@ -60,10 +60,10 @@ export default function Estadisticas() {
           ))}
         </section>
         <section className="panel-white">
-          <h2 className="text-[length:var(--hoard-f3)] font-semibold">Carpetas con más modelos</h2>
+          <h2 className="text-[length:var(--hoard-f2)] font-semibold">Carpetas con más modelos</h2>
           {stats.by_collection.slice(0, 12).map((c) => (
             <div key={c.collection} className="mt-3 text-[length:var(--hoard-f2)]">
-              <div className="flex justify-between gap-2"><a className="btn-link truncate" href={`#/galeria?collection=${encodeURIComponent(c.collection)}`}>{c.collection}</a><span className="help num">{num(c.models)}</span></div>
+              <div className="flex justify-between gap-2"><a className="btn-link truncate" href={`#/galeria?collection=${encodeURIComponent(c.collection)}`}>{folder(c.collection)}</a><span className="help num">{num(c.models)}</span></div>
               <Bar value={c.models} max={maxCollection} />
             </div>
           ))}
@@ -71,14 +71,14 @@ export default function Estadisticas() {
       </div>
 
       <section className="panel-white mt-4">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Carpetas raíz</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">Carpetas raíz</h2>
         {stats.by_root.length === 0 && <p className="help mt-2">Ninguna todavía. <a className="btn-link" href="#/carpetas">Añade una carpeta</a>.</p>}
         {stats.by_root.map((r) => {
           const p = w.progress[String(r.id)];
           return (
             <div key={r.id} className="row">
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{r.name}</div>
+                <div className="font-semibold">{folder(r.name)}</div>
                 <div className="help num">{num(r.models)} modelos, {bytes(r.bytes)}, {num(r.triangles)} triángulos{r.errors ? `, ${r.errors} con error` : ""}, {when(r.scanned_at)}</div>
               </div>
               {(p || status.watching.includes(r.id)) && <span className="chip">{p ? PHASE_LABEL[p.phase] || p.phase : "vigilada"}</span>}
@@ -88,7 +88,7 @@ export default function Estadisticas() {
       </section>
 
       <section className="panel-white mt-4">
-        <h2 className="text-[length:var(--hoard-f3)] font-semibold">Modelos más pesados</h2>
+        <h2 className="text-[length:var(--hoard-f2)] font-semibold">Modelos más pesados</h2>
         {stats.largest.map((m) => (
           <a key={m.id} className="row row-link" href={`#/modelo/${m.id}`}>
             <span className="min-w-0 flex-1 truncate font-semibold">{m.name}</span>

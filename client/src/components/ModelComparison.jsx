@@ -58,7 +58,7 @@ export default function ModelComparison({ model }) {
   const options = selected.current && !matches.some(m => m.id === selected.current.id) ? [selected.current, ...matches] : matches;
   return <section data-copilot-editor={`comparison:${model.id}`} className="mb-5 border-y py-4" style={{ borderColor: 'var(--line)' }} aria-labelledby={`${region}-title`}>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 id={`${region}-title`} className="text-[length:var(--hoard-f3)] font-semibold">Comparar revisiones</h2>
+      <h2 id={`${region}-title`} className="text-[length:var(--hoard-f2)] font-semibold">Comparar revisiones</h2>
       <button type="button" className="btn" style={{ minHeight: 44 }} aria-expanded={open} aria-controls={region} onClick={toggle}>{open ? 'Cerrar comparador' : 'Elegir revisión'}</button>
     </div>
     {open && <div id={region} className="mt-4">
@@ -87,7 +87,7 @@ export default function ModelComparison({ model }) {
       <p role="status" className="help mt-3">{notice}</p>
       {error && <p role="alert" className="mt-2 text-[length:var(--hoard-f2)]" style={{ color: 'var(--danger-ink)' }}>{error}, Revisa el modelo y sus unidades y vuelve a comparar.</p>}
       {result && <div className="mt-6 min-w-0">
-        <h3 className="text-[length:var(--hoard-f3)] font-semibold">{result.source_a.name} / {result.source_b.name}</h3>
+        <h3 className="text-[length:var(--hoard-f2)] font-semibold">{result.source_a.name} / {result.source_b.name}</h3>
         {(result.source_a.units_assumed || result.source_b.units_assumed) && <p className="mt-2 text-[length:var(--hoard-f2)]" style={{ color: 'var(--warn-ink)' }}>Unidades asumidas en {result.source_a.units_assumed && result.source_b.units_assumed ? 'A y B' : result.source_a.units_assumed ? 'A' : 'B'}: lectura en milímetros porque el archivo no declara unidades.</p>}
         {result.alignment.outcome === 'kept_original_better_fit' && <p className="help mt-2">Se conserva la colocación original: el registro estimado no mejoró las distancias de las muestras.</p>}
         <div className="my-4 flex flex-wrap gap-2" aria-label="Vista de la comparación">

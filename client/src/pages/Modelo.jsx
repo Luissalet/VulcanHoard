@@ -6,7 +6,7 @@ import { focusArrival } from "../family.js";
 import { Icon, useApp } from "../App.jsx";
 import { Thumb } from "../components/ModelCard.jsx";
 import { FormatChip, TagEditor } from "../components/ui.jsx";
-import { SCENE_FORMATS, UNITS_LABEL, bytes, listingText, num, when } from "../format.js";
+import { SCENE_FORMATS, UNITS_LABEL, bytes, listingText, num, when, folder } from "../format.js";
 import { useDraft } from "../useDraft.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import CadParameters from "../components/CadParameters.jsx";
@@ -197,7 +197,7 @@ function Part({ id, param, query, model, setModel, load }) {
       <p className="sr-only" role="status">{announcement}</p>
       <header ref={header} tabIndex={-1} aria-label={model.name} className="h-herr">
         <a className="h-btn h-btn-0 h-btn-i" href="#/galeria" aria-label={tr("Volver a la galería", "Back to the gallery")} title={tr("Galería", "Gallery")}><Icon d="M15 5l-7 7 7 7" /></a>
-        {model.collection && <a className="help h-corta hidden md:block" style={{ maxWidth: 180 }} href={`#/galeria?collection=${encodeURIComponent(model.collection)}`}>{model.collection}</a>}
+        {model.collection && <a className="help h-corta hidden md:block" style={{ maxWidth: 180 }} href={`#/galeria?collection=${encodeURIComponent(model.collection)}`}>{folder(model.collection)}</a>}
         <input data-copilot-field="name" className="pieza-nombre" value={name} aria-label={tr("Nombre", "Name")} title={model.path} data-look="content" onChange={(e) => { metadata.edit({ name: e.target.value }); saveName(e.target.value); }} />
         <span className="hidden items-center gap-2 md:flex">
           <FormatChip format={model.format} />

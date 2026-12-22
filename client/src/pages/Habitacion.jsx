@@ -346,7 +346,7 @@ export default function Habitacion({ param }) {
         <div className="room-field-pair"><MaterialField label="Suelo" value={plan.floor_material} onChange={(value) => edit({ floor_material: value })} /><MaterialField label="Paredes" value={plan.wall_material} onChange={(value) => edit({ wall_material: value })} /></div>
         <div className="room-field-pair"><MaterialField label="Techo" value={plan.ceiling_material || 'plaster'} onChange={(value) => edit({ceiling_material:value})}/>
           <MaterialField label="Exterior" value={plan.exterior_material || plan.wall_material} onChange={(value) => edit({exterior_material:value})}/></div>
-        <label className="room-check"><input type="checkbox" checked={plan.lamp ?? true} onChange={(e) => edit({lamp:e.target.checked})}/> Lámpara interior en cada estancia</label>
+        <label className="room-check"><input type="checkbox" className="h-cas" checked={plan.lamp ?? true} onChange={(e) => edit({lamp:e.target.checked})}/> Lámpara interior en cada estancia</label>
         <details className="room-details"><summary>Acabado interior por pared</summary>
           {plan.outline.map((_,i) => <label className="room-wall-material" key={i}><span className="label">Pared P{i+1}</span><select className="field" value={plan.wall_materials?.[i] || ''} onChange={(e) => {const next={...plan.wall_materials}; if(e.target.value) next[i]=e.target.value; else delete next[i]; edit({wall_materials:next});}}><option value="">General ({MATERIALS[plan.wall_material]})</option>{Object.entries(MATERIALS).map(([key,name]) => <option key={key} value={key}>{name}</option>)}</select></label>)}</details>
         <details className="room-details"><summary>Estancias y tabiques ({(plan.partitions || []).length})</summary>
