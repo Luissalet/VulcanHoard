@@ -375,3 +375,5 @@ hoard-links { display: block; min-width: 0; }
 .labels-plate svg { display: block; width: 100%; height: auto; max-height: 60vh; }
 .etiqueta-datos { margin: 0; padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--hoard-linea-suave); }
 @media (max-width: 767px) { .touch .btn, .touch .field { min-height: 44px; } .touch .field[type="color"] { height: 44px !important; } }
+.animar .variantes-tira { border-top: 0; padding: 8px 0 0; } .animar .panel-white { margin-top: 0; padding-top: 0; border-top: 0; }
+@media (min-width: 1024px) { .animar .viewer { height: max(420px, calc(100dvh - 250px)); } }

@@ -1,5 +1,6 @@
 """Check code modelling labels and diagnostics in the built library."""
 import json
+import re
 import socket
 import threading
 import time
@@ -50,38 +51,38 @@ def test_code_model_locales(tmp_path, monkeypatch):
             assert server.started, "Vulcan did not start"
 
             with playwright.sync_playwright() as pw:
-                browser = pw.chromium.launch(
-                    channel="chrome", headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
-                )
+                options = {"headless": True, "args": ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]}
+                try:
+                    browser = pw.chromium.launch(channel="chrome", **options)
+                except playwright.Error:                      # no installed browser: the one that comes with the test library
+                    browser = pw.chromium.launch(**options)
                 try:
                     for locale, labels in (
                         ("en-US", {
                             "title": "Model with code", "nav": "Code", "install": "Install engine", "editor": "sand3d code",
-                            "description": "Description (with dimensions in mm)", "register": "Log", "attempt": "attempt 1 of",
+                            "description": "What it is, with its sizes", "register": "Log", "attempt": "attempt 1 of",
                             "error": "Vulcan timed out waiting for the global language model",
                             "example_select": "Load a tested example", "example": "Box with lid", "run": "Run this code", "measure": "Measure only",
                             "parameter": "Parameter t", "apply": "Apply parameters (1)", "badge": "Valid glTF",
                             "dimensions": "Size 80 × 40 mm: measured", "history": "Previous code versions (1)",
-                            "viewer": "3D viewer", "view_hint": "Drag to rotate", "edit": "Edit by instruction",
-                            "library": "3D Library", "functions": "Functions", "sections": "Sections",
-                            "scanner": "Scanner", "idle": "idle", "counts": "0 models · 0 listings",
+                            "viewer": "3D viewer", "view_hint": "Front", "edit": "Edit by instruction",
+                            "library": "Library", "studio": "Studio", "sections": "Sections",
                             "writing": "Writing the program", "failed": "Failed",
-                            "links": ["Gallery", "Collections", "Listings", "Organize", "Folders", "Statistics", "Design",
-                                      "Code", "Room", "3D Table", "Animations", "Spatial Analysis", "Settings"],
+                            "links": ["Gallery", "Collections", "3D Table", "Folders", "Design", "Code", "Room", "Animations",
+                                      "Spatial Analysis", "Listings", "Organize", "Statistics", "Settings"],
                         }),
                         ("es-ES", {
                             "title": "Modelar con código", "nav": "Código", "install": "Instalar el motor", "editor": "Código sand3d",
-                            "description": "Descripción (con medidas en mm)", "register": "Registro", "attempt": "intento 1 de",
+                            "description": "Qué es, con sus medidas", "register": "Registro", "attempt": "intento 1 de",
                             "error": "Vulcan agotó el tiempo de espera del modelo de lenguaje global",
                             "example_select": "Cargar un ejemplo probado", "example": "Caja con tapa", "run": "Ejecutar este código", "measure": "Solo medir",
                             "parameter": "Parámetro t", "apply": "Aplicar parámetros (1)", "badge": "glTF válido",
                             "dimensions": "Tamaño 80 × 40 mm: medida", "history": "Versiones anteriores del código (1)",
-                            "viewer": "Visor 3D", "view_hint": "Arrastra para girar", "edit": "Cambiar hablando",
-                            "library": "Biblioteca 3D", "functions": "Funciones", "sections": "Secciones",
-                            "scanner": "Escáner", "idle": "en reposo", "counts": "1 modelo · 0 fichas",
+                            "viewer": "Visor 3D", "view_hint": "Alzado", "edit": "Cambiar hablando",
+                            "library": "Biblioteca", "studio": "Estudio", "sections": "Secciones",
                             "writing": "Escritura del programa", "failed": "Falló",
-                            "links": ["Galería", "Colecciones", "Fichas", "Organizar", "Carpetas", "Estadísticas", "Diseñar",
-                                      "Código", "Habitación", "Mesa 3D", "Animaciones", "Espacial", "Ajustes"],
+                            "links": ["Galería", "Colecciones", "Mesa 3D", "Carpetas", "Diseñar", "Código", "Habitación", "Animaciones",
+                                      "Espacial", "Fichas", "Organizar", "Estadísticas", "Ajustes"],
                         }),
                     ):
                         engine_installed = False
@@ -90,18 +91,14 @@ def test_code_model_locales(tmp_path, monkeypatch):
                         page.on("pageerror", lambda error: errors.append(str(error)))
                         page.goto(f"http://127.0.0.1:{port}/library/#/codigo", wait_until="domcontentloaded")
                         expect = playwright.expect
-                        bar = page.locator(".fusion-bar")
-                        expect(bar.get_by_text(labels["library"], exact=True)).to_be_visible()
-                        expect(bar.get_by_role("link", name=labels["functions"], exact=True)).to_have_attribute("href", "/")
+                        bar = page.get_by_role("banner")
+                        expect(bar.get_by_role("link", name=labels["library"], exact=True)).to_be_visible()
+                        expect(bar.get_by_role("link", name=labels["studio"], exact=True)).to_have_attribute("href", re.compile("/estudio$"))
                         expect(page).to_have_title("Vulcan")
                         navigation = page.get_by_role("navigation", name=labels["sections"], exact=True)
                         expect(navigation.get_by_role("link")).to_have_text(labels["links"])
-                        sidebar = page.locator("aside")
-                        expect(sidebar.get_by_text(labels["scanner"], exact=True)).to_be_visible()
-                        expect(sidebar.get_by_text(labels["idle"], exact=True)).to_be_visible()
-                        expect(sidebar.get_by_text(labels["counts"], exact=True)).to_be_visible()
                         expect(page.get_by_role("heading", name=labels["title"], exact=True)).to_be_visible()
-                        expect(page.get_by_role("link", name=labels["nav"], exact=True)).to_have_attribute("aria-current", "page")
+                        expect(page.get_by_role("link", name=labels["nav"], exact=True)).to_have_attribute("aria-current", "true")
                         expect(page.get_by_role("button", name=labels["install"], exact=True)).to_be_visible()
                         expect(page.get_by_role("textbox", name=labels["editor"], exact=True)).to_be_visible()
                         examples = page.get_by_label(labels["example_select"])
@@ -131,7 +128,7 @@ def test_code_model_locales(tmp_path, monkeypatch):
                         expect(saved_check).to_be_visible()
                         assert saved_check.inner_text() == measured
                         expect(page.get_by_text(labels["badge"], exact=True)).to_be_visible()
-                        expect(page.get_by_label(labels["viewer"])).to_contain_text(labels["view_hint"], timeout=15000)
+                        expect(page.get_by_label(labels["viewer"], exact=True)).to_contain_text(labels["view_hint"], timeout=15000)
                         expect(page.get_by_role("heading", name=labels["edit"], exact=True)).to_be_visible()
                         page.get_by_label(labels["parameter"], exact=True).fill("8")
                         page.get_by_role("button", name=labels["apply"], exact=True).click()

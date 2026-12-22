@@ -39,7 +39,10 @@ def test_animation_inspection_locales(tmp_path, monkeypatch):
             assert server.started, "Vulcan did not start"
 
             with playwright.sync_playwright() as pw:
-                browser = pw.chromium.launch(channel="chrome", headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+                try:
+                    browser = pw.chromium.launch(channel="chrome", headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+                except playwright.Error:                      # no installed browser: the one that comes with the test library
+                    browser = pw.chromium.launch(headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
                 try:
                     for width, height in ((1280, 800), (390, 844)):
                         for locale, heading, inspect, manual, loop, scale in (

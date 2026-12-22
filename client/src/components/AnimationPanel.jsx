@@ -141,11 +141,8 @@ function FbxExport({ source, preparationId }) {
         <button type="button" className="btn btn-sm" disabled={busy || (status && !status.available)} onClick={run} data-anim-fbx-export>
           {preparationId ? tr("Exportar la variante a FBX", "Export variant to FBX") : tr("Exportar a FBX", "Export to FBX")}</button>
         {busy && <span className="help">{tr("Blender escribe el FBX y lo vuelve a leer para compararlo", "Blender writes and reads back the FBX to compare it")}</span>}
-        {status && !status.available && <span className="help">{tr("Blender no está instalado", "Blender is unavailable")}: {status.note}</span>}
-        {status?.available && !busy && !receipt && <span className="help">{tr(
-          tr(`Con Blender ${status.version || ""} en segundo plano; el original no se toca.`, `With Blender ${status.version || ""} in the background; the original is not touched.`),
-          `Blender ${status.version || ""} runs in the background and preserves the original file.`
-        )}</span>}
+        {status && !status.available && <span className="help">{tr("Blender no está instalado. Indica su ruta con VULCAN_BLENDER.", "Blender is unavailable. Set its path with VULCAN_BLENDER.")}</span>}
+        {status?.available && !busy && !receipt && <span className="help">{tr(`Con Blender ${status.version || ""} en segundo plano; el original no se toca.`, `Blender ${status.version || ""} runs in the background and preserves the original file.`)}</span>}
       </div>
       {receipt && (
         <div className="mt-2 grid gap-1" data-anim-fbx-receipt>
@@ -293,10 +290,12 @@ export default function AnimationPanel({ model = null, path = "", onPreview }) {
   return (
     <section className="panel-white mt-4" data-animation-panel style={{ minWidth: 0 }}>
       <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Animaciones para entregar", "Animations for delivery")}</h2>
+      <details className="mt-1"><summary className="help cursor-pointer">{tr("Qué mide y qué cambia", "What it measures and changes")}</summary>
       <p className="help mt-1">{tr(
         <>El <b>informe</b> mide el esqueleto (huesos, influencias, pesos), los clips (nombres, duración, fotogramas, si el bucle cierra, cuánto avanza la raíz) y los morph targets frente a un perfil de destino animado, sin cambiar nada. <b>Preparar</b> escribe un GLB nuevo, lo vuelve a medir y lo reproduce en three.js para comparar la pose final de cada clip. Cerrar bucles y dejar clips en el sitio cambian el movimiento: solo se hacen si los marcas. Mide integridad y continuidad, no la calidad artística.</>,
         <>The <b>report</b> checks the skeleton, clips, loops, root motion and morph targets against a delivery profile. <b>Prepare</b> writes a new GLB, checks it again and plays it in three.js to compare each clip's final pose. Select loop closure or in-place motion to apply those changes. The report measures integrity and continuity.</>
       )}</p>
+      </details>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <select className="field" style={{ width: "auto", maxWidth: "100%" }} aria-label={tr("Perfil animado", "Animation profile")} value={target} onChange={(e) => setTarget(e.target.value)} data-anim-target>
           {profiles.map((p) => <option key={p.id} value={p.id}>{profileText(p).name}{p.edited ? tr(" (editado)", " (edited)") : ""}</option>)}

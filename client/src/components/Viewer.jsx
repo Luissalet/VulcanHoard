@@ -659,7 +659,7 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
   return (
     <div className={fill ? "contents" : "grid gap-2"}>
       {roomView && <label className="room-cutaway"><input type="checkbox" className="h-cas" checked={cutaway} onChange={(event) => setCutaway(event.target.checked)} /> {tr("Ocultar techo y paredes cercanas", "Hide the ceiling and the near walls")}</label>}
-      <div className={`visor ${fill ? "" : "viewer"}`} data-look="content">
+      <div role="group" aria-label={tr("Visor 3D", "3D viewer")} className={`visor ${fill ? "" : "viewer"}`} data-look="content">
         <div className="visor-marco" ref={host} data-coge={Boolean(onPick) || marking} data-viewer-mode={dense ? "dense" : glbUrl ? "glb" : "normal"} />
         {dimensions && ready && !roomView && <svg className="visor-cotas" ref={dimensionsRef} aria-hidden="true" />}
         {state.phase === "loading" && <span className="visor-espera h-carga">{tr("Abriendo la pieza", "Opening the part")}</span>}
