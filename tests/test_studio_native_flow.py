@@ -63,3 +63,16 @@ def test_native_measured_piece_project_artifact_and_library_share_identity(tmp_p
         assert kept['id']==project['id'] and kept['links'][0]['native_id']==native_id
         registered=client.get(f"/api/studio/projects/{project['id']}/artifacts/0/file")
         assert registered.content==before
+
+
+def test_measuring_a_file_turns_the_library_on(tmp_path):
+    import trimesh
+    piece=tmp_path/'cube.stl'
+    trimesh.creation.box((20,20,20)).export(piece)
+    app=create_app(tmp_path/'owner',64836)
+    with TestClient(app,base_url='http://127.0.0.1:64836') as client:
+        headers={'Authorization':'Bearer '+app.state.token}
+        assert app.state.modules['library'].app is None
+        for name,arguments in (('product_check',{'path':str(piece)}),('asset_inspect',{'path':str(piece),'target':'fdm-print'})):
+            response=client.post('/api/agent/call',headers=headers,json={'name':name,'arguments':arguments})
+            assert response.status_code==200,response.text

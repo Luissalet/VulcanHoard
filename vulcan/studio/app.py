@@ -217,11 +217,11 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
             raise HTTPException(404, 'Unknown studio module')
         return modules[key]
 
-    # What another app of the family asks for (the tools of x-family.materials) turns its module on for as long as the studio
-    # runs; the person's own choice of modules does not change.
+    # What another app of the family asks for (the tools of x-family.materials, and the two that measure a file) turns its
+    # module on for as long as the studio runs; the person's own choice of modules does not change.
     declared = fam_materials.read_declaration(json.loads(MANIFEST.read_text(encoding='utf-8'))) if MANIFEST.is_file() else {}
     shared_tools = {name for entry in (*declared.get('accepts', []), *declared.get('delivers', []))
-                    for name in (entry['tool'], (entry.get('wait') or {}).get('tool')) if name}
+                    for name in (entry['tool'], (entry.get('wait') or {}).get('tool')) if name} | {'product_check', 'asset_inspect'}
 
     async def wake(key):
         module = module_for(key)
