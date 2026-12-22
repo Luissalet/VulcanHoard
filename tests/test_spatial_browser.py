@@ -12,7 +12,19 @@ import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api")
 ROOT = Path(__file__).resolve().parents[1]
-CHROME = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+_FOUND = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+
+
+def browser_path():
+    """The browser of the computer, or the one that comes with the test library."""
+    if _FOUND:
+        return _FOUND
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        return p.chromium.executable_path if Path(p.chromium.executable_path).is_file() else None
+
+
+CHROME = browser_path()
 pytestmark = pytest.mark.skipif(not CHROME or not (ROOT / "vulcan" / "static" / "index.html").exists(), reason="needs Chrome and the built client (npm run build)")
 
 LAUNCHER = """
