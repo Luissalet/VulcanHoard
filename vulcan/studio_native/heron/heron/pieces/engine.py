@@ -107,7 +107,7 @@ def measures(v, f) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------- what the page draws
-def corner_normals(v, f, crease=0.72):
+def corner_normals(v, f, crease=0.8):
     """One normal per corner of every triangle: round where the surface goes on, sharp where it turns."""
     n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     size = np.linalg.norm(n, axis=1)

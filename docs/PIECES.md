@@ -7,7 +7,7 @@
 | You give | What happens |
 | --- | --- |
 | A sentence | The words choose the recipe and its numbers, without a language model: sizes in mm, cm, m or inches, screws, loads, and objects of known size (batteries, boards, phones, cables, pipes). With the shared model available, it is asked only when no recipe matches. |
-| A photograph of a flat part | Its outline, straight edges, rounded corners and holes in millimetres. It needs something of known size at the same height: a euro coin, a bank card, an A4 sheet, or two points on a ruler. A sheet or a card also corrects the tilt of the camera. **Copy across** mirrors the good side over the one that broke. The thickness is asked, because a picture cannot tell. |
+| A photograph of a flat part | Its outline, straight edges, rounded corners and holes in millimetres. It needs something of known size at the same height: a euro coin, a bank card, an A4 sheet, or two points on a ruler. One and two euro coins are told by their two metals; the others are chosen. A sheet or a card also corrects the tilt of the camera. **Copy across** mirrors the good side over the one that broke. The thickness is asked, because a picture cannot tell. |
 | A hand sketch | Its largest closed shape and its circles. The width is asked, or read from the figures on the drawing by the shared vision model. |
 
 At most three questions follow, over the part. Closing them leaves the values the recipe supposes.
@@ -23,7 +23,8 @@ At most three questions follow, over the part. Closing them leaves the values th
 | Hinges and clips | one-piece hinge, cable clip, board edge clip |
 | Fasteners | threaded standoff, spacer or washer, knob |
 | Organisers | drawer dividers, tray, 42 mm grid base and bins, holder for batteries, pots or bits |
-| Other | tube adapter, foot, furniture riser, leg cap, wedge, desk grommet, cable comb, gear, handle, vent grille, mending plate, free outline |
+| Around the house | bag clip, roll stand, funnel, plant pot with saucer, photo frame, wall fork for tools and guitars, corner guard, cable winder |
+| Other | tube adapter, foot, furniture riser, leg cap, wedge, desk grommet, cable comb, gear, wheel or pulley, handle, vent grille, mending plate, free outline |
 
 A dimension that was not set follows the others and is shown in grey. Setting it fixes it; the cross beside it lets it follow again. Holes for screws, threads and heat-set inserts have the size of the hardware, and the part lists what to buy.
 
@@ -49,7 +50,7 @@ The computation takes the part as linear and still. It does not know about impac
 
 ## Files and where it goes
 
-`plate.3mf` has the bodies laid out for the bed, `part.step` the solids, and there is an STL per body. A finished part can go to the library with its print settings, to the slicer, to the print queue when there is one, to a drawer or room of HomeHoard, and to a printed label with the code of that place. A part made for a thing of the home is linked to it.
+`plate.3mf` has the bodies laid out for the bed, `part.step` the solids, and there is an STL per body. A finished part can go to the library with its print settings, to the slicer, to the print queue when there is one, to a drawer or room of HomeHoard, and to a printed label with the code of that place. A part made for a thing of the home is linked to it. From the page of a broken thing in HomeHoard, on the phone too, the part is asked for with a sentence or a photograph and stays on that thing, ready to print.
 
 Every change is a step that can be undone. Parts are kept in `<data>/native/heron/data/pieces/`.
 

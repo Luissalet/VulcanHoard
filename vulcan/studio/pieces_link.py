@@ -149,7 +149,8 @@ class PiecesLink:
         with self._lock:
             if self._link is None:
                 self._link = GlobalLink(load_link_config(self.modules["library"].data_dir))
-        answer = self._link.sync.chat(messages, images=images, max_tokens=3000, response_format={"type": "json_object"}, effort="low", capability="vision" if images else "llm", timeout=90)
+        answer = self._link.sync.chat(messages, images=images, max_tokens=3000, response_format={"type": "json_object"}, effort="low", capability="vision" if images else "llm",
+                                      task="part-sketch" if images else "part-recipe", timeout=90)
         return answer.text
 
     def close(self):

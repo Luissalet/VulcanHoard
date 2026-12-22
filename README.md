@@ -46,7 +46,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Combined export of folder and model listings as JSON from **Fichas**, or through `listings_export_catalog`, for import into Mercator.
 
 **Studio**
-- [Parts to measure](docs/PIECES.md): brackets, lids, hooks, boxes, clips, adapters and 41 recipes in all from a sentence, a sketch or a photograph next to a coin. Dimensions are dragged or typed over the part. It says where the part breaks and with how many kilos, with the fix ready, and a short fit test sets the clearances of your printer and plastic (Heron).
+- [Parts to measure](docs/PIECES.md): brackets, lids, hooks, boxes, clips, adapters, pots, frames and 50 recipes in all from a sentence, a sketch or a photograph next to a coin. Dimensions are dragged or typed over the part. It says where the part breaks and with how many kilos, with the fix ready, and a short fit test sets the clearances of your printer and plastic (Heron).
 - Text or spec to parametric CAD in millimetres: primitives, booleans, patterns, dimensioned sketches, extrusions, revolves, named parameters, design-intent reports, fitting a recipe to a measured mesh, regeneration and variants.
 - Constrained sketches, named-face operations, assemblies with relations, interference and thread-clearance checks, and STEP and STL export (Heron).
 - Modelling with code: run a supplied program or ask Faustus's global model to write one. A separate Blender-backed Python environment runs it, and Vulcan checks the resulting mesh against the requested dimensions. See [the engine guide](docs/code-model.md).

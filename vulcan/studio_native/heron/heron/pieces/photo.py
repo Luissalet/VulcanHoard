@@ -447,7 +447,7 @@ def measure_part(data: bytes, reference="auto", points=None, known_mm=None, leve
         scale = float(known_mm) / max(1.0, float(np.linalg.norm(a - b)))
         to_mm, error = np.diag([scale, scale, 1.0]), 0.01 * float(known_mm)
     else:
-        ref = _find_reference(grad, found, reference) or _find_faint(lab, grad, found, reference, level)
+        ref = _find_reference(lab, grad, found, reference) or _find_faint(lab, grad, found, reference, level)
         if ref is None:
             raise PhotoError("No encuentro la moneda ni la tarjeta. Márcalas en la foto, o usa dos puntos de una regla", "The coin or the card is not there. Mark it, or use two points of a ruler")
         to_mm, error, reference = ref["matrix"], ref["error"], ref["kind"]
@@ -481,15 +481,52 @@ def _inside(region, x, y):
     return x0 <= x < x1 and y0 <= y < y1 and bool(region.image_filled[int(y) - y0, int(x) - x0])
 
 
-def _find_reference(grad, found, wanted):
+def _whole_coin(lab, grad, coin):
+    """The coin round what stood out: on a white table the silver ring of a two euro coin is lost, and only its gold middle is seen."""
+    turns = np.linspace(0, 2 * math.pi, 180, endpoint=False)
+    circle = np.column_stack([np.cos(turns), np.sin(turns)]) * coin["b"]
+    h, w = grad.shape
+
+    def ringed(scale):
+        spots = np.rint(coin["centre"] + circle * scale).astype(int)
+        inside = (spots[:, 0] >= 0) & (spots[:, 0] < w) & (spots[:, 1] >= 0) & (spots[:, 1] < h)
+        return np.median(grad[spots[inside, 1], spots[inside, 0]]) if inside.mean() > 0.9 else 0.0
+
+    y, x = [int(round(v)) for v in coin["centre"][::-1]]
+    r = max(2, int(coin["b"] * 0.5))
+    gold = float(np.median(lab[max(0, y - r):y + r, max(0, x - r):x + r, 2]))
+    scales = np.arange(1.24, 1.5, 0.02)
+    edge = np.array([ringed(s) for s in scales])
+    at, quiet = int(edge.argmax()), ringed(1.7) + 0.3
+    if gold > 14 and edge[at] > 2.5 * quiet and edge[at] > 2.0 * np.median(edge):
+        return {**coin, "a": coin["a"] * scales[at], "b": coin["b"] * scales[at]}
+    return coin
+
+
+def _which_coin(lab, coin):
+    """The euro coin by its metals: gold round silver is one euro, silver round gold is two, copper is five cents. Any light tints both alike."""
+    h, w = lab.shape[:2]
+    yy, xx = np.mgrid[max(0, int(coin["centre"][1] - coin["a"])):min(h, int(coin["centre"][1] + coin["a"]) + 1), max(0, int(coin["centre"][0] - coin["a"])):min(w, int(coin["centre"][0] + coin["a"]) + 1)]
+    far = np.hypot(xx - coin["centre"][0], yy - coin["centre"][1]) / max(1.0, coin["b"])
+    core, ring = lab[yy[far < 0.55], xx[far < 0.55]], lab[yy[(far > 0.8) & (far < 0.93)], xx[(far > 0.8) & (far < 0.93)]]
+    if len(core) < 20 or len(ring) < 20:
+        return "coin_1eur"
+    gold = float(np.median(ring[:, 2]) - np.median(core[:, 2]))
+    if abs(gold) > 5:
+        return "coin_1eur" if gold > 0 else "coin_2eur"
+    a, b = float(np.median(core[:, 1])), float(np.median(core[:, 2]))
+    return "coin_5c" if a > 12 and b > 12 else "coin_50c" if b > 16 else "coin_1eur"
+
+
+def _find_reference(lab, grad, found, wanted):
     """The coin or the card among what lies on the table, and the matrix that takes pixels to millimetres."""
     if wanted in ("auto",) or wanted.startswith("coin"):
         coins = [r for r in found if r["round"]]
         if coins:
             # the roundest and fullest; between two, the smaller one is the coin more often than not
             found_one = min(coins, key=lambda r: (1 - r["b"] / r["a"]) * 2 + abs(1 - r["full"]) * 8 + r["area"] / found[0]["area"] * 0.05)
-            best = _rim(grad, found_one)
-            kind = wanted if wanted != "auto" else "coin_1eur"
+            best = _rim(grad, _whole_coin(lab, grad, found_one))
+            kind = wanted if wanted != "auto" else _which_coin(lab, best)
             size = REFERENCES[kind][2]
             along = np.array([math.sin(best["lean"]), math.cos(best["lean"])])     # (x, y) of the long axis
             across = np.array([-along[1], along[0]])
@@ -531,7 +568,7 @@ def _find_faint(lab, grad, found, wanted, level):
     """A coin or a card almost of the colour of the table: looked for with a finer eye, and at last by its round edge."""
     for more in (0.45, 0.9):
         if level < more:
-            ref = _find_reference(grad, [r for r in _regions(_foreground(lab, more)) if not r["border"]], wanted)
+            ref = _find_reference(lab, grad, [r for r in _regions(_foreground(lab, more)) if not r["border"]], wanted)
             if ref is not None:
                 return ref
     if wanted == "card":
@@ -550,7 +587,7 @@ def _find_faint(lab, grad, found, wanted, level):
     if not len(votes) or votes[0] < 0.42:
         return None
     guess = {"centre": np.array([xs[0] * step, ys[0] * step], float), "a": float(rs[0] * step), "b": float(rs[0] * step), "lean": 0.0, "round": True, "full": 1.0, "area": 1.0}
-    return _find_reference(grad, [guess], wanted)
+    return _find_reference(lab, grad, [guess], wanted)
 
 
 def _signed(p):

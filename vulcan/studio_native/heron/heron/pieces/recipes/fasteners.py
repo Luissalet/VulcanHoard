@@ -59,7 +59,7 @@ def spacer(k, v):
 
 
 @recipe("knob", "fasteners", "Pomo o mando", "Knob",
-        "pomo, mando, botón, boton, rueda, ruleta, mando del horno, mando de la cocina, mando de radiador, potenciómetro, tirador redondo, knob, dial, oven knob, potentiometer",
+        "pomo, mando, botón, boton, ruedecilla, ruleta, mando del horno, mando de la cocina, mando de radiador, potenciómetro, tirador redondo, knob, dial, oven knob, potentiometer",
         [mm("diameter", 36, 8, 140, "Diámetro", "Diameter", "diámetro diametro ø diameter"), mm("height", 18, 6, 90, "Alto", "Height", "alto altura height"),
          choice("shaft", "d", [("d", "Eje con cara plana", "D shaft", "eje plano d potenciómetro horno cocina"), ("round", "Eje redondo con prisionero", "Round shaft, set screw", "eje redondo prisionero"), ("nut", "Tuerca hexagonal", "Hexagon nut", "tuerca nut"), ("insert", "Inserto roscado", "Threaded insert", "inserto"), ("bolt", "Cabeza de tornillo dentro", "Captive bolt", "tornillo cabeza bolt")], "Se une a", "It goes on"),
          mm("shaft_d", 6, 2, 30, "Diámetro del eje", "Shaft diameter", "eje shaft", step=0.05, when=("shaft", ("d", "round"))), mm("flat", lambda v: v.shaft_d * 0.75, 1, 29, "Del plano al otro lado", "Across the flat", "plano flat", step=0.05, when=("shaft", ("d",))),
@@ -80,7 +80,8 @@ def knob(k, v):
     if v.mark:
         body = take(body, slab(-0.9, 0.9, r * 0.35, r * 0.86, h - 0.8, h + 1, 0.85))
     cuts, m = [], METRIC[v.size]
-    deep = min(v.depth, h - 1.6)
+    deep = v.depth
+    need(v.shaft not in ("d", "round") or deep <= h - 1.6, f"El eje asomaría por arriba: con ese alto entra {h - 1.6:.4g} mm como mucho".replace(".", ","), f"The shaft would come out at the top: with that height it goes in {h - 1.6:.4g} mm at most", "depth")
     if v.shaft == "d":
         need(v.flat <= v.shaft_d, "La cara plana no puede medir más que el eje", "The flat cannot be larger than the shaft", "flat")
         c = k.gap("snug")

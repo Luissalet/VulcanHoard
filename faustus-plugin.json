@@ -309,6 +309,10 @@
     "module_controls": {
       "studio": {"list": "vulcan_modules", "set": "vulcan_set_module", "name_field": "id"}
     },
+    "model_tasks": {
+      "part-recipe": {"es": "Elegir la pieza que se pide", "en": "Choosing the part asked for"},
+      "part-sketch": {"es": "Leer las medidas de un boceto", "en": "Reading the figures on a sketch"}
+    },
     "agent_contract": true,
     "events": true,
     "stack": "python",

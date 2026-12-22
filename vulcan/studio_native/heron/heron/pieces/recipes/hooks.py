@@ -14,7 +14,7 @@ def _arm(load, reach, width, strong=22.0):
 
 
 @recipe("wall_hook", "hooks", "Gancho de pared", "Wall hook",
-        "gancho, colgador, percha, perchero, colgar, colgar abrigo, mochila, casco, auriculares, llaves, toalla, trapo, bolsa, wall hook, coat hook, hanger",
+        "gancho, colgador, percha, perchero, colgar, colgar abrigo, mochila, casco, auriculares, llaves, toalla, trapo, bolsa, alcayata, escarpia, colgar un cuadro, wall hook, coat hook, hanger",
         [mm("reach", 32, 8, 160, "Vuelo", "Reach", "vuelo saliente sale sobresale fondo reach"), kg(3, 40), fixing(hidden=False),
          mm("width", lambda v: 16 if v.load < 2 else 22 if v.load < 8 else 30 if v.load < 15 else 40, 8, 90, "Ancho", "Width", "ancho anchura width"),
          mm("thick", lambda v: min(18, max(4.5, _arm(v.load, v.reach, v.width))), 2.4, 30, "Grosor del brazo", "Arm thickness", "grosor grueso thick", step=0.2),
@@ -80,15 +80,17 @@ def over_hook(k, v):
 
 
 @recipe("s_hook", "hooks", "Gancho en S", "S hook",
-        "gancho en s, gancho s, ese, colgar de una barra, colgar de la barra, cocina utensilios, ollas, sartenes, macetas, s hook, hang from a bar, pan hook",
-        [mm("bar", 20, 3, 90, "Diámetro de la barra", "Bar diameter", "barra diámetro diametro ø bar rod diameter"), mm("opening", 30, 5, 120, "Hueco de abajo", "Lower opening", "hueco abajo gancho opening"), mm("length", 80, 25, 280, "Largo", "Length", "largo alto longitud length"),
-         kg(3, 40), mm("width", lambda v: 10 if v.load < 5 else 16 if v.load < 12 else 24, 4, 50, "Ancho", "Width", "ancho width"), mm("thick", lambda v: min(16, max(4.5, _arm(v.load, max(v.opening, v.bar) / 2 + 5, v.width, 15))), 2.4, 24, "Grosor", "Thickness", "grosor thick", step=0.2), count("copies", 2, 1, 30, "Unidades", "Units", "unidades ganchos")],
+        "gancho en s, gancho s, ese, colgar de una barra, colgar de la barra, cocina utensilios, ollas, sartenes, macetas, s hook, hang from a bar, pan hook, rail hook, gancho para barra",
+        [mm("bar", 20, 3, 90, "Diámetro de la barra", "Bar diameter", "barra diámetro diametro ø bar rod diameter"), mm("opening", 30, 5, 120, "Hueco de abajo", "Lower opening", "hueco abajo gancho opening"),
+         kg(3, 40), mm("width", lambda v: 10 if v.load < 5 else 16 if v.load < 12 else 24, 4, 50, "Ancho", "Width", "ancho width"), mm("thick", lambda v: min(16, max(4.5, _arm(v.load, max(v.opening, v.bar) / 2 + 5, v.width, 15))), 2.4, 24, "Grosor", "Thickness", "grosor thick", step=0.2),
+         mm("length", lambda v: max(80, math.ceil(v.bar + v.opening + 3 * v.thick + 8)), 25, 360, "Largo", "Length", "largo alto longitud length"), count("copies", 2, 1, 30, "Unidades", "Units", "unidades ganchos")],
         ask=[("bar", "¿Qué diámetro tiene la barra de la que cuelga?", "What is the diameter of the bar it hangs from?", ("bar",)), ("load", "¿Cuánto peso va a colgar?", "How much weight will hang from it?", ("load",))],
         order=("bar", "length", "opening"), stronger=("thick", "width"))
 def s_hook(k, v):
     t, w = v.thick, v.width
     a, b = (v.bar / 2 + k.gap("loose")) + t / 2, v.opening / 2 + t / 2
-    length = max(v.length, (a + b) * 2 + t + 6)
+    length = v.length
+    need(length >= a + b + t + 2, f"Con esa barra y ese hueco, el gancho mide al menos {math.ceil(a + b + t + 2)} mm", f"With that bar and that opening, the hook is at least {math.ceil(a + b + t + 2)} mm long", "length")
     top, low = length - t / 2, t / 2
     path = [(2 * a, top - a * 1.45), (2 * a, top, a), (0, top, a), (0, low, b), (-2 * b, low, b), (-2 * b, low + b * 1.55)]
     shape = prism(ribbon(path, t, "XZ"), w, "XZ", -w / 2)

@@ -90,7 +90,7 @@ def device_mount(k, v):
         "escuadra, balda, estante, estantería, repisa, ménsula, palomilla, shelf bracket, bracket",
         [mm("depth", 150, 30, 400, "Brazo", "Arm", "fondo largo brazo profundidad balda depth arm long"), mm("height", lambda v: v.depth * 0.7, 25, 400, "Alto", "Height", "alto altura height"),
          kg(8, 80), mm("width", lambda v: 26 if v.load < 15 else 32, 14, 80, "Ancho", "Width", "ancho anchura width"),
-         mm("thick", lambda v: min(18, max(3.6, 2.2 + 0.082 * math.sqrt(v.load * v.depth * 10))), 2.4, 20, "Grosor", "Thickness", "grosor grueso espesor thick", step=0.2), screw_size(4.0),
+         mm("thick", lambda v: min(18, max(3.6, 2.2 + 0.088 * math.sqrt(v.load * v.depth * 10))), 2.4, 20, "Grosor", "Thickness", "grosor grueso espesor thick", step=0.2), screw_size(4.0),
          yes("pair", True, "Pareja izquierda y derecha", "Left and right pair", "pareja par pair")],
         ask=[("depth", "¿Cuánto fondo tiene la balda?", "How deep is the shelf?", ("depth",)), ("load", "¿Cuánto peso va encima de cada escuadra?", "How much weight goes on each bracket?", ("load",))],
         order=("depth", "height", "width"), stronger=("thick", "height", "width"), sample={"depth": 130})
@@ -112,7 +112,7 @@ def shelf_bracket(k, v):
     if y_end - ya > 14 and z_end - zb > 14:
         cuts.append(prism([(-ya, -zb, 6), (-ya, -zb - (z_end - zb) * 0.98, 5), (-ya - (y_end - ya) * 0.98, -zb, 5)], rib + 2, "YZ", -1))
     x = rib + SCREWS[v.screw][0] / 2 + 1.2                              # close to the gusset: far from it the pull of the screw opens the layers
-    down_spots = [-(t + 11), -(b - 9)] + ([-(b * 0.52)] if b > 95 else [])
+    down_spots = [-(t + 11), -(b - 9)] + ([-(t + 11 + max(16, b * 0.14))] if b > 95 else [])             # two near the top, where the wall has to hold the pull
     along = [-(t + 16), -(a - 10)] + ([-(a * 0.52)] if a > 140 else [])
     cuts += [k.screw(v.screw, (x, -t, z), (0, 1, 0), t + 1) for z in down_spots]
     cuts += [k.screw(v.screw, (x, y, -t), (0, 0, 1), t + 1) for y in along]
@@ -266,7 +266,7 @@ def phone_stand(k, v):
 
 
 @recipe("tool_rack", "mounts", "Colgador de herramientas", "Tool rack",
-        "colgador de herramientas, destornilladores, alicates, brochas, pinceles, cepillos de dientes, cepillo, gubias, portaherramientas, tool rack, screwdriver holder, brush holder",
+        "colgador de herramientas, destornilladores, alicates, brochas, pinceles, cepillos de dientes, cepillo, gubias, portaherramientas, tool rack, toothbrush, screwdriver holder, brush holder",
         [mm("diameter", 12, 3, 60, "Diámetro del hueco", "Hole diameter", "diámetro diametro ø hueco agujero diameter hole"), count("holes", 6, 1, 30, "Huecos", "Holes", "huecos agujeros herramientas unidades destornilladores cepillos pinceles brochas holes tools"),
          mm("pitch", lambda v: max(v.diameter + 8, 24), 8, 120, "Separación", "Spacing", "separación distancia entre spacing"), yes("open", False, "Abiertos por delante", "Open at the front", "abierto abiertos ranura open slot"),
          fixing(hidden=False), mm("thick", 5, 2.4, 14, "Grosor", "Thickness", step=0.2), kg(3, 30), screw_size(when=("fix", ("screws",)))],

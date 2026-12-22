@@ -2,6 +2,7 @@
 says is what mechanics says."""
 import io
 import math
+import re
 
 import numpy as np
 import pytest
@@ -9,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 pytest.importorskip("cadquery")
 
-from vulcan.studio_native.heron.heron.pieces import ask, catalog, engine, fit, photo, strength  # noqa: E402
+from vulcan.studio_native.heron.heron.pieces import ask, catalog, engine, fit, photo, strength, workshop  # noqa: E402
 from vulcan.studio_native.heron.heron.pieces.kit import PieceError, slab  # noqa: E402
 from vulcan.studio_native.heron.heron.pieces.store import Store  # noqa: E402
 
@@ -56,13 +57,35 @@ def test_a_value_out_of_its_limits_says_which():
     ("engranaje de 32 dientes módulo 1 con eje de 5 mm", "gear", {"teeth": 32, "module": 1, "bore": 5}),
     ("organizador para 12 pilas AA", "cell_rack", {"cols": 4, "rows": 3, "diameter": 14.5}),
     ("escuadra para una balda de 25 cm que aguante 20 kg", "shelf_bracket", {"depth": 250, "load": 20}),
+    ("Soporte de pared para un router de 23 x 15 x 4 cm, sin que se vea el tornillo", "device_mount", {"width": 230, "fix": "hidden"}),
+    ("Bisagra de 60 mm para la tapa de una caja de madera", "hinge", {"length": 60}),
+    ("Engranaje de 24 dientes, módulo 1,5, eje de 5 mm", "gear", {"teeth": 24, "module": 1.5, "bore": 5}),
+    ("Separador para un cajón de 32 x 26 x 7 cm con 4 huecos a lo ancho y 3 a lo largo", "drawer_divider", {"cols": 4, "rows": 3}),
+    ("Pasacables para un agujero de mesa de 60 mm", "grommet", {"diameter": 60, "depth": None}),
     ("a wall mount for a 120 x 80 x 30 mm switch, no drilling", "device_mount", {"width": 120, "fix": "adhesive"}),
+    ("casquillo de 10 a 12 mm por 15 de largo", "spacer", {"inner": 10, "outer": 12, "height": 15}),
+    ("bisagra pequeña de 30 mm con tornillos de 3", "hinge", {"length": 30, "screw": 3, "thick": None}),
+    ("knob for a 6 mm D shaft, 35 mm wide", "knob", {"shaft_d": 6, "diameter": 35, "height": None}),
+    ("cable clip for two 6 mm cables", "cable_clip", {"cables": 2, "diameter": 6}),
+    ("organizador para brocas del 1 al 10", "cell_rack", {"diameter": None, "rows": None}),
+    ("unión de dos tubos de 25 mm", "tube_adapter", {"first": 25, "second": 25}),
+    ("marco para foto 10x15", "photo_frame", {"width": 100, "height": 150}),
+    ("caja de 10x5x3 con tapa", "snap_box", {"length": 100, "width": 50, "height": 30}),
+    ("pinza para cerrar bolsas de 12 cm", "bag_clip", {"length": 120}),
+    ("soporte de pared para taladro", "tool_fork", {"opening": 48, "load": 2.5}),
+    ("rueda de 60 mm con eje de 8", "wheel", {"diameter": 60, "bore": 8}),
+    ("hook for a 30 mm rail", "s_hook", {"bar": 30}),
 ])
 def test_a_sentence_becomes_a_part(text, recipe, values):
     found = ask.understand(text)
     assert found["recipe"] == recipe
     assert {k: found["values"].get(k) for k in values} == values
     assert len(found["questions"]) <= 3
+
+
+@pytest.mark.parametrize("text", ["soporte para la bici en la pared", "pestillo para una puerta de armario", "llavero con nombre"])
+def test_what_no_recipe_does_is_not_forced_into_one(text):
+    assert ask.understand(text)["recipe"] is None
 
 
 def test_what_the_library_lacks_is_said_and_a_model_may_choose():
@@ -88,6 +111,30 @@ def test_a_beam_breaks_where_and_when_mechanics_says():
     assert found["spot"][0] < 8                                          # at the root
     assert found["sag_mm"] == pytest.approx(newtons * long ** 3 / (3 * 3000 * wide * tall ** 3 / 12), rel=0.2)
     assert found["margins"][1] < 0.75 * found["margins"][0]              # printed standing, the layers open first
+
+
+@pytest.mark.parametrize("recipe, params", [("shelf_bracket", {"depth": 200, "load": 15}), ("wall_hook", {"load": 8}), ("over_hook", {"load": 3, "edge": 40}), ("s_hook", {}), ("tool_fork", {"load": 15, "opening": 120, "reach": 100})])
+def test_a_part_left_to_the_recipe_holds_what_was_asked(recipe, params):
+    judged = workshop.strain(recipe, params, SETUP, [], None)
+    assert judged[0]["margin"] >= 1.9
+
+
+def test_a_wide_thin_part_is_checked_in_seconds():
+    judged = workshop.strain("device_mount", {"width": 230, "depth": 150, "height": 40}, SETUP, [], None)[0]
+    assert judged["margin"] > 4 and judged["steps"] <= 250               # going step by step it took more than a thousand
+
+
+def test_what_does_not_fit_on_the_bed_can_stand():
+    said = workshop.check("device_mount", {"width": 230, "depth": 150, "height": 40}, SETUP, [])
+    remark = next(r for r in said["remarks"] if r["id"].startswith("bed-"))
+    assert remark["level"] == "bad" and remark["fixes"][0]["changes"][0]["path"] == "orient/main"
+
+
+@pytest.mark.parametrize("recipe, params, name", [("s_hook", {"length": 30, "opening": 60}, "length"), ("knob", {"height": 12, "depth": 20, "shaft": "round"}, "depth")])
+def test_a_dimension_that_cannot_be_is_said_and_never_changed_in_silence(recipe, params, name):
+    with pytest.raises(PieceError) as said:
+        engine.make(recipe, params, SETUP)
+    assert said.value.param == name and re.search(r"\d", said.value.es) and re.search(r"\d", said.value.en)
 
 
 def test_the_fit_test_prints_only_the_zone(tmp_path):
@@ -137,7 +184,9 @@ def picture(draw, tint, wood=False):
     shade = np.asarray(Image.fromarray((np.maximum(part, coin) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))) / 255.0
     image = base * (1 - 0.35 * np.roll(shade, (8, 10), (0, 1)))[..., None]
     image = image * (1 - part[..., None]) + np.array(tint) * part[..., None]
-    image = image * (1 - coin[..., None]) + np.array([205, 172, 96]) * coin[..., None]
+    image = image * (1 - coin[..., None]) + np.array([205, 172, 96]) * coin[..., None]                          # one euro: gold round silver
+    middle = mask(lambda d, k: d.ellipse([(28 - 8.2) * k, (30 - 8.2) * k, (28 + 8.2) * k, (30 + 8.2) * k], fill=255))
+    image = image * (1 - middle[..., None]) + np.array([184, 184, 180]) * middle[..., None]
     out = io.BytesIO()
     Image.fromarray(np.clip(image + np.random.default_rng(3).normal(0, 3, image.shape), 0, 255).astype(np.uint8)).save(out, "JPEG", quality=88)
     return out.getvalue()
@@ -157,6 +206,7 @@ def plate(d, k, broken=False):
 @pytest.mark.parametrize("tint, wood", [((60, 62, 66), False), ((225, 225, 222), True)])
 def test_a_photograph_with_a_coin_gives_millimetres(tint, wood):
     seen = photo.measure_part(picture(plate, tint, wood))
+    assert seen["reference"] == "coin_1eur"
     assert seen["size_mm"] == [pytest.approx(78, abs=0.4), pytest.approx(34, abs=0.4)]
     assert sorted(round(h["d"], 1) for h in seen["shape"]["holes"]) == [pytest.approx(5, abs=0.3)] * 2
     assert [p[2] for p in seen["shape"]["outer"]] == [pytest.approx(5, abs=0.6)] * 4

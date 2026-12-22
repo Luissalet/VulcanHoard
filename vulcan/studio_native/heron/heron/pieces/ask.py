@@ -25,10 +25,12 @@ THINGS = [
     ("lapices|lapiz|rotuladores|boligrafos|pencils?|pens?", "Lápiz o bolígrafo, 11 mm", "Pencil or pen, 11 mm", {"diameter": 11.5}), ("cepillos? de dientes|toothbrush(es)?", "Cepillo de dientes, 13 mm", "Toothbrush, 13 mm", {"diameter": 13.5}), ("destornilladores|screwdrivers?", "Destornillador, 8 mm de varilla", "Screwdriver, 8 mm shaft", {"diameter": 9}),
     ("cable usb|usb|cargador|charger", "Cable USB, 4 mm", "USB cable, 4 mm", {"diameter": 4}), ("cable hdmi|hdmi", "Cable HDMI, 7 mm", "HDMI cable, 7 mm", {"diameter": 7}), ("cable de red|ethernet|network cable", "Cable de red, 6 mm", "Network cable, 6 mm", {"diameter": 6}),
     ("mando del horno|mando de la cocina|vitro|oven knob|stove knob", "Eje de cocina, 6 mm con cara plana", "Cooker shaft, 6 mm with a flat", {"shaft": "d", "shaft_d": 6, "flat": 4.6, "diameter": 40, "height": 22}), ("potenciometro|potentiometer", "Potenciómetro, eje de 6 mm", "Potentiometer, 6 mm shaft", {"shaft": "d", "shaft_d": 6, "flat": 4.5}),
-    ("puertas? de (casa|interior|la habitacion|el bano|habitacion)|gancho para la puerta|interior door", "Puerta de interior, 35 mm", "Interior door, 35 mm", {"edge": 35}), ("mesa|escritorio|desk|table", "", "", {}),
+    ("puertas? de (casa|interior|la habitacion|el bano|habitacion)|gancho para la puerta|interior door", "Puerta de interior, 35 mm", "Interior door, 35 mm", {"edge": 35}), ("bobinas? de filamento|filamento|filament", "Bobina de filamento de 1 kg", "1 kg filament spool", {"core": 52, "roll": 200, "height": 72}), ("papel higienico|toilet paper", "Rollo de papel higiénico", "Toilet paper roll", {"core": 40, "roll": 110, "height": 100}), ("papel de cocina|rollo de cocina|kitchen roll|paper towels?", "Rollo de cocina, 23 cm", "Kitchen roll, 23 cm", {"core": 40, "roll": 120, "height": 220}),
+    ("taladros?|atornillador(es)?|cordless drill|drill holder", "Taladro de batería", "Cordless drill", {"opening": 48, "reach": 90}), ("guitarras?|guitars?|bajo electrico", "Mástil de guitarra, 50 mm", "Guitar neck, 50 mm", {"opening": 54, "reach": 80}), ("martillos?|hammers?", "Mango de martillo, 32 mm", "Hammer handle, 32 mm", {"opening": 34, "reach": 45}),
+    ("cuadros?", "Un cuadro va pegado a la pared", "A picture sits close to the wall", {"reach": 12}), ("mesa|escritorio|desk|table", "", "", {}),
 ]
 LOADS = [("abrigos?|chaquetas?|coats?|jackets?", 3), ("mochilas?|backpacks?", 8), ("cascos?|helmets?", 2), ("bici|bicicleta|bicycle|bike", 16), ("auriculares|headphones?|headset", 0.6), ("toallas?|towels?", 1.5), ("llaves|keys", 0.4), ("bolsos?|bolsas?|bags?", 5), ("libros|books", 20), ("macetas?|plantas?|plants?", 5),
-         ("ollas?|sarten(es)?|pans?|pots?", 3), ("escobas?|fregonas?|brooms?|mops?", 1), ("guitarras?|guitars?", 5), ("trapos?|delantal", 0.5), ("microondas|microwave", 15), ("cama|bed", 120), ("router|modem|switch", 0.6), ("portatil|laptop", 2.5), ("regleta|power strip", 0.8)]
+         ("ollas?|sarten(es)?|pans?|pots?", 3), ("escobas?|fregonas?|brooms?|mops?", 1), ("guitarras?|guitars?", 5), ("trapos?|delantal", 0.5), ("microondas|microwave", 15), ("cama|bed", 120), ("router|modem|switch", 0.6), ("portatil|laptop", 2.5), ("regleta|power strip", 0.8), ("cuadros?|pictures?", 4), ("taladros?|atornillador(es)?|drills?", 2.5), ("martillos?|hammers?", 1), ("patinetes?|scooters?", 15), ("rastrillos?|palas?|azadas?|rakes?|shovels?", 2.5)]
 NOISE = set("de del la el los las un una unos unas para por con sin que en al a y o mi me se lo su the for with and an of to my que quiero necesito hazme haz quisiera pieza una algo i need want make".split())
 
 
@@ -98,6 +100,12 @@ def _settle(said, scores):
     when(r"\bpilas?\b", "cell_rack", 2)
     when(r"\bmando\b.*(horno|cocina|vitro|radiador)", "knob", 7)
     when(r"\bpuerta\b.*(sujet|tope|cierre|no se cierre)", "wedge", 6)
+    when(r"\b(hook|gancho).*\b(rail|riel|bar|rod|pole)\b", "s_hook", 5)
+    when(r"\b(brocas?|drill bits?)\b", "cell_rack", 5)
+    when(r"\b(union|unir|empalm\w+|juntar|join|joining|connect)\b.*\b(tubos?|pipes?|tubes?|mangueras?|hoses?)\b", "tube_adapter", 6)
+    when(r"\b(ruedas?|wheels?)\b.*\b(eje|axle|carr\w+|juguete|mueble|cart|toy)\b|\b(poleas?|roldanas?|pulleys?)\b", "wheel", 4)
+    when(r"\b(cerrar|cierre|closer|close|seal\w*)\b.*\b(bolsas?|bags?)\b", "bag_clip", 5)
+    when(r"\b(cuadros?|fotos?|photos?|pictures?)\b.*\bmarcos?\b|\bmarcos?\b.*\b(cuadros?|fotos?|photos?|laminas?)\b|\b(photo|picture) frame", "photo_frame", 5)
     total = dict(scores)
     for ident, points in boost.items():
         total[ident] = round(total.get(ident, 0) + points, 2)
@@ -120,9 +128,11 @@ def numbers(said: str) -> list[dict]:
     def used(start, end):
         return any(a < end and start < b for a, b in taken)
 
+    for m in re.finditer(r"\bdel? ?(?:n[uo]\.? ?)?\d+ al \d+\b(?! ?(?:mm|cm))|\bfrom \d+ to \d+\b(?! ?(?:mm|cm))", said):
+        taken.append((m.start(), m.end()))                               # «brocas del 1 al 10»: which ones, not how big
     for m in re.finditer(rf"\bm ?(2[.,]5|2|3|4|5|6|8)(?![\d.,]*\d| ?(?:mm|cm|x))\b", said):
         add(m.start(), m.end(), float(m[1].replace(",", ".")), None, "metric")
-    for m in re.finditer(rf"{NUMBER}\s*{UNIT}?((?:\s*(?:x|por|by)\s*{NUMBER}\s*{UNIT}?)+)", said):
+    for m in re.finditer(rf"{NUMBER}\s*{UNIT}?(?=\s*(?:a|to)\s*{NUMBER}\s*{UNIT}?\s*(?:x|por|by)\s*\d)(?:\s*(?:a|to|x|por|by)\s*{NUMBER}\s*{UNIT}?)+|{NUMBER}\s*{UNIT}?(?:\s*(?:x|por|by)\s*{NUMBER}\s*{UNIT}?)+", said):
         if used(m.start(), m.end()):
             continue
         group += 1
@@ -143,7 +153,7 @@ def numbers(said: str) -> list[dict]:
     for m in re.finditer(rf"(?<![a-z\d.,]){NUMBER}\s*{UNIT}?", said):
         if not used(m.start(), m.end()):
             add(m.start(), m.end(), float(m[1].replace(",", ".")) * UNITS.get(m[2] or "mm", 1.0), m[2], "" if m[2] or "." in m[1] or "," in m[1] else "bare")
-    for m in re.finditer(r"\b(" + "|".join(NUMBER_WORDS) + r")\b(?= [a-z]{3,})", said):
+    for m in re.finditer(r"\b(" + "|".join(NUMBER_WORDS) + r")\b(?= [a-z]{3,}| \d[\d.,]* ?(?:mm|cm) [a-z]{3,})", said):
         if not used(m.start(), m.end()):
             add(m.start(), m.end(), float(NUMBER_WORDS[m[1]]), None, "word")
     # «de 32 a 40 mm»: the unit of the last one is of both
@@ -179,6 +189,8 @@ def _near(said, item, params) -> str | None:
                 best, points = param.name, 4.5
             elif after[:1] and after[0] in words and 4 > points:
                 best, points = param.name, 4
+            elif after[1:2] and len(after[0]) == 1 and after[1] in words and 3.9 > points:
+                best, points = param.name, 3.9
             for i, w in enumerate(before):
                 if re.match(r"[\d.,]", w):                               # another number is in between: the word is its own
                     break
@@ -197,6 +209,9 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
     said = f" {plain(text)} "
     values, notes = {}, []
     items = numbers(said)
+    screw_said = re.search(r"tornillos? (?:de )?(\d(?:[.,]\d)?)(?! ?(?:cm|x|tornill))|(\d(?:[.,]\d)?) ?mm screws?", said) if found.param("screw") is not None else None
+    if screw_said:
+        items = [i for i in items if not screw_said.start() <= i["at"] < screw_said.end()]
     measures = [p for p in found.params if p.kind in ("mm", "number", "deg", "kg", "count")]
     size = next((q for q in found.ask if len(q.params) > 1), None)
 
@@ -237,7 +252,13 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
         counts = [p for p in ("cols", "rows") if found.param(p)]
         small = all(m["unit"] == "mm?" and m["value"] == int(m["value"]) and m["value"] <= 12 for m in members)
         names = counts if small and len(members) == 2 and len(counts) == 2 else list(size.params if size and found.param(size.params[0]).kind == "mm" and size.params[0] in found.order[:1] else found.order)
-        for item, name in zip(members, [n for n in names if n not in values]):
+        free = [n for n in names if n not in values]
+        pairs = [(item, found.param(name)) for item, name in zip(members, free)]
+        if all(m["unit"] == "mm?" for m in members) and any(p.kind == "mm" and m["value"] < p.low for m, p in pairs) and all(p.kind == "mm" and p.low <= m["value"] * 10 <= p.high for m, p in pairs):
+            for m, _p in pairs:                                          # «una foto de 10 x 15» is in centimetres
+                m["value"] *= 10
+            notes.append({"es": "Medidas en centímetros", "en": "Sizes in centimetres"})
+        for item, name in zip(members, free):
             put(name, item["value"])
         left = [i for i in left if i["group"] != members[0]["group"]]
     rest = []
@@ -286,9 +307,8 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
                         break
             continue
         if param.name == "screw":                                        # «con tornillos de 4»: a size, not the word
-            size_ = re.search(r"tornillos? (?:de )?(\d(?:[.,]\d)?)(?! ?(?:cm|x|tornill))|(\d(?:[.,]\d)?) ?mm screws?", said)
-            if size_:
-                near = min((o[0] for o in param.options), key=lambda o: abs(o - float((size_[1] or size_[2]).replace(",", "."))))
+            if screw_said:
+                near = min((o[0] for o in param.options), key=lambda o: abs(o - float((screw_said[1] or screw_said[2]).replace(",", "."))))
                 values["screw"] = near
             continue
         if param.kind == "choice":
@@ -304,6 +324,8 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
             hit = next((w for w in words if re.search(rf"\b{re.escape(w)}", said)), None)
             if hit:
                 values[param.name] = not re.search(rf"\b(sin|no|without)\b[a-z ]{{0,12}}\b{re.escape(hit)}", said)
+    if ident == "tube_adapter" and "first" in values and "second" not in values and re.search(r"\b(dos|two|union|unir|empalm\w+|juntar|join)\b", said):
+        values["second"] = values["first"]
     fix = found.param("fix")
     if fix is not None and re.search(r"\b(sin (hacer )?(taladr|agujere|tornill)|no (quiero|puedo) (taladr|agujere)|without drilling|no drill)", said) and any(o[0] == "adhesive" for o in fix.options):
         values["fix"] = "adhesive"

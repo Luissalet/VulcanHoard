@@ -229,8 +229,10 @@ def check(ident, given, setup, results, orient=None, about="", tell=lambda *_: N
         say("sun", "warn", f"{material['name']} al sol se deforma o se pone quebradizo", f"{material['name']} warps or turns brittle in the sun", None, None, swaps("asa"))
     elif found.material and setup["material"] == "pla" and found.material != "pla":
         why = {"petg": ("Tiene que ceder un poco sin partirse, y el PLA es rígido", "It has to give a little without snapping, and PLA is stiff"), "tpu": ("Tiene que agarrar y el PLA resbala", "It has to grip, and PLA slides")}[found.material]
-        if found.id == "gear":
-            why = ("Los dientes se gastan con el uso, y el PLA antes que el PETG", "The teeth wear with use, and PLA sooner than PETG")
+        why = {"gear": ("Los dientes se gastan con el uso, y el PLA antes que el PETG", "The teeth wear with use, and PLA sooner than PETG"),
+               "funnel": ("Se lava con agua caliente, y ahí el PLA se deforma", "It is washed in hot water, and PLA warps there"),
+               "plant_pot": ("Va a estar siempre húmeda, y el PETG lo lleva mejor", "It will always be damp, and PETG copes better"),
+               "corner_guard": ("Para que amortigüe tiene que ser blanda", "It has to be soft to cushion a knock")}.get(found.id, why)
         say("material", "note", why[0], why[1], None, None, swaps(found.material))
 
     # ---- the fits

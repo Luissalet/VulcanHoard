@@ -144,7 +144,7 @@ def handle(k, v):
 
 @recipe("vent_grille", "machine", "Rejilla de ventilación", "Vent grille",
         "rejilla de ventilación, rejilla ventilación, rejilla ventilacion, rejilla de aire, respiradero, rejilla para el aire, ventilador, vent grille, air vent, vent cover, fan grille",
-        [mm("width", 120, 20, 400, "Ancho del hueco", "Opening width", "ancho anchura largo width"), mm("height", 80, 20, 400, "Alto del hueco", "Opening height", "alto altura height"), mm("border", 12, 4, 60, "Marco", "Border", "marco borde border"), mm("thick", 4, 2, 20, "Grosor", "Thickness", "grosor thick"), mm("gap", 7, 2, 30, "Entre lamas", "Between slats", "lamas separación gap"),
+        [mm("width", 120, 20, 400, "Ancho del hueco", "Opening width", "ancho anchura largo width"), mm("height", 80, 20, 400, "Alto del hueco", "Opening height", "alto altura height"), mm("border", 13, 4, 60, "Marco", "Border", "marco borde border"), mm("thick", 4, 2, 20, "Grosor", "Thickness", "grosor thick"), mm("gap", 7, 2, 30, "Entre lamas", "Between slats", "lamas separación gap"),
          choice("form", "slats", [("slats", "Lamas inclinadas", "Slanted slats", "lamas inclinadas"), ("hex", "Panal", "Honeycomb", "panal hexágonos hexagonal honeycomb")], "Dibujo", "Pattern"), mm("sleeve", 0, 0, 80, "Cuánto entra en el hueco", "Sleeve into the opening", "entra manguito sleeve"), yes("holes", True, "Agujeros para tornillos", "Screw holes", "tornillos agujeros screws"), screw_size(3.5, when=("holes", (True,)))],
         ask=[("size", "¿Cuánto mide el hueco? Ancho y alto", "How big is the opening? Width and height", ("width", "height")), ("form", "¿Lamas o panal?", "Slats or honeycomb?", ("form",))],
         order=("width", "height"), stronger=("thick",))

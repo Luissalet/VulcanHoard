@@ -8,7 +8,7 @@ from ..kit import cq, SCREWS, join, need, prism, rect, ribbon, rod, slab, soften
 
 
 @recipe("hinge", "hinges", "Bisagra impresa de una pieza", "Print-in-place hinge",
-        "bisagra, bisagras, charnela, gozne, puerta de armario, tapa abatible, hinge, hinges",
+        "bisagra, bisagras, charnela, gozne, bisagra de armario, tapa abatible, hinge, hinges",
         [mm("length", 50, 16, 220, "Largo", "Length", "largo longitud alto length"), mm("leaf", 24, 8, 120, "Ancho de cada pala", "Width of each leaf", "ancho pala hoja width leaf"), mm("thick", 3.2, 1.8, 10, "Grosor", "Thickness", "grosor grueso thick", step=0.1),
          count("holes", lambda v: 2 if v.length < 90 else 3, 0, 8, "Tornillos por pala", "Screws per leaf", "tornillos agujeros screws holes"), screw_size(3.0), count("knuckles", lambda v: 5 if v.length < 90 else 7, 3, 21, "Nudillos", "Knuckles", detail=True)],
         ask=[("length", "¿Qué largo de bisagra?", "How long is the hinge?", ("length",)), ("leaf", "¿Cuánto sitio tiene cada pala?", "How much room does each leaf have?", ("leaf",)), ("holes", "¿Cuántos tornillos por pala?", "How many screws per leaf?", ("holes",))],

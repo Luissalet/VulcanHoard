@@ -7,9 +7,9 @@ from typing import Any, Callable
 
 CATEGORIES = [("mounts", "Soportes", "Mounts"), ("hooks", "Ganchos", "Hooks"), ("lids", "Tapas", "Lids"), ("boxes", "Cajas", "Boxes"),
               ("hinges", "Bisagras y clips", "Hinges and clips"), ("fasteners", "Uniones", "Fasteners"), ("organizers", "Organizadores", "Organisers"),
-              ("adapters", "Adaptadores", "Adapters"), ("feet", "Patas", "Feet"), ("cables", "Cables", "Cables"), ("machine", "Mecánica", "Mechanical"),
+              ("adapters", "Adaptadores", "Adapters"), ("feet", "Patas", "Feet"), ("cables", "Cables", "Cables"), ("house", "Para casa", "Around the house"), ("machine", "Mecánica", "Mechanical"),
               ("outline", "Por contorno", "From an outline")]
-MODULES = ("mounts", "hooks", "lids", "boxes", "hinges", "fasteners", "organizers", "adapters", "feet", "cables", "machine", "outline")
+MODULES = ("mounts", "hooks", "lids", "boxes", "hinges", "fasteners", "organizers", "adapters", "feet", "cables", "house", "machine", "outline")
 
 
 @dataclass
