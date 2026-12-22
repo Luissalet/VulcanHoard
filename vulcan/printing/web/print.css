@@ -130,6 +130,8 @@ html,body{margin:0;height:100%;overflow:hidden}
   &[data-sin~=lateral]{grid-template-rows:48px minmax(0,1fr)}
   .fact{min-height:32px}.faults label,.checks label{min-height:40px}.bench .h-flot kbd{display:none}
   .h-toast{bottom:64px}.wide .h-herr{flex-wrap:wrap;padding:6px 12px}
+  .wide .h-tabla .opt{display:none}.wide .h-tabla td{white-space:normal}.gauge .h-prog{width:56px}
+  .wide .h-herr .h-sub,.wide .h-herr>.h-corta{order:3;flex-basis:100%;white-space:normal}.wide .h-herr>b{white-space:nowrap}.h-aviso,.away{flex-wrap:wrap}.away .h-campo{width:auto;flex:1 1 150px;min-width:0}.wide .h-rueda{padding-bottom:72px}
 }
 @media (prefers-reduced-motion:reduce){.h-carga::before{animation:none}}
 }

@@ -292,8 +292,10 @@ def test_a_printer_leaves_without_taking_pieces_with_it(bench, tmp_path, monkeyp
     assert planned(bench)
     bench.change(item["id"], {"note": "despacio"})
     bench.remove_printer(one["id"])
-    bench.undo()                                                                   # its beds stay out, the queue goes back
     assert not bench.view()["beds"] and bench.item(item["id"])["pending"] == 2
+    bench.undo()                                                                   # it comes back with its beds
+    assert bench.view()["beds"][0]["printer_id"] == one["id"] and bench.item(item["id"])["pending"] == 2
+    bench.remove_printer(one["id"])
     two = printer(bench, "Dos", **hand)
     bed = planned(bench)[0]
     bench.slice(bed["id"])
@@ -408,3 +410,93 @@ def test_a_model_of_the_library_remembers_how_it_came_out(scanned, tmp_path, mon
     about = print_recipes.get_recipe(services, row["id"])
     assert about["recipe"]["walls"] == 5 and about["recipe"]["orientation"] == "de pie" and about["recipe"]["printer"] == "Uno"
     assert about["jobs"][0]["copies"] == 2
+
+
+def test_a_whole_bed_lost_is_one_failure_and_not_thirty(bench, tmp_path, monkeypatch):
+    fake_slicer(monkeypatch)
+    printer(bench)
+    item = bench.add(path=solid(tmp_path, "clip", (12, 12, 5)), copies=30)
+    bed = planned(bench)[0]
+    bench.slice(bed["id"])
+    bench.start(bed["id"], force=True)
+    bench.clock_.t += 9000
+    bench.poll(force=True)
+    bench.result(bed["id"], result="failed", faults=["loose"])
+    assert 0.1 < bench.failure_rate(bench.item(item["id"], whole=True)) < 0.45
+
+
+def test_supports_that_run_into_each_other_spread_the_bed_and_it_is_sliced_again(bench, tmp_path, monkeypatch):
+    calls = fake_slicer(monkeypatch)
+    works, printed = slicing.slice_files, []
+
+    def picky(executable, pieces, profile, out_dir, **more):
+        corners = [(p.x, p.y) for p in pieces]
+        near = min((max(abs(a[0] - b[0]), abs(a[1] - b[1])) for n, a in enumerate(corners) for b in corners[:n]), default=99)
+        printed.append(near)
+        return {"ok": False, "error": "G-code conflicts detected after slicing. Please make sure...", "project": "", "warnings": []} if near < 40 else works(executable, pieces, profile, out_dir, **more)
+
+    monkeypatch.setattr(slicing, "slice_files", picky)
+    printer(bench)
+    bench.add(path=solid(tmp_path, "a", (30, 30, 10)), copies=4)
+    bed = planned(bench)[0]
+    assert bench.slice(bed["id"])["ok"] and len(printed) == 2 and printed[0] < 40 <= printed[1] and len(calls) == 1
+    assert bench.clashes(bench._bed(bed["id"])) == []
+    # a bed somebody arranged is not touched: it says what happens
+    other = bench.add(path=solid(tmp_path, "b", (30, 31, 10)), copies=2)
+    second = next(b for b in planned(bench) if any(p["item"] == other["id"] for p in b["pieces"]))
+    bench.keep(second["id"], fixed=True)
+    spots = [(p["x"], p["y"]) for p in bench.bed(second["id"])["pieces"]]
+    assert not bench.slice(second["id"])["ok"]
+    seen = bench.bed(second["id"])
+    assert [(p["x"], p["y"]) for p in seen["pieces"]] == spots and seen["slice_said"]["es"].startswith("Los soportes o el borde")
+
+
+def test_a_removed_printer_comes_back(bench, tmp_path):
+    p = printer(bench, "Una", watts=77)
+    bench.add(path=solid(tmp_path, "a", (30, 30, 10)))
+    planned(bench)
+    bench.remove_printer(p["id"])
+    assert not bench.printers()
+    assert bench.undo()["undone"]["es"] == "Quitar Una"
+    assert bench.printers()[0]["watts"] == 77 and bench.view()["beds"]
+
+
+def test_every_refusal_has_its_spanish():
+    """Each message the bench can raise, filled with sample values, is known to ``said``."""
+    import ast
+
+    from vulcan.printing import said
+
+    folder, missing = Path(bench_module.__file__).parent, []
+    only_tools = {"tools.py", "said.py"}
+    for path in [*folder.glob("*.py"), *(folder / "links").glob("*.py")]:
+        if path.name in only_tools:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and node.exc.args and getattr(node.exc.func, "id", "") in ("ValueError", "LookupError", "Away", "HTTPException")):
+                continue
+            for arg in ast.walk(node.exc.args[-1]) if isinstance(node.exc.args[-1], ast.IfExp) else [node.exc.args[-1]]:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and " " in arg.value:
+                    text = arg.value
+                elif isinstance(arg, ast.JoinedStr):
+                    text = "".join(v.value if isinstance(v, ast.Constant) else "" if isinstance(v.value, ast.IfExp) else "machine" if getattr(v.value, "id", "") == "kind" else "3" for v in arg.values)
+                else:
+                    continue
+                if text != "Unknown action." and said.in_spanish(text) == text:
+                    missing.append(f"{path.name}:{node.lineno} {text}")
+    assert not missing, "\n".join(missing)
+    for es, en in bench_module.REASONS.values():
+        said_ = {"title": "Pieza", "printer": "Una", "material": "TPU"}
+        assert said.in_spanish(en.format(**said_)) == es.format(**said_)
+
+
+def test_a_bed_on_the_printer_says_the_spool_it_took(bench, tmp_path, monkeypatch):
+    fake_slicer(monkeypatch)
+    printer(bench)
+    spool = bench.stock.save({"material": "PLA", "colour": "#2e7d32", "left_g": 500, "total_g": 1000})
+    bench.add(path=solid(tmp_path, "any", (30, 30, 10)))                      # of any colour
+    bed = planned(bench)[0]
+    bench.slice(bed["id"])
+    bench.start(bed["id"])
+    row = bench.bed(bed["id"])["filament"][0]
+    assert row["spool"] == spool["id"] and row["colour_shown"] == "#2e7d32"

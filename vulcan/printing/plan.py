@@ -24,6 +24,7 @@ HANDLING = 600.0                 # seconds to take a bed off and leave the next 
 WEEKS = 21 * 86400.0
 WIDE = ("nozzle_c", "bed_c", "speed_pct", "fan_pct", "retract_mm", "first_layer_speed_pct")       # settings the whole bed shares
 ROUNDS = 14
+SUPPORT_REACH = 3.0              # how far the foot of the supports comes out of the shadow of the piece
 
 
 @dataclass
@@ -91,7 +92,8 @@ def outline_of(item: dict[str, Any]) -> packing.Outline:
     size = facts["size"]
     if len(turns) > 1 and facts["footprint"] > 0.985 * size[0] * size[1]:           # a plain rectangle: the rest of the turns say the same
         turns = (0, 90, 45, 135)
-    return packing.Outline(facts["mask"], facts["pixel"], float(use.get("brim_mm") or (5 if use.get("brim") else 0)), tuple(turns))
+    reach = float(use.get("brim_mm") or (5 if use.get("brim") else 0)) + (SUPPORT_REACH if estimate.supported(item) else 0.0)
+    return packing.Outline(facts["mask"], facts["pixel"], reach, tuple(turns))
 
 
 def units_of(items: list[dict[str, Any]], stock: list[dict[str, Any]] | None = None) -> list[Unit]:

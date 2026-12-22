@@ -18,6 +18,7 @@ from .db import Database, dumps, new_id
 from .links import KINDS, Away, connect
 from .plastics import PLASTICS, about, colour, name_of, plastic
 from .presence import Presence, clean as clean_presence, stamp
+from .said import in_spanish
 
 log = logging.getLogger("vulcan.print")
 OPEN = ("planned", "ready")                                   # beds still to start
@@ -229,6 +230,7 @@ class Bench:
             raise ValueError(f"{printer['name']} is printing.")
         if self.db.one("SELECT 1 FROM beds WHERE printer_id = ? AND status IN ('finished','failed')", (printer["id"],)):
             raise ValueError(f"{printer['name']} still has a bed on it: say first how it came out.")   # without its printer nobody could, and its pieces would never come back
+        self.remember({"es": f"Quitar {printer['name']}", "en": f"Remove {printer['name']}"})
         with self.db.tx():
             self.db.execute("DELETE FROM beds WHERE printer_id = ? AND status IN ('planned','ready')", (printer["id"],))
             self.db.execute("DELETE FROM printers WHERE id = ?", (printer["id"],))
@@ -782,7 +784,7 @@ class Bench:
     # ---------------------------------------------------------------- undo
     def remember(self, what: dict[str, str]) -> None:
         """Keep how the queue and the beds to come are now, to come back to it."""
-        state = {"items": [dict(r) for r in self.db.query("SELECT * FROM items")], "beds": [dict(r) for r in self.db.query("SELECT * FROM beds WHERE status IN ('planned','ready')")],
+        state = {"printers": [dict(r) for r in self.db.query("SELECT * FROM printers")], "items": [dict(r) for r in self.db.query("SELECT * FROM items")], "beds": [dict(r) for r in self.db.query("SELECT * FROM beds WHERE status IN ('planned','ready')")],
                  "placements": [dict(r) for r in self.db.query("SELECT p.* FROM placements p JOIN beds b ON b.id = p.bed_id WHERE b.status IN ('planned','ready')")]}
         with self.db.tx():
             self.db.execute("INSERT INTO undo(at, what, state) VALUES (?,?,?)", (self.clock(), dumps(what), dumps(state)))
@@ -796,6 +798,10 @@ class Bench:
         state = json.loads(row["state"])
         with self.db.tx():
             here = {r["id"] for r in self.db.query("SELECT id FROM printers")}
+            for printer in state.get("printers") or []:                      # one that was removed comes back as it was
+                if printer["id"] not in here:
+                    self.db.insert("printers", printer)
+                    here.add(printer["id"])
             gone = {r["id"] for r in self.db.query("SELECT id FROM beds WHERE status NOT IN ('planned','ready')")} | {b["id"] for b in state["beds"] if b["printer_id"] not in here}
             made = {r["id"]: r["done"] for r in self.db.query("SELECT id, done FROM items")}
             self.db.execute("DELETE FROM beds WHERE status IN ('planned','ready')")
@@ -814,8 +820,29 @@ class Bench:
         return {"ok": True, "undone": json.loads(row["what"])}
 
     # ================================================================ slicing
-    def slice(self, ident: str, timeout: float = 900) -> dict[str, Any]:
-        """Slice a bed as it is, to know what it really takes and to have what to send."""
+    def _spread(self, ident: str, more: float = 7.0) -> bool:
+        """Leave more room between the pieces of a bed the plan made: their supports or brims ran into each other. What does
+        not fit any more goes back to the queue."""
+        bed = self._bed(ident)
+        printer, units = self.printer(bed["printer_id"]), self._units(bed)
+        wider = {**printer, "gap": float(printer.get("gap") or packing.GAP) + more}
+        field = plan.empty_bed(wider, len({r["colour"] for r in bed["figures"]["filaments"]}) > 1)
+        spots = packing.pack(field, [u.outline for u in units])
+        if not any(spots) or len(units) < 2:
+            return False
+        with self.db.tx():
+            for p, spot in zip(bed["pieces"], spots):
+                if spot is None:
+                    self.db.execute("DELETE FROM placements WHERE id = ?", (p["id"],))
+                else:
+                    self.db.execute("UPDATE placements SET x = ?, y = ?, turn = ? WHERE id = ?", (*spot, p["id"]))
+        self._refigure(ident)
+        self.touch(replan=not all(spots))
+        return True
+
+    def slice(self, ident: str, timeout: float = 900, spread: bool = True) -> dict[str, Any]:
+        """Slice a bed as it is, to know what it really takes and to have what to send. When the supports of two pieces of a
+        bed made by the plan run into each other, it is spread out and sliced once more."""
         bed = self._open(ident)
         printer, units = self.printer(bed["printer_id"]), self._units(bed)
         self.slicing[bed["id"]] = {"since": self.clock()}
@@ -838,6 +865,8 @@ class Bench:
         if self._bed(bed["id"])["pieces"] != bed["pieces"]:
             self.touch()
             return {"ok": False, "code": "changed", "error": "The bed changed while it was being sliced."}
+        if not found["ok"] and spread and not bed["fixed"] and "conflict" in found["error"].lower() and self._spread(bed["id"]):
+            return self.slice(ident, timeout, spread=False)
         if not found["ok"]:
             self._set_bed(bed["id"], data={"slice_error": found["error"], "project": found.get("project")})
             self.touch()
@@ -1257,9 +1286,12 @@ class Bench:
         rows = self._outcomes() if rows is None else rows
         if not rows:
             return 0.05
-        everything = (sum(r["result"] != "ok" for r in rows) + 1) / (len(rows) + 12)
+        together: dict[str, int] = {}                             # what fails on one bed fails at once: a bed counts as one try
+        for r in rows:
+            together[r["bed_id"]] = together.get(r["bed_id"], 0) + 1
+        everything = (sum((r["result"] != "ok") / together[r["bed_id"]] for r in rows) + 1) / (len(together) + 12)
         traits = lessons.features(item["shape"]) if item["kind"] == "mesh" else {}
-        near = [(lessons.weight(r, item["sha256"], traits, item["material"], ""), r["result"] != "ok") for r in rows]
+        near = [(lessons.weight(r, item["sha256"], traits, item["material"], "") / together[r["bed_id"]], r["result"] != "ok") for r in rows]
         total = sum(w for w, _ in near)
         return (sum(w for w, bad in near if bad) + 3 * everything) / (total + 3)
 
@@ -1344,11 +1376,16 @@ class Bench:
                                       "spent", "real_s", "whole", "by_hand", "bought")}
         out.update(uri=f"hoard://vulcan/print/{bed['id']}", title=self.title(bed), pieces=pieces, project=bool(bed.get("project")), photo=f"/api/print/pictures/{bed['photo']}" if bed.get("photo") else None, filament=(stock or {}).get("beds", {}).get(bed["id"]),
                    slicing=bed["id"] in self.slicing, cost=self.bed_cost(bed, prices, rows))
+        if bed["status"] not in OPEN:                                      # what is on the printer, not what the plan would choose now
+            used = [self.stock.get(s) if s else None for s in bed.get("spools_used") or []]
+            out["filament"] = [{**f, "spool": s["id"] if s else None, "colour_shown": (s or {}).get("colour") or f.get("colour")} for f, s in zip(bed["figures"].get("filaments") or [], [*used, *[None] * 32])]
         if bed["status"] in RUNNING:
             out["progress"] = self.progress(bed)
             out["live_photo"] = f"/api/print/live/{bed['id']}?at={int(bed['live_at'])}" if bed.get("live_at") else None
         elif bed["status"] in WAITING:
             out["progress"] = {"progress": bed.get("progress") or 0, "elapsed": bed.get("real_s"), "remaining": 0, "ends": bed["ended_at"], "over": True}
+        if bed.get("slice_error"):
+            out["slice_said"] = {"es": in_spanish(bed["slice_error"]), "en": bed["slice_error"]}
         if bed["status"] in OPEN and not bed.get("whole"):
             out["clashes"] = self.clashes(bed) if bed["fixed"] else []
         return out

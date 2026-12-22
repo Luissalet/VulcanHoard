@@ -20,6 +20,7 @@ from ..hoard_link.guard import install_guard
 from ..hoard_link.tokens import read_or_create_token
 from .bench import Bench
 from .links import Away
+from .said import for_page
 from .tools import INSTRUCTIONS, TOOLS, picture_of
 
 WEB = Path(__file__).resolve().parent / "web"
@@ -65,7 +66,7 @@ def create_app(data_dir: str | Path, port: int = 5186, *, library: Path | None =
     @app.exception_handler(Away)
     async def said(request: Request, error: Exception):
         status, code = (404, "not_found") if isinstance(error, LookupError) and not isinstance(error, (KeyError, IndexError)) else (502, "printer_away") if isinstance(error, Away) else (400, "invalid")
-        return JSONResponse({"ok": False, "error": str(error), "code": code}, status_code=status)
+        return JSONResponse({"ok": False, "error": for_page(str(error), request.headers.get("accept-language")), "code": code}, status_code=status)
 
     @app.get("/api/health")
     def health():
@@ -130,7 +131,7 @@ def create_app(data_dir: str | Path, port: int = 5186, *, library: Path | None =
                 item = await run_in_threadpool(lambda: of(request).add(path=str(target), **wishes))
                 out.append({"ok": True, "name": name, "item": item})
             except (ValueError, LookupError) as error:
-                out.append({"ok": False, "name": name, "error": str(error)})
+                out.append({"ok": False, "name": name, "error": for_page(str(error), request.headers.get("accept-language"))})
             finally:
                 target.unlink(missing_ok=True)
         return {"ok": any(r["ok"] for r in out), "files": out}
@@ -182,7 +183,8 @@ def create_app(data_dir: str | Path, port: int = 5186, *, library: Path | None =
         if action == "keep":
             return {"ok": True, "bed": found.keep(ident, **{k: v for k, v in body.items() if k in ("fixed", "printer", "before", "spools")})}
         if action == "slice":
-            return found.slice(ident)
+            out = found.slice(ident)
+            return out if out["ok"] else {**out, "error": for_page(out["error"], request.headers.get("accept-language"))}
         if action == "start":
             return found.start(ident, force=bool(body.get("force")))
         if action in ("pause", "resume", "cancel", "finish"):
