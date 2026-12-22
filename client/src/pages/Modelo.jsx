@@ -14,6 +14,7 @@ import ModelComparison from "../components/ModelComparison.jsx";
 import PieceVariants from "../components/PieceVariants.jsx";
 import PieceChanges, { ChangeBar } from "../components/PieceChanges.jsx";
 import { usePieceChanges } from "../components/usePieceChanges.js";
+import { usePartPlace } from "../partPlace.js";
 import { Facts, Fold, MoreFacts, VariantStrip } from "../components/PartSheet.jsx";
 import { LookPanel, PhotosPanel, SimplifyPanel, WebGlbPanel } from "../components/MeshTools.jsx";
 import UvInspection from "../components/UvInspection.jsx";
@@ -97,6 +98,7 @@ function Part({ id, param, query, model, setModel, load }) {
   work.bounds = bounds;
 
   const show = (next) => { setTab(next); setSeen((old) => new Set([...old, next])); sheet.current?.scrollTo?.({ top: 0 }); };
+  usePartPlace(model, { tab, edits: work.kept?.edits, dirty: [...metadata.dirty, ...(listingDraft.dirty.length ? ["listing"] : [])], came: asked != null || Boolean(fragment), show });
   useEffect(() => {
     listingDraft.receive(model.listing || empty);
     metadata.receive({ name: model.name || "", notes: model.notes || "", collection: model.collection || "" });

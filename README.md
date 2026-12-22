@@ -25,6 +25,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Roots are folders you choose, with include and exclude globs, per-root thumbnail policy and a minimum file size. Incremental scans check size and modification time, then SHA-256. They use a process pool when multiple workers are configured and show progress and ETA. Enable library automation to watch roots configured for watching.
 - Geometry through `trimesh`: triangles, bounding box in mm, volume, surface, watertight flag, body count and a unit guess. GLB and glTF are measured as scenes; FBX goes through Blender when it is installed.
 - Pure-Python thumbnails (numpy and Pillow, no GPU or OpenGL), a three.js viewer with orbit controls and a build-plate grid.
+- Where you were: a part untouched for days opens on the same sheet and from the same point of view, and a notice says what you made of it and what was open beside it (with the family Hub running).
 - Search with SQLite FTS5 (accent-insensitive, prefix match) over name, tags, notes, collection and listing text, with filters by root, format, tag, collection, album, watertight, listing, duplicates, status, size, recorded size range and triangle range.
 - Exact duplicates by hash, near duplicates by triangle count, volume and extents, with a review page for both.
 - Folder collections and manual albums. Download an album as a ZIP with its indexed source files and a manifest with model references, dimensions and missing files. Tags and notes survive rescans.

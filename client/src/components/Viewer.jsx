@@ -2,6 +2,7 @@ import { tr } from "./animationI18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { carry, onScreen, startingView } from "../pointOfView.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { ThreeMFLoader } from "three/examples/jsm/loaders/3MFLoader.js";
@@ -18,8 +19,6 @@ const clock = () => { let last = performance.now(); return { getDelta: () => { c
 const measure = (value) => `${Number(value).toLocaleString(tr("es-ES", "en-GB"), { maximumFractionDigits: value >= 100 ? 0 : 1 })} mm`;
 export const DENSE_TRIANGLES = 300_000; // from here on the dense (virtual geometry) mode is offered when WebGPU exists
 export const WEB_GLB_TO_MM = 1000; // web GLBs are written in metres (glTF units); shown at the library's millimetre scale
-// Moving between variants of one piece keeps the point of view: direction, zoom and framing relative to the model's size.
-let carriedView = null;
 export const hasWebGPU = () => typeof navigator !== "undefined" && !!navigator.gpu;
 
 export function load(format, url) {
@@ -121,6 +120,12 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
     let disposed = false;
     let renderer = null;
     let controls = null;
+    let leaveScreen = () => {};
+    const pointOfView = () => {
+      if (!controls || !live.current.centre || camera.isOrthographicCamera) return null;
+      const scale = 1 / live.current.radius;
+      return { target: controls.target.clone().sub(live.current.centre).multiplyScalar(scale).toArray(), offset: camera.position.clone().sub(controls.target).multiplyScalar(scale).toArray() };
+    };
     let observer = null;
     let object = null;
     let grid = null;
@@ -165,12 +170,19 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
       camera.position.set(centre.x + distance * (roomView ? 0.38 : 0.62), centre.y - distance * (roomView ? 0.42 : 0.62), centre.z + distance * (roomView ? 0.84 : 0.48));
       camera.updateProjectionMatrix();
       controls.target.copy(centre);
-      if (pieceKey && carriedView?.piece === pieceKey) {
-        controls.target.addScaledVector(carriedView.target, radius);
-        camera.position.copy(controls.target).addScaledVector(carriedView.offset, radius);
-      }
-      controls.update();
+      // Another variant of the piece, or the same part another day: the same point of view, relative to the model's size.
+      const place = (view) => {
+        controls.target.copy(centre).addScaledVector(new THREE.Vector3(...view.target), radius);
+        camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...view.offset), radius);
+        controls.update();
+      };
+      const start = roomView ? null : startingView(model.id, pieceKey);
+      if (start) place(start); else controls.update();
       live.current.centre = centre.clone();
+      if (!roomView) {
+        leaveScreen();
+        leaveScreen = onScreen(model.id, pointOfView, (view) => { if (!camera.isOrthographicCamera) place(view); });
+      }
       if (!disposed) { setShownSize(size.toArray().map((v) => Math.round(v * 100) / 100)); boundsRef.current?.({ min: box.min.toArray(), max: box.max.toArray() }); }
       const span = Math.max(size.x, size.y) * 1.6;
       if (!roomView) { // a short shadow on the bed instead of a drawn floor: the part stands on something
@@ -437,11 +449,8 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
     start().catch((error) => !disposed && setState({ phase: "error", error: error.message }));
 
     return () => {
-      if (pieceKey && controls && live.current.centre && !camera.isOrthographicCamera) {
-        const scale = 1 / live.current.radius;
-        carriedView = { piece: pieceKey, target: controls.target.clone().sub(live.current.centre).multiplyScalar(scale),
-          offset: camera.position.clone().sub(controls.target).multiplyScalar(scale) };
-      }
+      carry(pieceKey, pointOfView());
+      leaveScreen();
       disposed = true;
       restoreCamera.current = null;
       anim.current.mixer?.stopAllAction();
