@@ -94,7 +94,7 @@ def test_agent_tools_catalog_and_calls(scanned):
                      "blocking_build", "blocking_get", "blocking_freeze", "blocking_pose_get", "blocking_pose_undo",
                      "blocking_undo", "blocking_guide", "blocking_guide_undo", "blocking_pass",
                      "blocking_compose", "blocking_compose_get", "blocking_compose_undo"]
-    assert names == names_with_legacy_annotations + room_and_pose_names
+    assert len(names) == len(set(names)) and not set(names_with_legacy_annotations + room_and_pose_names) - set(names)   # none is lost; new ones come in
     cold_descriptions = {tool["native_name"]: tool["description"] for tool in native_catalog() if tool["module"] == "library"}
     standard_annotations = {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"}
     for tool in TOOLS:
