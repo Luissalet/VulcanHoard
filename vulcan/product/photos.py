@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
 import threading
 from dataclasses import dataclass, field
@@ -214,8 +215,8 @@ def _use(product: Product) -> dict[str, Any] | None:
 
 def plan(product: Product, look: Look, want: Iterable[str] = (), spin_frames: int = 0, size: tuple[int, int] = SIZE, samples: int = 64) -> list[dict[str, Any]]:
     """The photos that say something about this piece, the cover first."""
-    size = product.size
-    flat = size[2] / max(size[0], size[1], 1e-6)
+    wide, deep, tall = product.size
+    flat = tall / max(wide, deep, 1e-6)
     wall = product.mount == "wall"
     el = 8 if wall else 44 if flat < 0.12 else 32 if flat < 0.35 else 22 if flat < 0.9 else 13
     want = [w for w in (want or SHOTS)]
@@ -245,7 +246,7 @@ def plan(product: Product, look: Look, want: Iterable[str] = (), spin_frames: in
             if use:
                 shots.append({"id": "use", "kind": "use", **use})
         elif name == "scale" and not wall:
-            shots.append({"id": "scale", "kind": "scale", "az": -14, "el": max(18, min(el, 34)), "object": compare_with(size)})
+            shots.append({"id": "scale", "kind": "scale", "az": -14, "el": max(18, min(el, 34)), "object": compare_with(product.size)})
         elif name == "colors" and not wall and len(look.palette) > 1:
             shots.append({"id": "colors", "kind": "colors", "az": -16, "el": max(18, min(el + 4, 44)), "tones": [color_of(c) for c in look.palette[:6]]})
         elif name == "measures":
@@ -254,7 +255,7 @@ def plan(product: Product, look: Look, want: Iterable[str] = (), spin_frames: in
             places = shape.tidy([(float(p.bed[:, 0].max() * 2), float(p.bed[:, 1].max() * 2)) for p in product.parts])
             shots.append({"id": "parts", "kind": "parts", "az": 0, "el": 56, "places": _printed(product, places)})
         elif name == "spin" and not wall and spin_frames:
-            shots.append({"id": "spin", "kind": "spin", "az": 0, "el": max(10, min(el, 30)), "frames": spin_frames, "size": [min(VIDEO[0], size[1]) // 2 * 2] * 2, "samples": max(12, samples // 3)})
+            shots.append({"id": "spin", "kind": "spin", "az": 0, "el": max(10, min(el, 30)), "frames": spin_frames, "size": [int(min(VIDEO[0], size[1])) // 2 * 2] * 2, "samples": max(12, samples // 3)})
     return shots
 
 
@@ -345,7 +346,8 @@ def shoot(product: Product, look: Look, out: Path, *, shots: list[dict[str, Any]
                 video(work / "spin", out / "spin.mp4", fps)
     failed = {k: v.get("error", "") for k, v in said.items() if not v.get("ok")}
     if todo and not session:
-        raise RuntimeError("Blender stopped before the end: " + " / ".join(tail[-4:])[-400:])
+        why = next((t.strip() for t in reversed(tail) if re.match(r"\w*(Error|Exception|Interrupt)\b", t.strip()) and not t.startswith("Error: script")), "") or " / ".join(t for t in tail[-4:] if t.strip())
+        raise RuntimeError("Blender stopped before the end: " + why[-300:])
     made = [{"id": s["id"], "kind": s["kind"], "path": str(p), "seconds": said.get(s["id"], {}).get("seconds")} for s in shots
             if (p := out / f"{s['id']}{'.mp4' if s['kind'] == 'spin' else '.jpg'}").is_file()]
     return {"folder": str(out), "photos": made, "failed": failed, "session": session, "kept": done}

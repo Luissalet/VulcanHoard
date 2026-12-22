@@ -39,6 +39,14 @@ def folder(tmp_path):
     return root
 
 
+def test_the_video_is_as_big_as_the_photos_not_as_the_piece(tmp_path):
+    piece = photos.gather([box(tmp_path / "pieza.stl", (41.5, 92.4, 30))])
+    spin = next(s for s in photos.plan(piece, photos.Look(), ["spin"], 24, (1600, 1201)) if s["id"] == "spin")
+    assert spin["size"] == [photos.VIDEO[0]] * 2 or spin["size"] == [1200, 1200]
+    small = photos.plan(piece, photos.Look(), ["spin"], 24, (640, 481))[0]["size"]
+    assert small == [480, 480] and all(isinstance(n, int) for n in small)
+
+
 @pytest.fixture
 def blender(monkeypatch):
     """A Blender that answers at once: a flat grey picture for every photo asked for."""
