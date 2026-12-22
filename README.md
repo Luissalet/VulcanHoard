@@ -53,7 +53,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Inspect models for web configurators, FDM printing or animated delivery. Preparation saves a new file with a receipt. Animation tools check rigs and clips, trim and resample clips, import and export FBX, and retarget animation to another rig.
 - Image-to-3D with background removal and joint multiview reconstruction on one GPU. Single-image generation can split stages across reserved GPUs. Editable figure relief, silhouette extrusion, and terrain and cities with a 3D area preview and STL or 3MF export.
 - Relief models of invented maps: coast, rivers, woods, towns, names, a journey and clouds over the unknown, split into joined tiles and separated by colour ([details](docs/WORLD-MODELS.md)).
-- Model of a hike: a GPX, KML or GeoJSON file frames the terrain and leaves the route raised in a colour of its own, ready to print.
+- Model of a hike: drop a GPX, KML or GeoJSON file on **Maps** and the route frames the terrain, names it and stands raised in a colour of its own, ready to print.
 - Spatial analysis: where to place service sites to cover demand within a travel time, and parcel screening by slope, access and restrictions.
 
 The studio shell is in Spanish. The figure workspace and translated parts of the library, including navigation, animation and code modelling, use English when the browser language is English and Spanish otherwise.

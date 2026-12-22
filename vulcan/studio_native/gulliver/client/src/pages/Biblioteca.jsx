@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Bar, Empty, ErrorBox, Icon, ICONS, Rel, useLoad } from "../components/ui.jsx";
 import { num } from "../format.js";
+import { handed, routeFile } from "../track.js";
 
 export default function Biblioteca() {
   const { t, lang, version } = useApp();
@@ -16,7 +17,8 @@ export default function Biblioteca() {
   }, [building, reload]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 drop-route" onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => { const file = routeFile(e.dataTransfer); if (file) { e.preventDefault(); handed.file = file; window.location.hash = "#/nueva"; } }}>
       <div className="page-head">
         <div className="min-w-0 flex-1">
           <h1>{t("library_title")}</h1>
