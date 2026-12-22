@@ -183,7 +183,7 @@ def make(services: Any, item: dict[str, Any], options: dict[str, Any], root: Pat
         if not blender:
             raise RuntimeError("Blender not found: install it or set VULCAN_BLENDER to its executable.")
         total = len(shots)
-        done: set[str] = set()
+        done = {s["id"] for s in shots if (out / f"{s['id']}{'.mp4' if s['kind'] == 'spin' else '.jpg'}").is_file()}      # left from a run that stopped
 
         def step(data: dict[str, Any]) -> None:
             if "frame" in data:
@@ -191,7 +191,7 @@ def make(services: Any, item: dict[str, Any], options: dict[str, Any], root: Pat
             else:
                 done.add(data["id"])
                 say(step="photos", done=len(done), total=total)
-        say(step="photos", done=0, total=total)
+        say(step="photos", done=len(done), total=total)
         result = photos.shoot(product, look, out, shots=shots, blender=blender, samples=samples, size=size, device=options.get("device") or "cpu", threads=int(options.get("threads") or 0), on_step=step, cancel=cancel)
     out.mkdir(parents=True, exist_ok=True)
     say(step="files")
