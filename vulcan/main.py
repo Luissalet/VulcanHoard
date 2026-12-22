@@ -48,6 +48,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     app = FastAPI(title="Vulcan's Hoard", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.config = config
     proposals = piece_proposals.make(config.data_dir, lambda: app.state.services)
+    app.state.proposals = proposals                                  # the studio adds the pieces of its CAD module to them
     app.state.retry_shutdown = retry_shutdown
     # Hoard Link 0.4: this app on the family bus (agent.call events, calls to
     # siblings through the hub, the hoard_link block in /api/health).

@@ -1,7 +1,7 @@
 """What the studio holds, takes and gives for the rest of the family (docs/commons/materials.md of the Hub).
 
-Six kinds: library models, figures with relief, generated meshes, silhouettes, measured CAD parts and map models, plus the
-shared projects. Everything here reads the stores on disk (read-only), so the family sees them with the engines off."""
+Seven kinds: library models, parts to measure, figures with relief, generated meshes, silhouettes, measured CAD parts and map
+models, plus the shared projects. Everything here reads the stores on disk (read-only), so the family sees them with the engines off."""
 
 from __future__ import annotations
 
@@ -62,7 +62,8 @@ class Things:
     def __init__(self, data_dir, paths, projects):
         self.data_dir, self.paths, self.projects = Path(data_dir), paths, projects
         self.kinds = {"model": Models(self), "figure": Figures(self), "generation": Generations(self), "silhouette": Silhouettes(self),
-                      "part": Parts(self), "terrain": Terrains(self), "project": Shared(self), "print": print_family.Beds(self), "print-item": print_family.Pieces(self)}
+                      "part": Parts(self), "piece": Pieces(self), "terrain": Terrains(self), "project": Shared(self),
+                      "print": print_family.Beds(self), "print-item": print_family.Pieces(self)}
 
     def folder(self, module: str) -> Path:
         return Path(self.paths(module))
@@ -460,6 +461,61 @@ class Parts:
         for _id, title, folder, *_rest in self._all(ident):
             path = folder / ("model.step" if type_ == "mesh/step" else "model.stl")
             return fm.file(path, type_, name=f"{_one_language(title)}{path.suffix}") if path.is_file() else None
+        return None
+
+
+class Pieces:
+    """Parts to measure (the page of the pieces in the CAD module): the files made for each one's last change."""
+
+    FILES = {"mesh/3mf": "plate.3mf", "mesh/stl": "whole.stl", "mesh/step": "part.step", "image/png": "picture.png"}
+    PLASTIC = {"pla": "PLA", "petg": "PETG", "abs": "ABS", "asa": "ASA", "tpu": "TPU", "pa": "Nylon", "pc": "PC", "pla-cf": "PLA-CF", "petg-cf": "PETG-CF"}
+
+    def __init__(self, home: Things):
+        self.home = home
+
+    def _all(self, ident=None, limit=500):
+        """``(row, folder, made)`` of each piece; ``folder`` is None while its files are being made."""
+        root = self.home.folder("heron") / "pieces"
+        db = self.home.open(root / "pieces.sqlite3")
+        if db is None:
+            return
+        with db as conn:
+            sql = "SELECT id, title, asked, place, head, created, updated FROM pieces WHERE deleted IS NULL"
+            rows = conn.execute(sql + " AND id = ?", (str(ident),)).fetchall() if ident is not None else conn.execute(sql + " ORDER BY updated DESC LIMIT ?", (limit,)).fetchall()
+        for row in rows:
+            kept = sorted((root / "files" / row["id"]).glob("*/made.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+            made = [(p.parent, _json(p) or {}) for p in kept]
+            now = next((one for one in made if one[1].get("step") == row["head"]), made[0] if made else (None, {}))
+            yield row, *now
+
+    def rows(self, query):
+        out = []
+        for row, folder, made in self._all(query.id, query.limit):
+            if not _text_match(query, row["title"], row["asked"]):
+                continue
+            figures = made.get("figures") or {}
+            words = [_size(made.get("bbox_mm")), f"{figures['grams']:.0f} g" if figures.get("grams") else ""]
+            out.append(fm.thing("piece", row["id"], row["title"], updated=row["updated"], created=row["created"], revision=_digest(row["id"], row["head"], folder and folder.name),
+                                summary=", ".join(w for w in words if w), matched=bool(query.text), formats=[t for t, name in self.FILES.items() if folder and (folder / name).is_file()]))
+        return out
+
+    def preview(self, ident):
+        for row, folder, made in self._all(ident):
+            figures, place = made.get("figures") or {}, json.loads(row["place"] or "{}")
+            minutes = figures.get("minutes")
+            facts = fm.facts([(("Medidas", "Size"), _size(made.get("bbox_mm"))), (("Peso", "Weight"), figures.get("grams") and f"{figures['grams']:.0f} g"),
+                              (("Tiempo de impresión", "Printing time"), minutes and (f"{minutes} min" if minutes < 60 else f"{minutes // 60} h {minutes % 60:02d} min")),
+                              (("Se guarda en", "Kept in"), place.get("title")), (("Se pidió", "Asked for"), row["asked"])])
+            if folder is None:
+                return [facts]
+            picture = folder / "picture.png"
+            return [fm.mesh(folder / "whole.stl", size_mm=made.get("bbox_mm"), image=picture if picture.is_file() else None), facts]
+        return None
+
+    def material(self, ident, type_):
+        for row, folder, _made in self._all(ident):
+            path = folder / self.FILES[type_] if folder and type_ in self.FILES else None
+            return fm.file(path, type_, name=f"{row['title']}{path.suffix}") if path and path.is_file() else None
         return None
 
 

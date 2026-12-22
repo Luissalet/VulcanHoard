@@ -43,6 +43,9 @@ export const number = (text) => Number(String(text).replace(",", ".").replace(/[
 export const hours = (minutes) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`);
 export const signed = (value, unit, places = 1) => (Math.abs(value) < 0.05 ? tr("lo mismo", "the same") : `${digits(Math.abs(value), places)} ${unit} ${value > 0 ? tr("más", "more") : tr("menos", "less")}`);
 
+/** An address of this module; the page also lives one folder down, so relative ones would not do. */
+export const at = (path) => new URL(path, document.baseURI).href;
+
 /** What the server says when something cannot be done, with the dimension to blame in ``param``. */
 export class Problem extends Error {
   constructor(detail, status) {
@@ -55,7 +58,7 @@ export async function call(path, { method = "GET", body, raw = false } = {}) {
   let response;
   const form = body instanceof FormData;
   try {
-    response = await fetch(`api/${path}`, { method, headers: body && !form ? { "Content-Type": "application/json" } : {}, body: form ? body : body ? JSON.stringify(body) : undefined });
+    response = await fetch(at(`api/${path}`), { method, headers: body && !form ? { "Content-Type": "application/json" } : {}, body: form ? body : body ? JSON.stringify(body) : undefined });
   } catch { throw new Problem(null, 0); }
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
@@ -94,4 +97,27 @@ export function menu(anchor, items) {
     else if (event.key === "ArrowUp") { event.preventDefault(); rows[(at - 1 + rows.length) % rows.length].focus(); }
   });
   $("button", box)?.focus();
+}
+
+/** One line to write under a button: ``run(text)`` may refuse it, and the line stays with what was wrong. */
+export function line(anchor, label, { value = "", placeholder = "", send }, run) {
+  $(".pz-linea")?.remove();
+  const field = h("input.h-campo", { value, placeholder, "aria-label": label, autocomplete: "off", autofocus: true });
+  const wrong = h("p.h-mal", { role: "alert", hidden: true }), button = h("button.h-btn.h-btn-1", { type: "submit" }, send);
+  const box = h("form.pz-linea.h-suelto", { onsubmit: async (event) => {
+    event.preventDefault();
+    if (!field.value.trim()) return;
+    button.disabled = true;
+    try { await run(field.value.trim()); close(); } catch (error) { wrong.textContent = error.message; wrong.hidden = false; button.disabled = false; field.focus(); }
+  } }, h("label", {}, label), h("div", {}, field, button), wrong);
+  document.body.append(box);
+  const r = anchor.getBoundingClientRect();
+  box.style.top = `${Math.min(innerHeight - box.offsetHeight - 8, r.bottom + 5)}px`;
+  box.style.left = `${Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, r.right - box.offsetWidth))}px`;
+  const away = (event) => { if (!box.contains(event.target)) close(); };
+  function close() { box.remove(); removeEventListener("pointerdown", away, true); }
+  addEventListener("pointerdown", away, true);
+  box.addEventListener("keydown", (event) => { if (event.key === "Escape") { event.stopPropagation(); close(); anchor.focus(); } });
+  field.focus();
+  field.select();
 }

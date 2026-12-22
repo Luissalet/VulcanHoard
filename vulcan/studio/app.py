@@ -22,6 +22,7 @@ from ..hoard_link.fam_proposals import COMMON_TOOLS
 from ..hoard_link.tokens import check_bearer, read_or_create_token
 from ..mesh_index import mesh_index_status
 from . import family_materials, family_tools
+from .pieces_link import PiecesLink
 from .native_response import NativeResponse
 from .projects import Projects, TOOLS as PROJECT_TOOLS
 from .specs import SPECS
@@ -160,8 +161,15 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     paths = saved.get('data_paths', {})
     if factory is None:
         from .native import create_native
-        factory = lambda key, path, automatic: create_native(key, path, port=port, automatic=automatic, library=Path(paths.get('library', data_dir)))
-    modules = {spec['id']: Module(spec, paths.get(spec['id'], data_dir if spec['id'] == 'library' else data_dir / 'native' / spec['id'] / 'data'), factory) for spec in SPECS}
+        factory = lambda key, path, automatic: create_native(key, path, port=port, automatic=automatic, library=Path(paths.get('library', data_dir)),
+                                                             chat=lambda *args, **kwargs: link.chat(*args, **kwargs))
+
+    def joined(key, path, automatic):
+        native = factory(key, path, automatic)
+        link.attach(key, native)
+        return native
+
+    modules = {spec['id']: Module(spec, paths.get(spec['id'], data_dir if spec['id'] == 'library' else data_dir / 'native' / spec['id'] / 'data'), joined) for spec in SPECS}
     for key, module in modules.items():
         module.desired = key in saved.get('enabled', [])
         module.automatic = bool(module.spec.get('automation')) and key in saved.get('automatic', [])
@@ -171,6 +179,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     by_name = {tool['name']: tool for tool in catalog}
     if len(by_name) != len(catalog):
         raise ValueError('Duplicate studio tool name')
+    link = PiecesLink(modules, lambda key: wake(key), port, token, set(by_name))
 
     def persist():
         write_json_atomic(settings_path, {'schema': 1, 'enabled': [key for key, module in modules.items() if module.desired],
@@ -178,6 +187,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
 
     @asynccontextmanager
     async def lifespan(app):
+        link.app, link.loop = app, asyncio.get_running_loop()
         try:
             for module in modules.values():
                 if module.desired:
@@ -190,6 +200,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
         finally:
             for module in reversed(list(modules.values())):
                 await module.set_enabled(False)
+            await asyncio.to_thread(link.close)
 
     app = FastAPI(title="Vulcan's Hoard", lifespan=lifespan)
     from ..compat_mcp import install
@@ -353,9 +364,11 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
             raise HTTPException(404, 'Unknown studio tool')
         module = modules[spec['module']]
         apart = str(args.get('_mode') or extra.get('mode') or request.headers.get('x-hoard-mode') or '').lower() == 'propose'
-        if apart and spec['module'] != 'library' and not (spec.get('annotations') or {}).get('readOnlyHint'):
+        if apart and name == 'heron_piece_set':                 # its own way of leaving a change apart
+            args = {**{key: value for key, value in args.items() if key != '_mode'}, 'propose': True}
+        elif apart and spec['module'] != 'library' and not (spec.get('annotations') or {}).get('readOnlyHint'):
             raise HTTPException(409, {'error': f"{module.spec['name']} does not keep proposals yet, so {name} was not run.", 'code': 'proposals_unsupported'})
-        if name in shared_tools or name.startswith('product_') or module.spec.get('on_demand'):     # another app prepares a sale with the library closed
+        if name in shared_tools or name.startswith(('product_', 'heron_piece_')) or module.spec.get('on_demand'):     # asked for from outside with their table closed
             await wake(spec['module'])
         from .dispatch import dispatch
         return await dispatch(module, spec, args, port=port, headers=request.headers, extra=extra if spec['module'] == 'library' else None)
@@ -363,12 +376,14 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     @app.api_route('/api/family/proposals', methods=['GET', 'POST'])
     @app.api_route('/api/family/proposals/{rest:path}', methods=['GET', 'POST'])
     @app.get('/api/family/proposals.js')
+    @app.api_route('/heron/api/family/proposals', methods=['GET', 'POST'])
+    @app.api_route('/heron/api/family/proposals/{rest:path}', methods=['GET', 'POST'])
     async def proposals(request: Request, rest: str = ''):
-        """The library keeps the proposals; the Hub asks for them at the studio's own address."""
+        """The library keeps the proposals; the Hub asks for them at the studio's own address and the pieces at theirs."""
         await wake('library')
         from .objects import headers
         module = modules['library']
-        response = await module.request(request.method, request.url.path, params=dict(request.query_params), content=await request.body(),
+        response = await module.request(request.method, request.url.path.removeprefix('/heron'), params=dict(request.query_params), content=await request.body(),
                                         headers={**headers(module, port), 'Content-Type': request.headers.get('content-type') or 'application/json'})
         kept = {key: value for key, value in response.headers.items() if key in ('cache-control', 'x-content-type-options', 'content-security-policy')}
         return Response(response.content, status_code=response.status_code, media_type=response.headers.get('content-type'), headers=kept)
@@ -389,7 +404,8 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     @app.api_route('/{key}/{path:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
     async def native_page(key: str, path: str, request: Request):
         module = module_for(key)
-        if module.app is None and not module.stopping and (module.spec.get('on_demand') or not path and request.method == 'GET'):
+        page = not path or (key, path.rstrip('/')) == ('heron', 'piezas')
+        if module.app is None and not module.stopping and (module.spec.get('on_demand') or page and request.method == 'GET'):
             # Opening a table is asking for it. It is not remembered: the switch of the studio is what makes it stay.
             try:
                 await wake(key)

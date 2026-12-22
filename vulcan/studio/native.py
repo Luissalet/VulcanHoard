@@ -28,7 +28,7 @@ def load_engine(package, data_dir, port):
     return name, module
 
 
-def create_native(key, data_dir, *, port, automatic=False, library=None):
+def create_native(key, data_dir, *, port, automatic=False, library=None, chat=None):
     if key == 'library':
         from ..config import Config
         from ..main import create_app
@@ -41,7 +41,7 @@ def create_native(key, data_dir, *, port, automatic=False, library=None):
         return create_app(data_dir, port, library=library)
     if key == 'heron':
         from ..studio_native.heron.heron.api import create_app
-        return create_app(data_dir, port=port)
+        return create_app(data_dir, port=port, chat=chat)
     if key == 'gulliver':
         from ..studio_native.gulliver.gulliver_hoard.config import Config
         from ..studio_native.gulliver.gulliver_hoard.main import create_app

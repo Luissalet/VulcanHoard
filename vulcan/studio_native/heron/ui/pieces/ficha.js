@@ -1,5 +1,5 @@
 // The sheet beside the part: its dimensions, what the workshop says, the fits and how it is printed.
-import { $, call, digits, h, hours, number, problem, say, signed, toast, tr } from "./base.js";
+import { $, at, call, digits, h, hours, number, problem, say, signed, toast, tr } from "./base.js";
 import { Visor, unpack } from "./visor.js";
 
 const UNITS = { mm: "mm", kg: "kg", deg: "°" };
@@ -39,7 +39,7 @@ function control(bench, param) {
       } });
     input = h("div.pz-num", {}, field, UNITS[param.kind] && h("small", {}, UNITS[param.kind]));
   }
-  return h("div.h-dato", { data: { param: param.name }, onpointerenter: () => light(param.name), onpointerleave: () => light(null) }, h("span", {}, say(param), back && " ", back), input);
+  return h(param.kind === "bool" ? "label.h-dato" : "div.h-dato", { data: { param: param.name }, onpointerenter: () => light(param.name), onpointerleave: () => light(null) }, h("span", {}, say(param), back && " ", back), input);
 }
 
 function sizes(bench) {
@@ -55,9 +55,9 @@ function sizes(bench) {
   if (others.length) out.push(h("h2", {}, tr("También podría ser", "It could also be")), h("div.pz-fila", {}, others.map((r) => h("button.h-btn", { type: "button", onclick: () => create(r.id, {}, { asked: S.piece.asked }) }, say(r)))));
   if (S.part.hardware.length) out.push(h("h2", {}, tr("Además hace falta", "You also need")), h("ul.pz-lista", {}, S.part.hardware.map((x) => h("li", {}, h("span", {}, say(x)), x.count > 1 && h("span", {}, String(x.count))))));
   if (S.part.notes.length) out.push(h("h2", {}, tr("Al montarla", "When you fit it")), S.part.notes.map((n) => h("p", {}, say(n))));
-  if (S.piece.origin?.uri) {
-    const { uri, title } = S.piece.origin;
-    out.push(h("h2", {}, tr("Es para", "It is for")), h("button.h-fila", { type: "button", data: { hoardThing: uri, hoardTitle: title || "" }, onclick: () => bench.openUri(uri) }, h("span.h-crece", {}, title || uri.replace("hoard://", ""))));
+  for (const [head, thing] of [[tr("Es para", "It is for"), S.piece.origin], [tr("Se guarda en", "It is kept in"), S.piece.place]]) {
+    if (!thing?.uri) continue;
+    out.push(h("h2", {}, head), h("button.h-fila", { type: "button", data: { hoardThing: thing.uri, hoardTitle: thing.title || "" }, onclick: () => bench.openUri(thing.uri) }, h("span.h-crece", {}, thing.title || thing.uri.replace("hoard://", ""))));
   }
   return out;
 }
@@ -140,7 +140,7 @@ function samples(bench, test, zone) {
   };
   const asked = zone.kind === "hinge" ? tr("¿Cuál gira suave?", "Which one turns smoothly?") : tr("¿Cuál entró bien?", "Which one fitted?");
   return h("div", { style: "display:grid;gap:8px" }, host,
-    h("div.pz-fila", {}, h("a.h-btn", { href: `api/pieces/tests/${test.id}/test.3mf`, download: "prueba.3mf" }, tr("Bajar la prueba", "Download the test")), h("span.pz-cifras", {}, `${digits(test.figures.grams)} g, ${hours(test.figures.minutes)}`)),
+    h("div.pz-fila", {}, h("a.h-btn", { href: at(`api/pieces/tests/${test.id}/test.3mf`), download: "prueba.3mf" }, tr("Bajar la prueba", "Download the test")), h("span.pz-cifras", {}, `${digits(test.figures.grams)} g, ${hours(test.figures.minutes)}`)),
     h("p", {}, test.chosen?.clearance !== undefined ? `${tr("Entró bien la", "The one that fitted")}: ${test.chosen.mark}` : asked),
     h("div.pz-muestras", {}, test.samples.map((s) => h("button.h-btn", { type: "button", "aria-pressed": String(test.chosen?.mark === s.mark), onclick: () => pick(s.mark) }, s.mark, h("small", {}, digits(s.clearance))))),
     h("div.pz-fila", {}, h("button.h-btn.h-btn-0", { type: "button", onclick: () => pick("tight") }, tr("Todas aprietan", "All too tight")), h("button.h-btn.h-btn-0", { type: "button", onclick: () => pick("loose") }, tr("Todas bailan", "All too loose"))));
@@ -153,13 +153,16 @@ function printing(bench) {
   const line = (label, input) => h("div.h-dato", {}, h("span", {}, label), input);
   const amount = (key, unit, scale = 1) => { const field = h("input.h-campo", { inputmode: "decimal", value: digits(setup[key] * scale), "aria-label": SETUP[key], data: key in own ? {} : { auto: "1" }, onchange: () => { const v = number(field.value); if (Number.isFinite(v)) put({ [key]: v / scale }); else drawSheet(bench); } }); return line(SETUP[key], h("div.pz-num", {}, field, unit && h("small", {}, unit))); };
   const pick = (label, options, value, run) => { const el = h("select.h-sel", { "aria-label": label, onchange: () => run(el.value) }, options.map(([id, text]) => h("option", { value: id, selected: id === value }, text))); return line(label, el); };
-  const printer = h("input.h-campo", { value: setup.printer, placeholder: tr("Sin nombre", "No name"), "aria-label": SETUP.printer, onchange: () => put({ printer: printer.value.trim() }) });
+  const printer = h("input.h-campo", { value: setup.printer, placeholder: tr("Sin nombre", "No name"), "aria-label": SETUP.printer, onchange: () => {
+    const name = printer.value.trim(), known = (S.printers || []).find((p) => p.name === name);
+    put({ printer: name, ...(known?.bed ? { bed: known.bed } : {}), ...(known?.nozzle ? { nozzle: known.nozzle } : {}) });
+  } });
   printer.setAttribute("list", "impresoras");
   const bed = h("input.h-campo", { value: setup.bed.map((v) => digits(v, 0)).join(" × "), "aria-label": tr("Cama", "Bed"), onchange: () => { const v = bed.value.split(/[^\d.,]+/).filter(Boolean).map(number); if (v.length === 3 && v.every(Number.isFinite)) put({ bed: v }); else drawSheet(bench); } });
   const clear = Object.fromEntries(Object.keys(own).map((k) => [k, null])), f = S.part.figures;
   const forAll = async () => { try { S.catalog.setup = (await call("pieces/setup", { method: "PUT", body: setup })).setup; await call(`pieces/${S.piece.id}`, { method: "PATCH", body: { setup: clear } }); await bench.reload(); toast(tr("Así se imprimirán todas las piezas", "Every part will be printed like this")); } catch (error) { problem(error); } };
-  return [h("datalist", { id: "impresoras" }, S.catalog.printers.map((p) => h("option", { value: p }))), line(SETUP.printer, printer), pick(SETUP.material, S.catalog.materials.map((m) => [m.id, m.name]), setup.material, (material) => put({ material })),
-    amount("nozzle", "mm"), amount("layer", "mm"), amount("walls"), amount("infill", "%", 100), line(tr("Cama", "Bed"), bed), pick(tr("Velocidad", "Speed"), S.catalog.paces.map((p) => [p.id, say(p)]), setup.pace, (pace) => put({ pace })),
+  return [h("datalist", { id: "impresoras" }, [...new Set([...S.catalog.printers, ...(S.printers || []).map((p) => p.name)])].map((p) => h("option", { value: p }))), line(SETUP.printer, printer), pick(SETUP.material, S.catalog.materials.map((m) => [m.id, m.name]), setup.material, (material) => put({ material })),
+    amount("nozzle", "mm"), amount("layer", "mm"), amount("walls"), amount("infill", "%", 100), Object.assign(line(tr("Cama", "Bed"), bed), { className: "h-dato cama" }), pick(tr("Velocidad", "Speed"), S.catalog.paces.map((p) => [p.id, say(p)]), setup.pace, (pace) => put({ pace })),
     Object.keys(own).length > 0 && h("div.pz-fila", { style: "padding:8px 0 0" }, h("button.h-btn", { type: "button", onclick: forAll }, tr("Usar para todas", "Use for all")), h("button.h-btn.h-btn-0", { type: "button", onclick: () => put(clear) }, tr("Volver a lo de siempre", "Back to the usual"))),
     h("h2", {}, tr("En la cama", "On the bed")),
     S.part.bodies.map((body) => { const set = S.piece.orient[body.name]; return pick(`${say(body)}${body.copies > 1 ? ` × ${body.copies}` : ""}`, [["auto", tr("La mejor", "The best one")], ...SIDES], set ? sideOf(set) : "auto", (v) => commit({}, { orient: { [body.name]: v === "auto" ? null : v.split(",").map(Number) } })); }),

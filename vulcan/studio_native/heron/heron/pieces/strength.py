@@ -1,7 +1,8 @@
 """Where a part breaks and with how much weight: linear elasticity on a grid of cubes, with the shell and the infill as they are printed.
 
 Every cube is an eight-node element with the bending modes that a plain one lacks, so a wall two cubes thick bends as it should. Cubes that the
-surface only crosses count for the part they hold. The solver is conjugate gradients helped by the rigid motion of blocks of cubes."""
+surface only crosses count for the part they hold. The solver is conjugate gradients helped by the rigid motion of blocks of cubes, or
+elimination when the part is a thin sheet."""
 from __future__ import annotations
 
 import math
@@ -9,6 +10,7 @@ import math
 import numpy as np
 from scipy import ndimage, sparse
 from scipy.linalg import cho_factor, cho_solve
+from scipy.sparse.linalg import splu
 
 G = 9.81
 CORNERS = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]])
@@ -183,17 +185,24 @@ class Bench:
         z = help_(res)
         d, rz, size = z.copy(), res @ z, np.linalg.norm(b)
         self.steps = 0
-        for self.steps in range(1, 1500):
+        for self.steps in range(1, 700):
             kd = k @ d
             alpha = rz / (d @ kd)
             x += alpha * d
             res -= alpha * kd
-            if np.linalg.norm(res) < 1e-5 * size:
+            left = np.linalg.norm(res) / size
+            if left < 2e-5:
                 break
+            if self.steps in (50, 120, 250) and self.steps * math.log(2e-5) / math.log(min(left, 0.999)) > 420:
+                return self._factor(k, b)                                # a thin sheet: steps get nowhere, and its factor is small
             z = help_(res)
             rz, old = res @ z, rz
             d = z + rz / old * d
         return x
+
+    def _factor(self, k, b):
+        """The same answer by elimination, which for sheets of one or two cubes costs less than going step by step."""
+        return splu(k.tocsc(), permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options={"SymmetricMode": True}).solve(b)
 
     def stress(self, u):
         """The stress at every node (xx, yy, zz, xy, yz, zx in MPa), averaged over the cubes that are mostly full."""
@@ -244,7 +253,7 @@ def judge(v, f, setup, material, held, loads, ups, *, most=22000):
     for up in ups:
         use, between = bench.use(s, up)
         order = np.argsort(use)[::-1]
-        top = order[: max(1, int(len(order) * 0.0004))]                  # the peak of a few nodes, not of one
+        top = order[: max(2, round(14 / bench.h ** 2))]                  # the peak of a patch of some 14 mm2: a corner of the grid is not a crack
         value = float(use[top].mean())
         margins.append(1 / max(value, 1e-6))
         if first is None:

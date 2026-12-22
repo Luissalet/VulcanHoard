@@ -43,14 +43,14 @@ TOOLS = [
           "With `recipe`, every dimension it takes with its limits; without it, the names. Dimensions follow each other until they are set.\nSinónimos: qué piezas sabe hacer, catálogo de soluciones.", {"recipe": {"type": "string"}, "q": {"type": "string", "description": "What it is for."}}, notes=READ),
     _tool("piece_from_text", "Design the printable part a sentence asks for, with editable dimensions (write). Keywords: hazme un soporte, tapa del mando, separador de cajón.\n"
           "«Soporte para un router de 23 x 15 x 4 cm, sin taladrar». Reads objects of known size (batteries, boards, cables). Returns the piece, what it still would ask (`questions`: answer with piece_set) and what it supposed.\nSinónimos: diseña una pieza, necesito un adaptador, imprime un gancho.",
-          {"text": {"type": "string", "minLength": 2, "maxLength": 1500}, "title": {"type": "string", "maxLength": 200}, "origin": {"type": "string", "description": "hoard:// address of what it is for, e.g. the thing that broke."}, "model": {"type": "boolean", "default": True, "description": "Let the language model choose when the words are not in the library."}}, ["text"], timeout=180),
+          {"text": {"type": "string", "minLength": 2, "maxLength": 1500}, "title": {"type": "string", "maxLength": 200}, "origin": {"type": "string", "description": "hoard:// address of what it is for, e.g. the thing that broke."}, "origin_title": {"type": "string", "maxLength": 200, "description": "Its name."}, "model": {"type": "boolean", "default": True, "description": "Let the language model choose when the words are not in the library."}}, ["text"], timeout=180),
     _tool("piece_from_photo", "Copy a flat part from a photograph with a coin, a bank card, an A4 sheet or a ruler next to it, or a sketch drawn by hand (write). Keywords: pieza rota, foto, medir, boceto.\n"
           "Measures the outline, the corners and the holes, and returns an editable part. `complete` mirrors the good side over the one that is missing. A sketch has no scale: say its width.\nSinónimos: copia esta pieza, repuesto desde una foto, mide con la moneda.",
           {"path": {"type": "string", "description": "Absolute path of the picture."}, "kind": {"type": "string", "enum": ["part", "sketch"], "default": "part"}, "reference": {"type": "string", "enum": ["auto", *photo.REFERENCES], "default": "auto"},
            "points": {"type": "array", "description": "For a ruler: two points as shares of the picture, [[x, y], [x, y]].", "items": {"type": "array", "items": {"type": "number"}}}, "known_mm": {"type": "number", "description": "What the two points are apart, or the width of a sketch."},
-           "thick": {"type": "number", "description": "Thickness in mm: a picture cannot tell."}, "complete": {"type": "string", "enum": ["no", "auto", "x", "y"], "default": "no"}, "title": {"type": "string"}, "origin": {"type": "string"}}, ["path"], timeout=120),
+           "thick": {"type": "number", "description": "Thickness in mm: a picture cannot tell."}, "complete": {"type": "string", "enum": ["no", "auto", "x", "y"], "default": "no"}, "title": {"type": "string"}, "origin": {"type": "string"}, "origin_title": {"type": "string"}}, ["path"], timeout=120),
     _tool("piece_create", "Make a part from a recipe of the library and its dimensions (write). Keywords: crear pieza, receta, medidas.\nSinónimos: haz esta pieza con estas medidas.",
-          {"recipe": {"type": "string"}, "params": VALUES, "setup": SETUP, "title": {"type": "string", "maxLength": 200}, "origin": {"type": "string"}}, ["recipe"], timeout=90),
+          {"recipe": {"type": "string"}, "params": VALUES, "setup": SETUP, "title": {"type": "string", "maxLength": 200}, "origin": {"type": "string"}, "origin_title": {"type": "string"}}, ["recipe"], timeout=90),
     _tool("piece_list", "The pieces made to measure, the latest first. Keywords: mis piezas, soportes hechos.\nSinónimos: qué piezas tengo, busca la tapa del mando.", {"q": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 40}}, notes=READ),
     _tool("piece_get", "One piece: dimensions, weight, printing time, hardware it needs, fits, files and the last workshop report. Keywords: medidas de la pieza, gramos, STL.\nSinónimos: abre la pieza, dame el STL, el STEP o el 3MF.", {"id": ID, "image": {"type": "boolean", "default": False, "description": "Return its picture."}}, ["id"], notes=READ, timeout=180),
     _tool("piece_set", "Change dimensions, plastic, how it lies on the bed or the name of a piece (write). It can be undone. Keywords: más ancho, en PETG, cambia la medida.\n"
@@ -64,7 +64,15 @@ TOOLS = [
           "Then tell piece_fit_result which one went in well.\nSinónimos: probar el ajuste antes de imprimir, calibrar holguras.", {"id": ID, "zone": {"type": "string", "description": "From `critical` of piece_get; the first by default."}, "clearances": {"type": "array", "items": {"type": "number", "minimum": 0, "maximum": 2}, "maxItems": 9}}, ["id"], timeout=260),
     _tool("piece_fit_result", "Keep the clearance that fitted for this printer, plastic and nozzle (write): from then on every piece uses it. Keywords: entró bien, holgura buena.\n"
           "Give the test and its mark, or \"tight\" / \"loose\" when none did, to print another one further on.\nSinónimos: la del 20 encaja, todas aprietan.", {"test": {"type": "string"}, "mark": {"type": "string", "description": "The number on the sample, or tight, or loose."}, "kind": {"type": "string", "enum": list(fit.KINDS)}, "clearance": {"type": "number"}, "setup": SETUP}, timeout=260),
+    _tool("piece_finish", "Where a finished piece goes: the library with its print settings, its place at home, its printed label, the print queue or the slicer (write). Keywords: guardar la pieza, etiqueta, a imprimir.\n"
+          "A piece made for a thing of the home (`origin`) is linked to it. `place` is a drawer, a room or a path of Home. Only what the user asks for.\nSinónimos: guárdala en el cajón, hazle una etiqueta, mándala a imprimir.",
+          {"id": ID, "library": {"type": "boolean", "default": True}, "place": {"type": "string", "maxLength": 200}, "label": {"type": "string", "enum": ["no", "relief", "engraved", "inlay"], "default": "no"},
+           "send": {"type": "string", "enum": ["no", "queue", "slicer"], "default": "no"}, "copies": {"type": "integer", "minimum": 1, "maximum": 100, "default": 1}}, ["id"], timeout=330),
 ]
+#: What the studio does with a finished piece; the names are the actions of the page too.
+GOES = {"library": lambda studio, pieces, piece, body: studio.keep(pieces, piece), "queue": lambda studio, pieces, piece, body: studio.queue(pieces, piece, int(body.get("copies") or 1)),
+        "slicer": lambda studio, pieces, piece, body: studio.slicer(pieces, piece, int(body.get("copies") or 1)), "label": lambda studio, pieces, piece, body: studio.tag(pieces, piece, body.get("style") or "relief", body.get("mount") or "none"),
+        "settle": lambda studio, pieces, piece, body: studio.settle(pieces, piece, str(body.get("location") or "").strip())}
 
 
 class Pieces:
@@ -74,6 +82,7 @@ class Pieces:
         self.store, self.workers, self.chat = Store(directory), Workers(), chat
         self.folder = self.store.directory
         self.propose = None                                              # set by the studio: (piece id, changes, request, summary) -> proposal
+        self.studio = None                                               # set by the studio: the library, the labels, the queue and the home (studio/pieces_link.py)
         self._timers, self._lock = {}, threading.Lock()
         self.store.changed.append(self._later)
 
@@ -83,6 +92,18 @@ class Pieces:
                 timer.cancel()
             self._timers.clear()
         self.workers.close()
+
+    @staticmethod
+    def material_name(material) -> str:
+        return fit.MATERIALS[material]["name"]
+
+    def go(self, where, piece, body=None) -> dict:
+        """Take a finished piece somewhere: library, queue, slicer, label, settle."""
+        if self.studio is None:
+            raise ValueError("Esto necesita el estudio entero")
+        if where == "settle" and not str((body or {}).get("location") or "").strip():
+            raise ValueError("Di en qué cajón, mueble o habitación")
+        return GOES[where](self.studio, self, piece, body or {})
 
     # ---- the files are made on their own, a moment after the last change
     def _later(self, ident):
@@ -133,7 +154,7 @@ class Pieces:
     def shown(self, piece, *, full=True) -> dict:
         """A piece for the page and the agents."""
         found = catalog.get(piece["recipe"])
-        out = {k: piece[k] for k in ("id", "uri", "title", "recipe", "asked", "origin", "place", "params", "setup", "own_setup", "orient", "step", "steps", "note", "created", "updated", "digest")}
+        out = {k: piece[k] for k in ("id", "uri", "title", "recipe", "asked", "origin", "place", "kept", "params", "setup", "own_setup", "orient", "step", "steps", "note", "created", "updated", "digest")}
         out.update(recipe_es=found.es, recipe_en=found.en, url=f"/heron/piezas/#/pieza/{piece['id']}")
         kept = self.folder / "files" / piece["id"] / piece["digest"] / "made.json"
         if kept.is_file():
@@ -162,7 +183,12 @@ class Pieces:
             names = [{"id": r, "es": catalog.get(r).es, "en": catalog.get(r).en} for r in found["others"]]
             return {"ok": True, "found": False, "others": names, "why": found.get("why", ""), "model": found.get("model", "")}
         piece = self.store.create(found["recipe"], found["values"], title=title or self.name(text, found["recipe"]), asked=text, setup=found["setup"], origin=origin)
-        return {"ok": True, "found": True, "piece": self.shown(piece), "questions": found["questions"], "notes": found["notes"], "others": found["others"], "by": found["by"], "why": found.get("why", "")}
+        problem = {}
+        try:
+            self.view(piece["recipe"], piece["params"], piece["own_setup"])
+        except PieceError as error:                                      # what was asked for cannot be built as it was said: the piece stays, with what is wrong
+            problem = {"problem": {"es": error.es, "en": error.en, "param": error.param}}
+        return {"ok": True, "found": True, **problem, "piece": self.shown(piece), "questions": found["questions"], "notes": found["notes"], "others": found["others"], "by": found["by"], "why": found.get("why", "")}
 
     @staticmethod
     def name(text, recipe) -> str:
@@ -170,9 +196,10 @@ class Pieces:
         head = re.split(r"[,.;:]|\s(?:de|para|con|a)?\s*\d", " ".join(str(text).split()))[0]
         head = re.sub(r"^(?:quiero|necesito|hazme|haz|diséñame|me hace falta|i need|make me|i want)\s+", "", head.strip(), flags=re.I)
         head = re.sub(r"^(?:un|una|unos|unas|el|la|los|las|an?|the)\s+", "", head, flags=re.I)
+        head = re.sub(r"\s+(?:que|that|which)\s+\w+$", "", head.strip(), flags=re.I)
         head = re.sub(r"\s+(?:de|para|con|en|y|a|que|del|la|el|un|una|of|for|with|to)$", "", head.strip(), flags=re.I)
         found = catalog.get(recipe)
-        return (head[:1].upper() + head[1:])[:60] if 6 <= len(head) <= 60 else found.es
+        return (head[:1].upper() + head[1:])[:60] if 6 <= len(head) <= 60 and not re.match(r"(?:algo|cosa|something)\b", head, re.I) else found.es
 
     # ---- from a photograph
     def from_photo(self, data, *, kind="part", reference="auto", points=None, known_mm=None, level=0.0, pick=None, complete="no", vision=True) -> dict:
@@ -262,6 +289,8 @@ class Pieces:
                 raise ValueError(f"mark must be one of {', '.join(s['mark'] for s in row['samples'])}, tight or loose")
             self.store.choose(test, sample)
             kept = self.store.keep_fit(row["setup"], row["kind"], sample["clearance"], test)
+            if self.studio is not None:
+                self.studio.told_fit(row["setup"], row["kind"], sample["clearance"], self.material_name(row["setup"]["material"]))
         else:
             if kind is None or clearance is None:
                 raise ValueError("Give a test and its mark, or kind and clearance")
@@ -296,19 +325,19 @@ def execute(pieces: Pieces, name: str, args: dict) -> dict:
     if name == "piece_catalog":
         return public_catalog(args.get("recipe"), args.get("q") or "")
     if name == "piece_from_text":
-        return pieces.from_text(args["text"], args.get("title") or "", _origin(args.get("origin")), args.get("model", True))
+        return pieces.from_text(args["text"], args.get("title") or "", _origin(args.get("origin"), args.get("origin_title")), args.get("model", True))
     if name == "piece_from_photo":
         path = Path(str(args["path"])).expanduser()
         if not path.is_absolute() or not path.is_file():
             raise ValueError(f"The file does not exist: {path}")
         found = pieces.from_photo(path.read_bytes(), kind=args.get("kind", "part"), reference=args.get("reference", "auto"), points=args.get("points"), known_mm=args.get("known_mm"), complete=args.get("complete", "no"))
         values = {**found["values"], **({"thick": args["thick"]} if args.get("thick") and found["recipe"] == "outline" else {})}
-        piece = store.create(found["recipe"], values, title=args.get("title") or path.stem.replace("_", " "), origin=_origin(args.get("origin")))
+        piece = store.create(found["recipe"], values, title=args.get("title") or path.stem.replace("_", " "), origin=_origin(args.get("origin"), args.get("origin_title")))
         seen = {k: v for k, v in (found.get("seen") or {}).items() if k not in ("contour", "holes_px", "reference_px")}
         return {"ok": True, "piece": pieces.shown(piece), "questions": ask.questions(found["recipe"], values), "seen": seen}
     if name == "piece_create":
         pieces.view(args["recipe"], args.get("params"), args.get("setup"))          # refused now if it cannot be built
-        return {"ok": True, "piece": pieces.shown(store.create(args["recipe"], args.get("params"), title=args.get("title") or "", setup=args.get("setup"), origin=_origin(args.get("origin"))))}
+        return {"ok": True, "piece": pieces.shown(store.create(args["recipe"], args.get("params"), title=args.get("title") or "", setup=args.get("setup"), origin=_origin(args.get("origin"), args.get("origin_title"))))}
     if name == "piece_list":
         return {"pieces": [pieces.shown(p, full=False) for p in store.list(args.get("q") or "", args.get("limit") or 40)]}
     if name == "piece_fit_result":
@@ -345,14 +374,27 @@ def execute(pieces: Pieces, name: str, args: dict) -> dict:
             if changes and pieces.propose is not None:
                 out["proposal"] = pieces.propose(piece["id"], changes, "Lo que cambiaría un taller", "")
         return out
+    if name == "piece_finish":
+        out = {"ok": True, "id": piece["id"]}
+        if args.get("library", True) or args.get("send", "no") != "no":
+            out["library"] = pieces.go("library", piece)
+        if args.get("place"):
+            out["place"] = pieces.go("settle", store.get(piece["id"]), {"location": args["place"]})["place"]
+        if args.get("label", "no") != "no":
+            out["label"] = pieces.go("label", store.get(piece["id"]), {"style": args["label"]})
+        if args.get("send", "no") != "no":
+            out["sent"] = pieces.go(args["send"], store.get(piece["id"]), {"copies": args.get("copies") or 1})
+        return out
     if name == "piece_fit_test":
         return {"ok": True, **pieces.fit_test(piece, args.get("zone"), args.get("clearances"))}
     raise LookupError("Unknown piece tool")
 
 
-def _origin(value):
+def _origin(value, title=""):
     if not value:
         return None
+    if isinstance(value, str) and title:
+        value = {"uri": value, "title": title}
     if isinstance(value, dict):
         return {k: str(v)[:400] for k, v in value.items() if k in ("uri", "title") and v}
     return {"uri": str(value)[:400]}
@@ -387,7 +429,12 @@ def install_routes(app, pieces: Pieces, unlock=lambda request, response: respons
         found = catalog.load()
         return {"categories": [{"id": c, "es": es, "en": en} for c, es, en in catalog.CATEGORIES], "recipes": [r.public() for r in found.values()], "setup": store.default_setup(),
                 "materials": [{"id": k, "name": m["name"], "heat": m["heat"]} for k, m in fit.MATERIALS.items()], "paces": [{"id": k, "es": p["es"], "en": p["en"]} for k, p in fit.PACE.items()],
-                "kinds": {k: {"es": v[0], "en": v[1]} for k, v in fit.KINDS.items()}, "references": [{"id": k, "es": v[0], "en": v[1]} for k, v in photo.REFERENCES.items()], "fits": store.fits(), "printers": sorted({f["printer"] for f in store.fits()} | {store.default_setup()["printer"]} - {""})}
+                "kinds": {k: {"es": v[0], "en": v[1]} for k, v in fit.KINDS.items()}, "references": [{"id": k, "es": v[0], "en": v[1]} for k, v in photo.REFERENCES.items()], "fits": store.fits(), "printers": sorted(({f["printer"] for f in store.fits()} | {store.default_setup()["printer"]}) - {""}),
+                "goes": {} if pieces.studio is None else {"library": True, "slicer": True, "label": True, "settle": True, "queue": pieces.studio.has("print_queue_add")}}
+
+    @app.get("/api/pieces/printers")
+    def printers():
+        return {"printers": pieces.studio.printers() if pieces.studio is not None else []}
 
     @app.post("/api/pieces/warm")
     async def warm():
@@ -485,6 +532,8 @@ def install_routes(app, pieces: Pieces, unlock=lambda request, response: respons
             if action == "files":
                 pieces.files(piece)
                 return pieces.shown(piece)
+            if action in GOES:
+                return pieces.go(action, piece, body)
             if action == "propose":
                 if pieces.propose is None:
                     raise ValueError("Proposals need the studio")

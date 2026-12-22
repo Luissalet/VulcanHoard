@@ -108,7 +108,7 @@ def gear(k, v):
         [mm("spacing", 96, 20, 400, "Entre tornillos", "Between screws", "entre tornillos separación distancia agujeros spacing centres"), mm("reach", 28, 12, 80, "Cuánto sale", "How far it stands out", "sale fondo saliente alto reach"), mm("width", 14, 7, 50, "Ancho", "Width", "ancho grosor width"), choice("form", "arc", [("arc", "Arco", "Arc", "arco curvo"), ("bar", "Recto", "Straight", "recto barra bar")], "Forma", "Shape"),
          choice("thread", "insert", [("insert", "Inserto M4", "M4 insert", "inserto"), ("tap", "Tornillo directo", "Screw into plastic", "directo")], "Rosca", "Thread"), kg(6, 60), count("copies", 1, 1, 30, "Unidades", "Units", "unidades tiradores")],
         ask=[("spacing", "¿Qué distancia hay entre los dos agujeros?", "What is the distance between the two holes?", ("spacing",)), ("form", "¿Curvo o recto?", "Curved or straight?", ("form",))],
-        order=("spacing", "reach", "width"), stronger=("width", "reach"), material="petg")
+        order=("spacing", "reach", "width"), stronger=("width", "reach"))
 def handle(k, v):
     s, w, d = v.spacing / 2, v.width, v.reach
     bar = max(7.0, w * 0.72)

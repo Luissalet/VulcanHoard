@@ -9,13 +9,14 @@ from ..kit import SCREWS, need, prism, ribbon, slab, soften, take
 
 def _arm(load, reach, width, strong=22.0):
     """The thickness a hook needs at its root for the bending of its load, with room to spare."""
-    return math.sqrt(6 * load * 9.81 * reach * 3.0 / (width * strong))
+    t = math.sqrt(6 * load * 9.81 * reach * 3.8 / (width * strong))
+    return t * (1 + 0.045 * max(0.0, t - 7))                             # a thick arm is mostly infill inside, which helps little
 
 
 @recipe("wall_hook", "hooks", "Gancho de pared", "Wall hook",
         "gancho, colgador, percha, perchero, colgar, colgar abrigo, mochila, casco, auriculares, llaves, toalla, trapo, bolsa, wall hook, coat hook, hanger",
         [mm("reach", 32, 8, 160, "Vuelo", "Reach", "vuelo saliente sale sobresale fondo reach"), kg(3, 40), fixing(hidden=False),
-         mm("width", lambda v: 16 if v.load < 2 else 22 if v.load < 8 else 30, 8, 90, "Ancho", "Width", "ancho anchura width"),
+         mm("width", lambda v: 16 if v.load < 2 else 22 if v.load < 8 else 30 if v.load < 15 else 40, 8, 90, "Ancho", "Width", "ancho anchura width"),
          mm("thick", lambda v: min(18, max(4.5, _arm(v.load, v.reach, v.width))), 2.4, 30, "Grosor del brazo", "Arm thickness", "grosor grueso thick", step=0.2),
          mm("tip", lambda v: max(10, v.reach * 0.45), 3, 90, "Alto de la punta", "Height of the tip", detail=True), screw_size(when=("fix", ("screws",))), count("copies", 1, 1, 20, "Unidades", "Units", "unidades ganchos iguales")],
         ask=[("load", "¿Qué vas a colgar, o cuánto pesa?", "What will hang from it, or how heavy is it?", ("load",)), ("fix", "¿Con tornillos o pegado?", "Screws or adhesive?", ("fix",))],
@@ -54,7 +55,7 @@ def wall_hook(k, v):
         "gancho puerta, colgador de puerta, gancho para la puerta, encima de la puerta, canto, tablero, mesa, escritorio, mampara, radiador, balcón, over the door hook, desk hook, door hanger",
         [mm("edge", 40, 2, 120, "Grosor de la puerta o el canto", "Thickness of the door or edge", "grosor espesor puerta canto tablero mesa thickness door"), kg(3, 30), mm("reach", 36, 10, 140, "Vuelo del gancho", "Reach of the hook", "vuelo reach"),
          mm("drop", lambda v: max(45, v.reach * 1.3), 15, 260, "Caída por delante", "Drop at the front", "caída bajada drop"), mm("back", lambda v: max(28, v.edge * 0.8), 8, 200, "Caída por detrás", "Drop at the back", detail=True),
-         mm("width", lambda v: 20 if v.load < 5 else 28, 8, 90, "Ancho", "Width", "ancho anchura width"), mm("thick", lambda v: min(12, max(3.2, _arm(v.load, v.reach, v.width) * 0.92)), 1.6, 20, "Grosor", "Thickness", step=0.2)],
+         mm("width", lambda v: 20 if v.load < 5 else 32, 8, 90, "Ancho", "Width", "ancho anchura width"), mm("thick", lambda v: min(12, max(3.2, _arm(v.load, v.reach, v.width) * 0.92)), 1.6, 20, "Grosor", "Thickness", step=0.2)],
         ask=[("edge", "¿Qué grosor tiene la puerta o el tablero?", "How thick is the door or the board?", ("edge",)), ("load", "¿Cuánto peso va a colgar?", "How much weight will hang from it?", ("load",))],
         order=("edge", "drop", "reach"), stronger=("thick", "width"), material="petg")
 def over_hook(k, v):
@@ -81,7 +82,7 @@ def over_hook(k, v):
 @recipe("s_hook", "hooks", "Gancho en S", "S hook",
         "gancho en s, gancho s, ese, colgar de una barra, colgar de la barra, cocina utensilios, ollas, sartenes, macetas, s hook, hang from a bar, pan hook",
         [mm("bar", 20, 3, 90, "Diámetro de la barra", "Bar diameter", "barra diámetro diametro ø bar rod diameter"), mm("opening", 30, 5, 120, "Hueco de abajo", "Lower opening", "hueco abajo gancho opening"), mm("length", 80, 25, 280, "Largo", "Length", "largo alto longitud length"),
-         kg(3, 40), mm("width", 10, 4, 50, "Ancho", "Width", "ancho width"), mm("thick", lambda v: min(16, max(4.5, _arm(v.load, max(v.opening, v.bar) / 2, v.width, 26))), 2.4, 24, "Grosor", "Thickness", "grosor thick", step=0.2), count("copies", 2, 1, 30, "Unidades", "Units", "unidades ganchos")],
+         kg(3, 40), mm("width", lambda v: 10 if v.load < 5 else 16 if v.load < 12 else 24, 4, 50, "Ancho", "Width", "ancho width"), mm("thick", lambda v: min(16, max(4.5, _arm(v.load, max(v.opening, v.bar) / 2 + 5, v.width, 15))), 2.4, 24, "Grosor", "Thickness", "grosor thick", step=0.2), count("copies", 2, 1, 30, "Unidades", "Units", "unidades ganchos")],
         ask=[("bar", "¿Qué diámetro tiene la barra de la que cuelga?", "What is the diameter of the bar it hangs from?", ("bar",)), ("load", "¿Cuánto peso va a colgar?", "How much weight will hang from it?", ("load",))],
         order=("bar", "length", "opening"), stronger=("thick", "width"))
 def s_hook(k, v):

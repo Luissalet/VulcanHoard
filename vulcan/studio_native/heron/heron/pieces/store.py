@@ -16,7 +16,7 @@ from pathlib import Path
 from . import catalog, fit
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS pieces(id TEXT PRIMARY KEY, title TEXT NOT NULL, recipe TEXT NOT NULL, asked TEXT NOT NULL DEFAULT '', origin TEXT, place TEXT, head INTEGER NOT NULL DEFAULT 1,
+CREATE TABLE IF NOT EXISTS pieces(id TEXT PRIMARY KEY, title TEXT NOT NULL, recipe TEXT NOT NULL, asked TEXT NOT NULL DEFAULT '', origin TEXT, place TEXT, kept TEXT, head INTEGER NOT NULL DEFAULT 1,
   created REAL NOT NULL, updated REAL NOT NULL, deleted REAL);
 CREATE TABLE IF NOT EXISTS steps(piece_id TEXT NOT NULL, n INTEGER NOT NULL, params TEXT NOT NULL, setup TEXT NOT NULL, orient TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created REAL NOT NULL, PRIMARY KEY(piece_id, n));
 CREATE TABLE IF NOT EXISTS checks(piece_id TEXT PRIMARY KEY, digest TEXT NOT NULL, result TEXT NOT NULL, created REAL NOT NULL);
@@ -128,7 +128,7 @@ class Store:
         setup = fit.clean_setup(own, self.default_setup())
         results = self.results(setup)
         piece = {"id": row["id"], "uri": f"hoard://vulcan/piece/{row['id']}", "title": row["title"], "recipe": row["recipe"], "asked": row["asked"], "origin": json.loads(row["origin"]) if row["origin"] else None,
-                 "place": json.loads(row["place"]) if row["place"] else None, "params": json.loads(step["params"]), "setup": setup, "own_setup": own, "orient": json.loads(step["orient"]), "step": row["head"], "steps": last,
+                 "place": json.loads(row["place"]) if row["place"] else None, "kept": json.loads(row["kept"]) if row["kept"] else {}, "params": json.loads(step["params"]), "setup": setup, "own_setup": own, "orient": json.loads(step["orient"]), "step": row["head"], "steps": last,
                  "note": step["note"], "created": row["created"], "updated": row["updated"], "results": results}
         piece["digest"] = hashlib.sha256(json.dumps([row["recipe"], piece["params"], setup, piece["orient"], results], sort_keys=True).encode()).hexdigest()[:20]
         return piece
@@ -182,6 +182,12 @@ class Store:
                 if value is not None:
                     db.execute(f"UPDATE pieces SET {column} = ?, updated = ? WHERE id = ?", (value, time.time(), str(ident)))
         return self.get(ident)
+
+    def keep(self, ident, where, what: dict) -> None:
+        """Where a copy of the piece went: the model of the library, its label."""
+        kept = {**self.get(ident)["kept"], where: what}
+        with self.db() as db:
+            db.execute("UPDATE pieces SET kept = ? WHERE id = ?", (json.dumps(kept), str(ident)))
 
     def remove(self, ident, back=False) -> None:
         """Out of the list, or back into it. The steps and the files stay."""

@@ -1,5 +1,5 @@
 // Parts to measure: a sentence, a drawing or a photograph becomes a part whose dimensions are moved over it.
-import { $, call, digits, h, hours, icon, menu, number, problem, say, toast, tr, english } from "./base.js";
+import { $, at, call, digits, h, hours, icon, line, menu, number, problem, say, toast, tr, english } from "./base.js";
 import { drawSheet, shownValue, unitOf } from "./ficha.js";
 import { photograph } from "./foto.js";
 import { Visor, unpack } from "./visor.js";
@@ -36,7 +36,7 @@ const refreshSoon = () => { clearTimeout(refreshing); refreshing = setTimeout(()
 function rows() {
   if (!S.pieces.length) return [h("div.h-vacio", {}, h("b", {}, tr("Aún no hay piezas", "No parts yet")))];
   return S.pieces.map((p) => h("button.h-fila", { type: "button", "aria-current": S.piece?.id === p.id ? "true" : null, onclick: () => go(`#/pieza/${p.id}`), data: { hoardThing: p.uri, hoardType: "mesh", hoardTitle: p.title } },
-    h("img", { src: p.files?.["picture.png"] ? p.files["picture.png"].slice(1) : `api/pieces-ui/samples/${p.recipe}.webp`, alt: "", loading: "lazy", width: "36", height: "36" }),
+    h("img", { src: at(p.files?.["picture.png"]?.slice(1) || `api/pieces-ui/samples/${p.recipe}.webp`), alt: "", loading: "lazy", width: "36", height: "36" }),
     h("span.dos.h-crece", {}, h("span", {}, p.title), h("small", {}, p.figures ? `${digits(p.figures.grams, 0)} g, ${hours(p.figures.minutes)}` : tr(p.recipe_es, p.recipe_en)))));
 }
 const side = () => h("aside.pz-lado", {},
@@ -64,7 +64,7 @@ function home() {
   field.addEventListener("input", () => { field.style.height = "38px"; field.style.height = `${Math.min(120, field.scrollHeight + 2)}px`; });
   const shelf = h("div.h-rueda.pz-estante", {}, S.catalog.categories.map((c) => {
     const items = S.catalog.recipes.filter((r) => r.category === c.id && r.id !== "outline");
-    return items.length > 0 && h("section", {}, h("h2", {}, say(c)), h("div.balda", {}, items.map((r) => h("button.pz-cosa", { type: "button", onclick: () => create(r.id, {}) }, h("img", { src: `api/pieces-ui/samples/${r.id}.webp`, alt: "", loading: "lazy" }), h("span", {}, say(r))))));
+    return items.length > 0 && h("section", {}, h("h2", {}, say(c)), h("div.balda", {}, items.map((r) => h("button.pz-cosa", { type: "button", onclick: () => create(r.id, {}) }, h("img", { src: at(`api/pieces-ui/samples/${r.id}.webp`), alt: "", loading: "lazy" }), h("span", {}, say(r))))));
   }));
   const centre = h("main.pz-pedir", {}, form, answer, shelf);
   centre.addEventListener("dragover", (event) => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); centre.classList.add("pz-soltar"); } });
@@ -104,7 +104,7 @@ async function openPiece(id) {
   build();
   await show();
   await loadProposals();
-  if (start.notes?.length) toast(`${tr("He supuesto", "Assumed")}: ${start.notes.map(say).join(", ")}`);
+  if (start.notes?.length) $(".pz-visor")?.append(h("p.h-suelto.pz-supuesto", {}, `${tr("He supuesto", "Assumed")}: ${start.notes.map(say).join(", ")}`));
 }
 function build() {
   app.dataset.pagina = "pieza";
@@ -185,8 +185,13 @@ function typed(name, text) {
   if (!Number.isFinite(value)) { toast(tr("Escribe un número, por ejemplo 42,5", "Write a number, for example 42.5")); sheet(); return; }
   commit({ [name]: paramOf(name).kind === "count" ? Math.round(value) : value });
 }
+// changes and steps back go one after another, as the hand made them
+let last = Promise.resolve();
+const turn = (work) => (last = last.then(work, work));
 /** Keep a change: it has to be a part before it is written. ``null`` gives a value back to the recipe. */
-async function commit(params, { setup, orient, note } = {}) {
+const commit = (params, more = {}) => turn(() => keep(params, more));
+async function keep(params, { setup, orient, note }) {
+  $(".pz-supuesto")?.remove();
   const before = S.piece, merge = (own, more) => Object.fromEntries(Object.entries({ ...own, ...(more || {}) }).filter(([, v]) => v !== null));
   try {
     await draw(merge(before.params, params), { setup: merge(before.own_setup, setup), orient: merge(before.orient, orient) });
@@ -204,9 +209,9 @@ async function commit(params, { setup, orient, note } = {}) {
     if (error.param) light(error.param);
   }
 }
-async function step(way) {
+const step = (way) => turn(async () => {
   try { S.piece = await call(`pieces/${S.piece.id}/${way}`, { method: "POST" }); Object.assign(S, { report: S.piece.check, heat: false }); await show(); refreshSoon(); } catch (error) { problem(error); }
-}
+});
 async function reload() { S.piece = await call(`pieces/${S.piece.id}`); S.report = S.piece.check; await show(); }
 addEventListener("keydown", (event) => {
   if (!S.piece || event.defaultPrevented || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
@@ -241,7 +246,12 @@ function ask() {
 }
 
 // ---------------------------------------------------------------------------------------------------- the workshop
-function openTab(id) { S.tab = id; sheet(); marks(); if (id === "taller" && !S.report && !S.proposals.length) check(); }
+function openTab(id) {
+  Object.assign(S, { tab: id });
+  sheet(); marks();
+  if (id === "impresion" && !S.printers) call("pieces/printers").then((r) => { S.printers = r.printers; if (S.printers.length && S.tab === id) sheet(); }).catch(() => {});
+  if (id === "taller" && !S.report && !S.proposals.length) check();
+}
 async function check() {
   if (S.checking || !S.piece) return;
   const piece = S.piece;
@@ -314,29 +324,38 @@ async function decide(what, ids) {
 }
 
 // ---------------------------------------------------------------------------------------------------- where the part goes from here
-const save = (name) => { const a = h("a", { href: `api/pieces/${S.piece.id}/files/${name}`, download: "" }); document.body.append(a); a.click(); a.remove(); };
+const save = (name) => { const a = h("a", { href: at(`api/pieces/${S.piece.id}/files/${name}`), download: "" }); document.body.append(a); a.click(); a.remove(); };
 const openUri = (uri) => { if (window.hoardGestures?.openThing) window.hoardGestures.openThing({ uri }); else toast(uri); };
+const act = (action, then, body) => async () => { try { const { id } = S.piece; const made = await call(`pieces/${id}/${action}`, { method: "POST", body }); if (S.piece?.id === id) S.piece = await call(`pieces/${id}`); then(made); } catch (error) { problem(error); } };
+const opener = (made) => made.url && { title: tr("Abrir", "Open"), run: () => { location.href = made.url; } };
 function printMenu(anchor) {
-  const parts = S.part?.bodies || [];
+  const parts = S.part?.bodies || [], { goes = {} } = S.catalog;
   menu(anchor, [
-    { title: tr("Mandar a la cola de impresión", "Send to the print queue"), run: async () => { try { const made = await call(`pieces/${S.piece.id}/queue`, { method: "POST" }); toast(tr("En la cola de impresión", "In the print queue"), made.url && { title: tr("Abrir", "Open"), run: () => { location.href = made.url; } }); } catch (error) { problem(error); } } },
+    goes.queue && { title: tr("Mandar a la cola de impresión", "Send to the print queue"), run: act("queue", (made) => toast(tr("En la cola de impresión", "In the print queue"), opener(made))) },
+    goes.slicer && { title: tr("Abrir en el laminador", "Open in the slicer"), run: act("slicer", (made) => toast(tr("Abierta en el laminador y guardada en la biblioteca", "Open in the slicer and saved in the library"), opener(made))) },
+    (goes.queue || goes.slicer) && "-",
     { title: tr("Bajar la cama", "Download the plate"), note: "3MF", run: () => save("plate.3mf") },
     ...parts.map((b) => ({ title: parts.length > 1 ? `${tr("Bajar", "Download")} ${say(b).toLowerCase()}` : tr("Bajar la malla", "Download the mesh"), note: "STL", run: () => save(`${b.name}.stl`) })),
     { title: tr("Bajar el sólido para otro CAD", "Download the solid for another CAD"), note: "STEP", run: () => save("part.step") },
   ]);
 }
 function moreMenu(anchor) {
-  const { id, title } = S.piece;
+  const { id, title, place } = S.piece, { goes = {} } = S.catalog;
   const back = async () => { await call(`pieces/${id}/restore`, { method: "POST" }); await refreshList(); go(`#/pieza/${id}`); };
-  const act = (action, then) => async () => { try { then(await call(`pieces/${id}/${action}`, { method: "POST" })); } catch (error) { problem(error); } };
   menu(anchor, [
     { title: tr("Duplicar", "Duplicate"), run: act("copy", async (made) => { await refreshList(); go(`#/pieza/${made.id}`); }) },
-    { title: tr("Guardar en la biblioteca", "Save in the library"), run: act("library", (made) => toast(tr("Guardada en la biblioteca", "Saved in the library"), { title: tr("Abrir", "Open"), run: () => { location.href = made.url; } })) },
-    { title: tr("Hacer su etiqueta", "Make its label"), run: act("label", (made) => { if (made.url) location.href = made.url; else toast(say(made)); }) },
+    goes.library && { title: tr("Guardar en la biblioteca", "Save in the library"), run: act("library", (made) => toast(tr("Guardada en la biblioteca", "Saved in the library"), opener(made))) },
+    goes.settle && { title: place ? tr("Cambiar de sitio en casa…", "Move it at home…") : tr("Guardar en su sitio de casa…", "Give it a place at home…"), run: () => line(anchor, tr("Cajón, mueble o habitación", "Drawer, furniture or room"), { value: place?.title || "", send: tr("Guardar", "Save") }, async (location) => {
+      const made = await call(`pieces/${id}/settle`, { method: "POST", body: { location } });
+      if (S.piece?.id === id) { S.piece.place = made.place; sheet(); }
+      toast(tr(`Guardada en ${made.place.title}`, `Kept in ${made.place.title}`), { title: tr("Hacer su etiqueta", "Make its label"), run: label });
+    }) },
+    goes.label && { title: tr("Hacer su etiqueta", "Make its label"), run: label },
     "-",
     { title: tr("Eliminar", "Delete"), run: async () => { try { await call(`pieces/${id}`, { method: "DELETE" }); await refreshList(); go("#/"); toast(tr(`«${title}» eliminada`, `“${title}” deleted`), { title: tr("Deshacer", "Undo"), run: () => back().catch(problem) }); } catch (error) { problem(error); } } },
   ]);
 }
+const label = act("label", (made) => toast(tr("Etiqueta hecha y guardada en la biblioteca", "Label made and saved in the library"), opener(made)));
 
 const bench = { S, recipeOf, paramOf, material, within, typed, commit, light, create, openUri, openTab, check, propose, decide, reload };
 window.hoardGestures = Object.assign(window.hoardGestures || {}, {

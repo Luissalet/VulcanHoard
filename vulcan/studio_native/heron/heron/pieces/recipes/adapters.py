@@ -41,7 +41,7 @@ def tube_adapter(k, v):
         pts, step = [(ro - 1.0, base)], g / 4
         for i in range(3):
             a = base + sign * step * (i + 0.95)
-            pts += [(ro + 0.7, a), (ro - 0.5, a + sign * 0.35)]
+            pts += [(ro + 0.7, a), (ro - 0.5, a + sign * 1.25)]                     # 45 degrees: it prints with nothing under it
         return pts
 
     outer = [*end(ro1, v.first_way, 0, 1), (ro1 if v.first_way != "barb" else ro1 - 0.5, z1), (ro2 if v.second_way != "barb" else ro2 - 0.5, z2), *reversed(end(ro2, v.second_way, top, -1))]

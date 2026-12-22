@@ -298,9 +298,10 @@ def tidy(points, tolerance=0.4, square=True, turn=True):
             turn_ = math.degrees(math.atan2(u[1], u[0]))
             snap = round(turn_ / 90) * 90 if abs(turn_ - round(turn_ / 90) * 90) < 3.0 else round(turn_ / 45) * 45 if abs(turn_ - round(turn_ / 45) * 45) < 1.2 else turn_
             u = np.array([math.cos(math.radians(snap)), math.sin(math.radians(snap))])
-        lines.append((i, centre, u, a, b))
+        lines.append((i, i, centre, u, a, b))
+    lines = _one_edge(lines, n, 2.2 * tolerance)
     out = []
-    for (i, c1, u1, _a1, b1), (j, c2, u2, a2, _b2) in zip(lines, lines[1:] + lines[:1]):
+    for (_i, i, c1, u1, _a1, b1), (j, _j, c2, u2, a2, _b2) in zip(lines, lines[1:] + lines[:1]):
         between = [poly[(i + 1 + q) % n] for q in range((j - i - 1) % n + 1)]        # from the end of one edge to the start of the next
         turn_ = math.atan2(u1[0] * u2[1] - u1[1] * u2[0], u1 @ u2)
         cross = _cross(c1, c1 + u1, c2, c2 + u2)
@@ -323,6 +324,21 @@ def tidy(points, tolerance=0.4, square=True, turn=True):
             out += [[float(a), float(b), 0.0] for a, b in fine[1:-1]]
             out.append([float(end[0]), float(end[1]), 0.0])
     return _plain_corners([q for i, q in enumerate(out) if math.dist(q[:2], out[i - 1][:2]) > 0.25], square), angle
+
+
+def _one_edge(lines, n, reach):
+    """Edges one after another that go the same way and almost on top of each other are one, a little bent by the lens."""
+    k = 0
+    while len(lines) > 3 and k < len(lines):
+        (i0, i1, c1, u1, a1, b1), (j0, j1, c2, u2, a2, b2) = lines[k], lines[(k + 1) % len(lines)]
+        if (i1 + 1) % n == j0 and u1 @ u2 > 0.9995 and abs((c2 - c1) @ np.array([-u1[1], u1[0]])) < reach:
+            l1, l2 = np.linalg.norm(b1 - a1), np.linalg.norm(b2 - a2)
+            lines[k] = (i0, j1, (c1 * l1 + c2 * l2) / (l1 + l2), u1, a1, b2)
+            lines.pop((k + 1) % len(lines))
+            k = max(0, k - 1)
+        else:
+            k += 1
+    return lines
 
 
 def _plain_corners(pts, square):
@@ -431,11 +447,11 @@ def measure_part(data: bytes, reference="auto", points=None, known_mm=None, leve
         scale = float(known_mm) / max(1.0, float(np.linalg.norm(a - b)))
         to_mm, error = np.diag([scale, scale, 1.0]), 0.01 * float(known_mm)
     else:
-        ref = _find_reference(grad, found, reference)
+        ref = _find_reference(grad, found, reference) or _find_faint(lab, grad, found, reference, level)
         if ref is None:
             raise PhotoError("No encuentro la moneda ni la tarjeta. Márcalas en la foto, o usa dos puntos de una regla", "The coin or the card is not there. Mark it, or use two points of a ruler")
         to_mm, error, reference = ref["matrix"], ref["error"], ref["kind"]
-    parts = [r for r in found if ref is None or r is not ref["found"]]
+    parts = [r for r in found if ref is None or r is not ref["found"] and not _inside(r["region"], *ref["centre"])]
     if reference == "points":
         parts = [r for r in parts if not any(_inside(r["region"], q[0] * w, q[1] * h) for q in points)] or parts
     if pick is not None:
@@ -450,12 +466,14 @@ def measure_part(data: bytes, reference="auto", points=None, known_mm=None, leve
     span = (mm[0].max(axis=0) - mm[0].min(axis=0)).max()
     pixel = float(np.linalg.norm(_apply(to_mm, np.array([[w / 2, h / 2], [w / 2 + 1, h / 2]]))[1] - _apply(to_mm, np.array([[w / 2, h / 2]]))[0]))
     shape, angle = _shape(mm, max(0.3, 1.6 * pixel, 0.004 * span))
+    wide, tall = _size(shape)
+    shape = scaled(shape, max(0.1, round(wide, 1)) / wide, max(0.1, round(tall, 1)) / tall)
     centre = region.centroid
     far = 0.0 if ref is None else float(np.linalg.norm(np.array([centre[1], centre[0]]) - ref["centre"]))
     doubt = max(0.2, pixel) + (error if ref is None else ref["tilt"] * far * pixel * 0.0035 + 0.004 * span)
     return {"shape": shape, "size_mm": [round(v, 1) for v in _size(shape)], "doubt_mm": round(float(doubt), 1), "reference": reference, "tilt_deg": round(ref["tilt"], 1) if ref else 0.0, "pixel_mm": round(pixel, 3), "turned_deg": round(math.degrees(angle), 1),
             "picture": {"width": w, "height": h}, "contour": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in rings[0][:: max(1, len(rings[0]) // 240)]],
-            "holes_px": [[[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in r[:: max(1, len(r) // 60)]] for r in rings[1:] if len(r) > 20], "reference_px": ref["outline"] if ref else None, "sheet": sheet is not None}
+            "holes_px": [[[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in r[:: max(1, len(r) // 60)]] for r in rings[1:] if len(r) > 20], "reference_px": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in ref["outline"]] if ref else None, "sheet": sheet is not None}
 
 
 def _inside(region, x, y):
@@ -507,6 +525,32 @@ def _find_reference(grad, found, wanted):
             tilt = math.degrees(math.acos(min(1.0, min(ratio / (a / b), (a / b) / ratio))))
             return {"found": r, "matrix": matrix, "centre": corners.mean(axis=0), "tilt": tilt * 0.4, "error": 0.0, "kind": "card", "outline": np.vstack([corners, corners[:1]])}
     return None
+
+
+def _find_faint(lab, grad, found, wanted, level):
+    """A coin or a card almost of the colour of the table: looked for with a finer eye, and at last by its round edge."""
+    for more in (0.45, 0.9):
+        if level < more:
+            ref = _find_reference(grad, [r for r in _regions(_foreground(lab, more)) if not r["border"]], wanted)
+            if ref is not None:
+                return ref
+    if wanted == "card":
+        return None
+    from skimage import feature, transform
+
+    h, w = grad.shape
+    step = max(1, round(max(h, w) / 520))
+    small = lab[::step, ::step, 0]
+    edges = feature.canny(small, sigma=1.6, low_threshold=0.6, high_threshold=1.6)
+    for r in found:                                                      # the holes and the corners of the part are round too
+        y0, x0, y1, x1 = [int(v / step) for v in r["region"].bbox]
+        edges[max(0, y0 - 4):y1 + 5, max(0, x0 - 4):x1 + 5] = False
+    radii = np.arange(max(8, int(0.022 * max(small.shape))), int(0.16 * max(small.shape)))
+    votes, xs, ys, rs = transform.hough_circle_peaks(transform.hough_circle(edges, radii), radii, total_num_peaks=1)
+    if not len(votes) or votes[0] < 0.42:
+        return None
+    guess = {"centre": np.array([xs[0] * step, ys[0] * step], float), "a": float(rs[0] * step), "b": float(rs[0] * step), "lean": 0.0, "round": True, "full": 1.0, "area": 1.0}
+    return _find_reference(grad, [guess], wanted)
 
 
 def _signed(p):
@@ -608,9 +652,10 @@ def measure_sketch(data: bytes, width_mm=60.0) -> dict:
     scale = width_mm / span
     mm = [q * scale * [1, -1] for q in rings]
     shape, _angle = _shape(mm, 0.022 * width_mm)
-    got = _size(shape)[0]
-    factor = width_mm / got if got else 1.0
-    shape = scaled(shape, factor, factor)
+    got = _size(shape)
+    factor = width_mm / got[0] if got[0] else 1.0
+    tall = got[1] * factor                                               # nobody draws a hand sketch to the hundredth
+    shape = scaled(shape, factor, factor * max(0.5, round(tall * 2) / 2) / tall if tall else factor)
     return {"shape": shape, "size_mm": [round(v, 1) for v in _size(shape)], "doubt_mm": None, "reference": "none", "picture": {"width": w, "height": h},
             "contour": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in rings[0][:: max(1, len(rings[0]) // 240)]], "holes_px": [[[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in q[:: max(1, len(q) // 60)]] for q in rings[1:]]}
 
@@ -639,6 +684,27 @@ def _polygon(shape):
     return Polygon(out).buffer(0)
 
 
+def _no_jogs(pts, reach):
+    """Without the small steps where the copy and what was there do not meet to the tenth of a millimetre."""
+    pts = [list(p) for p in pts]
+    i = 0
+    while len(pts) > 5 and i < len(pts):
+        n = len(pts)
+        z, a, b, c = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        u, step, v = np.subtract(a[:2], z[:2]), np.subtract(b[:2], a[:2]), np.subtract(c[:2], b[:2])
+        l1, l2 = np.linalg.norm(u), np.linalg.norm(v)
+        if a[2] == b[2] == 0 and np.linalg.norm(step) < reach and min(l1, l2) > reach and u @ v / (l1 * l2) > 0.997:
+            across = np.array([-u[1], u[0]]) / l1
+            off = across * (step @ across)
+            z[0], z[1] = np.add(z[:2], off * l2 / (l1 + l2))
+            c[0], c[1] = np.subtract(c[:2], off * l1 / (l1 + l2))
+            pts = [p for p in pts if p is not a and p is not b]
+            i = 0
+        else:
+            i += 1
+    return pts
+
+
 def complete(shape, axis="auto") -> dict:
     """The part with its missing side copied from the good one. ``axis``: ``x`` mirrors left and right, ``y`` up and down, ``auto`` takes the one
     that agrees best with what is there. Returns ``{shape, axis, agrees}``."""
@@ -648,12 +714,13 @@ def complete(shape, axis="auto") -> dict:
     best = None
     for name in ("x", "y") if axis == "auto" else (axis,):
         low, high = (whole.bounds[0], whole.bounds[2]) if name == "x" else (whole.bounds[1], whole.bounds[3])
-        for at in np.linspace(low + 0.3 * (high - low), high - 0.3 * (high - low), 81):
+        for at in [(low + high) / 2, *np.linspace(low + 0.3 * (high - low), high - 0.3 * (high - low), 81)]:
             other = affinity.scale(whole, -1, 1, origin=(at, 0)) if name == "x" else affinity.scale(whole, 1, -1, origin=(0, at))
             both, agree = whole.union(other), whole.intersection(other).area / whole.union(other).area
-            if best is None or agree > best[0]:
-                best = (agree, name, float(at), both)
-    agree, name, at, both = best
+            score = agree + 0.02 * (at == (low + high) / 2)              # a part that keeps both ends is mirrored by its middle
+            if best is None or score > best[0]:
+                best = (score, agree, name, float(at), both)
+    _score, agree, name, at, both = best
     if both.geom_type != "Polygon":
         both = max(both.geoms, key=lambda g: g.area)
     ring = np.array(both.exterior.coords)
@@ -663,6 +730,7 @@ def complete(shape, axis="auto") -> dict:
         dense += [a + (b - a) * (i + 1) / n for i in range(n)]
     size = max(both.bounds[2] - both.bounds[0], both.bounds[3] - both.bounds[1])
     outer, _ = tidy(np.array(dense), max(0.25, 0.004 * size), square=False)
+    outer = _no_jogs(outer, max(1.0, 0.014 * size))
 
     def flipped(q):
         return {**q, "x": round(2 * at - q["x"], 2)} if name == "x" else {**q, "y": round(2 * at - q["y"], 2)}

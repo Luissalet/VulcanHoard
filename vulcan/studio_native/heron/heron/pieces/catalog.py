@@ -80,7 +80,7 @@ def fixing(default="screws", hidden=True, **kw):
     options = [("screws", "Tornillos", "Screws", "tornillo tornillos atornillado atornillar taladro taladrar taco screw screws drill"),
                ("adhesive", "Adhesivo", "Adhesive", "adhesivo adhesiva pegar pegado pegada cinta doble cara sin taladrar sin tornillos sin agujeros adhesive tape glue stick no drill")]
     if hidden:
-        options.append(("hidden", "Colgado, sin ver el tornillo", "Hung, screw hidden", "colgado oculto ocultos sin que se vea hidden keyhole"))
+        options.append(("hidden", "Colgado, sin ver el tornillo", "Hung, screw hidden", "colgado oculto ocultos escondido escondidos sin que se vea sin que se vean no se vea no se vean sin ver hidden keyhole"))
     return choice("fix", default, options, "Fijación", "Fixing", **kw)
 
 

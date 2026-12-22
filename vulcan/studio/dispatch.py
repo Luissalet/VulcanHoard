@@ -5,6 +5,11 @@ from urllib.parse import quote
 
 from fastapi.responses import JSONResponse
 
+from .specs import SPECS
+
+
+TABLES = {spec['id'] for spec in SPECS}                                    # an address of another table of the studio is already whole
+
 
 def scoped_urls(value, module, *, urls=False):
     """Rewrite derived HTTP links, never file paths, text or retained stores."""
@@ -13,7 +18,7 @@ def scoped_urls(value, module, *, urls=False):
                 for key,item in value.items()}
     if isinstance(value, list):
         return [scoped_urls(item,module,urls=urls) for item in value]
-    if urls and isinstance(value,str) and value.startswith('/') and not value.startswith(('//','/'+module+'/')):
+    if urls and isinstance(value,str) and value.startswith('/') and not value.startswith('//') and value.split('/')[1] not in TABLES:
         return '/'+module+value
     return value
 

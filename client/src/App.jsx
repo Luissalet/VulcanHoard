@@ -75,6 +75,7 @@ export function Icon({ d, size = 16 }) {
 // The other tables of the studio. Opened from the library they turn on by themselves.
 const MODULES = [
   { id: "library", label: tr("Biblioteca", "Library") },
+  { id: "heron/piezas", label: tr("Piezas", "Parts") },
   { id: "gepetto", label: tr("Figuras", "Figures") },
   { id: "daedalus", label: tr("Generar", "Generate") },
   { id: "plato", label: tr("Siluetas", "Silhouettes") },
@@ -106,7 +107,7 @@ function useGestures(refresh) {
     const go = (hash) => { window.location.hash = hash; };
     const pages = PAGES.map((page) => ({ id: `page-${page.path}`, title: page.label, group: tr("Ir a", "Go to"), icon: "open",
       when: (things) => !things.length, run: () => go(`#/${page.path}`) }));
-    const modules = window.studioFetch ? MODULES.slice(1).map((module) => ({ id: `module-${module.id}`, title: module.label, group: tr("Ir a", "Go to"), icon: "open",
+    const modules = window.studioFetch ? MODULES.slice(1).map((module) => ({ id: `module-${module.id.replace("/", "-")}`, title: module.label, group: tr("Ir a", "Go to"), icon: "open",
       when: (things) => !things.length, run: () => window.location.assign(`/${module.id}/`) })) : [];
     const one = (things) => things.length === 1 && things[0].app === "vulcan" && things[0].kind === "model";
     window.hoardGestures = Object.assign(window.hoardGestures || {}, {
@@ -199,7 +200,7 @@ export default function App() {
           <i className="h-canal" /><a href="#/galeria" className="no-underline"><b className="font-semibold">Vulcan</b></a>
           {modules && <nav className="modulos" aria-label={tr("Mesas del estudio", "Studio tables")}>
             {MODULES.map((module) => {
-              const on = modules.find((m) => m.id === module.id)?.enabled;
+              const on = modules.find((m) => m.id === module.id.split("/")[0])?.enabled;
               return <a key={module.id} href={module.id === "library" ? "#/galeria" : `/${module.id}/`} aria-current={module.id === "library" ? "true" : undefined} data-apagado={on ? undefined : ""}
                 title={on ? undefined : tr("Se enciende al abrirla", "Turns on when opened")}>{module.label}</a>;
             })}

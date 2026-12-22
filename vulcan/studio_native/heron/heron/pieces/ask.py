@@ -53,6 +53,7 @@ def match(text: str) -> list[tuple[str, float]]:
     """The recipes a sentence may mean, the best first."""
     said = f" {re.sub(r'[^a-z0-9ñ. ]+', ' ', plain(text))} "
     stems = {_stem(w) for w in said.split()}
+    head = next((_stem(w) for w in said.split() if w not in NOISE), "")    # «bisagra para la tapa de una caja» is a hinge
     scores = []
     for found in catalog.load().values():
         score = 0.0
@@ -64,6 +65,8 @@ def match(text: str) -> list[tuple[str, float]]:
                 score = max(score, 0) + 2.0 * len(tokens) + len(phrase) / 14
             elif len(tokens) > 1 and all(_stem(t) in stems for t in tokens):
                 score += 1.4 * len(tokens)
+        if score and any(_stem(p.split()[0]) == head for p in _phrases(found.words) if p):
+            score += 3.0
         if score:
             scores.append((found.id, round(score, 2)))
     scores.sort(key=lambda s: -s[1])
@@ -157,8 +160,9 @@ def _aliases(param) -> set[str]:
 
 def _near(said, item, params) -> str | None:
     """The param a number is named after: «120 de ancho», «ancho 120», «6 dientes»."""
-    after = re.findall(r"[a-zñ]+", said[item["end"]:item["end"] + 34])[:4]
-    before = re.findall(r"[a-zñ]+|[\d.,]+", said[max(0, item["at"] - 34):item["at"]])[::-1][:4]
+    stop = r"[,;](?!\d)"                                                 # a comma ends what is said of a number
+    after = re.findall(r"[a-zñ]+", re.split(stop, said[item["end"]:item["end"] + 34])[0])[:4]
+    before = re.findall(r"[a-zñ]+|[\d.,]+", re.split(stop, said[max(0, item["at"] - 34):item["at"]])[-1])[::-1][:4]
     best, points = None, 0.0
     for param in params:
         words = _aliases(param)
@@ -177,6 +181,10 @@ def _near(said, item, params) -> str | None:
                 best, points = param.name, 4
             for i, w in enumerate(before):
                 if re.match(r"[\d.,]", w):                               # another number is in between: the word is its own
+                    break
+                # «agujero de mesa de 60 mm»: the number is of the hole, the first of the two
+                over = [x for x in before[i + 1:i + 4] if x not in ("de", "del", "la", "el", "en", "una", "un")][:1] if before[i + 1:i + 2] and before[i + 1] in ("de", "del", "en", "la", "el") else []
+                if w in words and over and any(over[0] in _aliases(p) for p in params if p is not param):
                     break
                 if w in words and 3.6 - i * 0.5 > points:
                     best, points = param.name, 3.6 - i * 0.5
@@ -233,6 +241,10 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
             put(name, item["value"])
         left = [i for i in left if i["group"] != members[0]["group"]]
     rest = []
+    for name, way in (("cols", r"\s*(?:[a-z]+ )?a lo ancho|\s*(?:columnas?|columns?)\b"), ("rows", r"\s*(?:[a-z]+ )?a lo largo|\s*(?:filas?|rows?)\b")):
+        own = next((i for i in left if not i["unit"] and i["value"] == int(i["value"]) and re.match(way, said[i["end"]:])), None) if found.param(name) else None
+        if own and put(name, own["value"]):
+            left.remove(own)
     if found.param("cols") and found.param("rows"):                      # «12 pilas», «4 compartimentos»: how many in all
         total = next((i for i in left if not i["unit"] and i["value"] == int(i["value"]) and re.match(r"\s*(?:huecos|compartimentos|divisiones|casillas|celdas|compartments|cells|pilas|botes|tarros|brocas|fresas|puntas|tubos|rotuladores|lapices|baterias|batteries|jars|bits)\b(?! a lo)", said[i["end"]:])), None)
         if total and not re.search(r"a lo (ancho|largo)|columnas|filas|columns|rows", said):
@@ -295,6 +307,8 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
     fix = found.param("fix")
     if fix is not None and re.search(r"\b(sin (hacer )?(taladr|agujere|tornill)|no (quiero|puedo) (taladr|agujere)|without drilling|no drill)", said) and any(o[0] == "adhesive" for o in fix.options):
         values["fix"] = "adhesive"
+    if fix is not None and re.search(r"sin que se vean?|no se vean?|sin ver|\bocult|\bescondid|\bhidden", said) and any(o[0] == "hidden" for o in fix.options):
+        values["fix"] = "hidden"
     # what everybody knows: the size of a battery, the weight of a coat
     for pattern, es, en, sizes in THINGS:
         if sizes and re.search(rf"\b({pattern})\b", said):
@@ -323,13 +337,16 @@ def questions(ident: str, values: dict) -> list[dict]:
     """What is left to ask, three at most: the ones the recipe says that change the part."""
     found, out = catalog.get(ident), []
     try:
-        shown = set(catalog.shown(found, catalog.resolve(found, values)))
+        now = catalog.resolve(found, values)
+        shown = set(catalog.shown(found, now))
     except ValueError:
-        shown = {p.name for p in found.params}
+        now, shown = {}, {p.name for p in found.params}
     for q in found.ask:
         missing = [p for p in q.params if p not in values and p in shown]
         if missing:
-            out.append({"id": q.id, "es": q.es, "en": q.en, "params": list(q.params), "missing": missing})
+            fields = [found.param(p) for p in q.params if p in shown]
+            out.append({"id": q.id, "es": q.es, "en": q.en, "params": list(q.params), "missing": missing,
+                        "fields": [{**{k: v for k, v in f.public().items() if k in ("name", "kind", "es", "en", "options")}, "now": now.get(f.name)} for f in fields]})
     return out[:3]
 
 

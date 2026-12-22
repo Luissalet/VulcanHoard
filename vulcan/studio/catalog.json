@@ -14763,6 +14763,11 @@
           "type": "string",
           "description": "hoard:// address of what it is for, e.g. the thing that broke."
         },
+        "origin_title": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Its name."
+        },
         "model": {
           "type": "boolean",
           "default": true,
@@ -14850,6 +14855,9 @@
           "type": "string"
         },
         "origin": {
+          "type": "string"
+        },
+        "origin_title": {
           "type": "string"
         }
       },
@@ -14939,6 +14947,9 @@
           "maxLength": 200
         },
         "origin": {
+          "type": "string"
+        },
+        "origin_title": {
           "type": "string"
         }
       },
@@ -15292,6 +15303,66 @@
     },
     "module": "heron",
     "native_name": "piece_fit_result"
+  },
+  {
+    "name": "heron_piece_finish",
+    "description": "Where a finished piece goes: the library with its print settings, its place at home, its printed label, the print queue or the slicer (write). Keywords: guardar la pieza, etiqueta, a imprimir.\nA piece made for a thing of the home (`origin`) is linked to it. `place` is a drawer, a room or a path of Home. Only what the user asks for.\nSinónimos: guárdala en el cajón, hazle una etiqueta, mándala a imprimir.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}$",
+          "description": "Id of the piece."
+        },
+        "library": {
+          "type": "boolean",
+          "default": true
+        },
+        "place": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "label": {
+          "type": "string",
+          "enum": [
+            "no",
+            "relief",
+            "engraved",
+            "inlay"
+          ],
+          "default": "no"
+        },
+        "send": {
+          "type": "string",
+          "enum": [
+            "no",
+            "queue",
+            "slicer"
+          ],
+          "default": "no"
+        },
+        "copies": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 330
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_finish"
   },
   {
     "name": "gepetto_get_health",

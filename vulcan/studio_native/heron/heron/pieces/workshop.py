@@ -46,7 +46,7 @@ def plate(kit, meshes, down, setup):
     return engine.estimate(parts, setup), hang
 
 
-def strain(ident, given, setup, results, orient, *, most=14000, ups=None):
+def strain(ident, given, setup, results, orient, *, most=9000, ups=None):
     """The weakest loaded body: ``(judgement, body, load)`` or None. Weights that stay count against the strength that is left with time."""
     _found, _values, kit = engine.make(ident, given, setup, results)
     down = lay(kit, orient)
@@ -95,7 +95,7 @@ def _strengthen(found, given, values, setup, results, orient, margin, tell):
                 break
             tell()
             try:
-                judged = strain(found.id, {**given, name: value}, setup, results, orient, most=8000)
+                judged = strain(found.id, {**given, name: value}, setup, results, orient)
             except ValueError:
                 break
             if judged is None:
@@ -111,7 +111,7 @@ def _strengthen(found, given, values, setup, results, orient, margin, tell):
     if setup["walls"] < 6 and margin > 0.5:                              # the same shape with more plastic where it works
         more = {**setup, "walls": min(8, setup["walls"] + (2 if margin > 1.2 else 3)), "infill": max(setup["infill"], 0.25)}
         tell()
-        judged = strain(found.id, given, more, results, orient, most=8000)
+        judged = strain(found.id, given, more, results, orient)
         if judged and judged[0]["margin"] >= ENOUGH:
             after = cost(given, more)
             changes = [{"path": f"setup/{q}", "before": setup[q], "after": more[q]} for q in ("walls", "infill") if more[q] != setup[q]]
@@ -188,7 +188,19 @@ def check(ident, given, setup, results, orient=None, about="", tell=lambda *_: N
             if diagonal:
                 say(f"bed-{body.name}", "note", f"No cabe recta en la cama de {es_number(bw, 0)} × {es_number(bd, 0)} mm, pero sí en diagonal", f"It does not fit straight on the {en_number(bw, 0)} × {en_number(bd, 0)} mm bed, but it does across", None, body.name)
             else:
-                say(f"bed-{body.name}", "bad", f"Mide {es_number(w, 0)} × {es_number(d, 0)} × {es_number(o['height_mm'], 0)} mm y no cabe en la cama de {es_number(bw, 0)} × {es_number(bd, 0)}", f"It is {en_number(w, 0)} × {en_number(d, 0)} × {en_number(o['height_mm'], 0)} mm and does not fit on the {en_number(bw, 0)} × {en_number(bd, 0)} bed", None, body.name)
+                ways = []
+                for axis in AXES:
+                    t = engine.overhang(*meshes[body.name], axis, setup["layer"])
+                    tw, td = sorted(t["footprint"], reverse=True)
+                    if tw <= bw and td <= bd and t["height_mm"] <= setup["bed"][2]:
+                        ways.append((t["support_mm3"], -t["bed_mm2"], axis))
+                fixes = []
+                if ways:
+                    axis = min(ways)[2]
+                    other = plate(kit, meshes, {**down, body.name: axis}, setup)[0]
+                    fixes = [{"changes": [{"path": f"orient/{body.name}", "before": list(side), "after": list(axis)}], "grams": round(other["grams"] - figures["grams"], 1), "minutes": other["minutes"] - figures["minutes"],
+                              "es": "Imprimirla de pie, que así sí cabe", "en": "Print it standing, which does fit"}]
+                say(f"bed-{body.name}", "bad", f"Mide {es_number(w, 0)} × {es_number(d, 0)} × {es_number(o['height_mm'], 0)} mm y no cabe en la cama de {es_number(bw, 0)} × {es_number(bd, 0)}", f"It is {en_number(w, 0)} × {en_number(d, 0)} × {en_number(o['height_mm'], 0)} mm and does not fit on the {en_number(bw, 0)} × {en_number(bd, 0)} bed", None, body.name, fixes)
         if o["height_mm"] > 3.2 * math.sqrt(max(1.0, o["bed_mm2"])) and o["height_mm"] > 25:
             say(f"brim-{body.name}", "note", "Es alta para lo poco que pisa: ponle un borde de 5 mm en la primera capa", "It is tall for how little it stands on: give it a 5 mm brim", None, body.name)
 
@@ -217,6 +229,8 @@ def check(ident, given, setup, results, orient=None, about="", tell=lambda *_: N
         say("sun", "warn", f"{material['name']} al sol se deforma o se pone quebradizo", f"{material['name']} warps or turns brittle in the sun", None, None, swaps("asa"))
     elif found.material and setup["material"] == "pla" and found.material != "pla":
         why = {"petg": ("Tiene que ceder un poco sin partirse, y el PLA es rígido", "It has to give a little without snapping, and PLA is stiff"), "tpu": ("Tiene que agarrar y el PLA resbala", "It has to grip, and PLA slides")}[found.material]
+        if found.id == "gear":
+            why = ("Los dientes se gastan con el uso, y el PLA antes que el PETG", "The teeth wear with use, and PLA sooner than PETG")
         say("material", "note", why[0], why[1], None, None, swaps(found.material))
 
     # ---- the fits

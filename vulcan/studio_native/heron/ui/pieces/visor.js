@@ -1,6 +1,6 @@
 // The part on the bench: orbit, dimensions that are dragged or written over it, the open view, the bed and the stress.
 import { Scene, PerspectiveCamera, WebGLRenderer, Group, Mesh, LineSegments, BufferGeometry, BufferAttribute, MeshStandardMaterial, LineBasicMaterial, ShadowMaterial, PlaneGeometry, HemisphereLight, DirectionalLight,
-  Vector3, Box3, Color, Matrix4, Quaternion, PCFSoftShadowMap, GridHelper, DoubleSide, OrbitControls } from "./three.js";
+  Vector3, Box3, Color, Matrix4, Quaternion, PCFShadowMap, GridHelper, DoubleSide, OrbitControls } from "./three.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const TINTS = [0xd8d4cb, 0xb9c0c7, 0xc9bda8, 0xc3cbb9];
@@ -29,7 +29,7 @@ export class Visor {
     this.camera.up.set(0, 0, 1);
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFSoftShadowMap;
+    this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     this.canvas = this.renderer.domElement;
     this.canvas.tabIndex = 0;
@@ -94,7 +94,6 @@ export class Visor {
     if (!this.part) return;
     const line = new Color(css("--hoard-base") || "#212120").lerp(new Color(0x000000), 0.55);
     this.bodies = [];
-    let shelf = 0;
     this.part.bodies.forEach((body, i) => {
       const group = new Group();
       const mesh = new Mesh(this.geometry(body, i), new MeshStandardMaterial({ color: this.heat?.body === body.name ? 0xffffff : TINTS[i % TINTS.length], roughness: 0.72, metalness: 0.02, vertexColors: this.heat?.body === body.name, side: DoubleSide }));
@@ -102,19 +101,19 @@ export class Visor {
       const edges = new BufferGeometry();
       edges.setAttribute("position", new BufferAttribute(body.edges, 3));
       group.add(mesh, new LineSegments(edges, new LineBasicMaterial({ color: line, transparent: true, opacity: 0.5 })));
-      if (this.mode === "bed") {
-        const turn = new Quaternion().setFromUnitVectors(new Vector3(...body.down).normalize(), new Vector3(0, 0, -1));
-        group.quaternion.copy(turn);
-        const box = boxOf(body.position, new Matrix4().makeRotationFromQuaternion(turn));
-        const size = box.getSize(new Vector3());
-        group.position.set(shelf - box.min.x, -(box.min.y + box.max.y) / 2, -box.min.z);
-        shelf += size.x + 8;
-      }
       group.userData = { body };
       this.root.add(group);
       this.bodies.push(group);
+      if (this.mode === "bed") {                                       // as the file for the slicer lays it, one bed after another
+        const [a, b, c, d, e, f, g, h, k] = body.turn, [dx, dy, dz] = body.shift;
+        group.quaternion.setFromRotationMatrix(new Matrix4().set(a, b, c, 0, d, e, f, 0, g, h, k, 0, 0, 0, 0, 1));
+        body.places.forEach(([plate, x, y], copy) => {
+          const one = copy ? group.clone() : group;
+          one.position.set(dx + x + plate * (this.bed[0] + 24), dy + y, dz);
+          if (copy) { one.userData = { body }; this.root.add(one); this.bodies.push(one); }
+        });
+      }
     });
-    if (this.mode === "bed") for (const g of this.bodies) g.position.x -= (shelf - 8) / 2;
     if (this.mode === "use" && this.showGhosts) for (const ghost of this.part.ghosts) {
       const geometry = new BufferGeometry();
       geometry.setAttribute("position", new BufferAttribute(ghost.position, 3));
@@ -126,11 +125,11 @@ export class Visor {
       const outline = new LineSegments(edges, new LineBasicMaterial({ color: new Color(css("--hoard-tinta-3") || "#aaa"), transparent: true, opacity: 0.28, depthWrite: false }));
       this.root.add(mesh, outline);
     }
-    if (this.old) {
+    if (this.old && this.mode === "use" && !sameShape(this.old, this.part)) {
       const edges = new BufferGeometry();
       edges.setAttribute("position", new BufferAttribute(join(this.old.bodies.map((b) => b.edges)), 3));
       const was = new LineSegments(edges, new LineBasicMaterial({ color: new Color(css("--hoard-peligro") || "#e0705f"), transparent: true, opacity: 0.75, depthTest: false }));
-      if (this.mode === "use") this.root.add(was);
+      this.root.add(was);
     }
     this.spread();
     this.light();
@@ -176,6 +175,7 @@ export class Visor {
   }
 
   box() {
+    if (this.mode === "bed" && this.part) return new Box3(new Vector3(0, 0, 0), new Vector3(this.part.plates * (this.bed[0] + 24) - 24, this.bed[1], Math.max(10, ...this.part.bodies.map((b) => 2 * Math.max(...b.high.map((v, k) => (v - b.low[k]) / 4))))));
     const box = new Box3();
     for (const group of this.bodies || []) { group.updateMatrixWorld(true); box.union(boxOf(group.userData.body.position, group.matrixWorld)); }
     return box;
@@ -193,12 +193,16 @@ export class Visor {
     this.floor.position.set(c.x, c.y, box.min.z - 0.05);
     if (this.grid) { this.scene.remove(this.grid); this.grid.geometry.dispose(); this.grid.material.dispose(); this.grid = null; }
     if (this.mode === "bed") {
-      const side = Math.max(...(this.bed || [220, 220]).slice(0, 2));
-      this.grid = new GridHelper(side, Math.round(side / 10), 0x6d6d6a, 0x6d6d6a);
-      this.grid.material.transparent = true;
-      this.grid.material.opacity = 0.28;
-      this.grid.rotation.x = Math.PI / 2;
-      this.grid.position.set(0, 0, -0.1);
+      const [w, d] = this.bed, points = [];
+      for (let plate = 0; plate < this.part.plates; plate += 1) {
+        const left = plate * (w + 24);
+        for (let x = 0; x < w + 9.9; x += 10) { const at = Math.min(x, w); points.push(left + at, 0, 0, left + at, d, 0); }
+        for (let y = 0; y < d + 9.9; y += 10) { const at = Math.min(y, d); points.push(left, at, 0, left + w, at, 0); }
+      }
+      const lines = new BufferGeometry();
+      lines.setAttribute("position", new BufferAttribute(new Float32Array(points), 3));
+      this.grid = new LineSegments(lines, new LineBasicMaterial({ color: 0x6d6d6a, transparent: true, opacity: 0.32 }));
+      this.grid.position.z = -0.1;
       this.scene.add(this.grid);
     }
   }
@@ -313,6 +317,9 @@ export class Visor {
         if (!other) break;
         y = other.y + (y >= other.y ? tall : -tall);
       }
+      const room = this.host.clientWidth, tallest = this.host.clientHeight;
+      if (x > -20 && x < room + 20) x = Math.min(Math.max(x, wide / 2 + 4), room - wide / 2 - 4);       // the number stays on the page while its line does
+      if (y > -20 && y < tallest + 20) y = Math.min(Math.max(y, 14), tallest - 14);
       busy.push({ x, y, w: wide });
       node.at = { qa, qb, mm: a.distanceTo(b) };
       node.label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
@@ -390,6 +397,10 @@ export class Visor {
   }
 
   picture() { this.paint(); return this.canvas.toDataURL("image/png"); }
+}
+
+function sameShape(a, b) {
+  return a.bodies.length === b.bodies.length && a.bodies.every((one, i) => { const other = b.bodies[i]; return one.volume_mm3 === other.volume_mm3 && one.edges.length === other.edges.length && one.low.every((v, k) => v === other.low[k]) && one.high.every((v, k) => v === other.high[k]); });
 }
 
 function boxOf(position, matrix) {

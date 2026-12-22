@@ -27,7 +27,7 @@ def slots(u0, u1, v0, v1, wide, web, depth, plane, at, point=False):
         "soporte router, router, módem, modem, switch, disco duro, mini pc, decodificador, descodificador, consola, altavoz, hub, repetidor, fuente de alimentación, transformador, aparato, wall mount router, device holder",
         [mm("width", 180, 20, 420, "Ancho", "Width", "ancho anchura largo wide width"), mm("depth", 40, 8, 260, "Fondo", "Depth", "fondo grosor grueso profundo profundidad espesor deep depth thick"),
          mm("height", 130, 10, 400, "Alto", "Height", "alto altura high height tall"), fixing(), kg(lambda v: max(0.5, round(v.width * v.depth * v.height * 0.4e-6, 1)), 25),
-         mm("cradle", lambda v: min(max(24, 0.42 * v.height), 75), 12, 250, "Alto del soporte", "Height of the mount", detail=True),
+         mm("cradle", lambda v: min(max(36 if v.fix == "hidden" else 24, 0.42 * v.height), 75), 12, 250, "Alto del soporte", "Height of the mount", detail=True),
          mm("wall", lambda v: 2.8 if v.load < 1.5 else 3.4 if v.load < 4 else 4.4, 1.6, 10, "Pared", "Wall", step=0.2, words="pared grosor de pared wall"),
          mm("lip", lambda v: min(16, max(8, v.cradle * 0.4)), 4, 80, "Alto del borde", "Height of the lip", detail=True),
          yes("open_front", True, "Frente abierto", "Open front", detail=True), yes("air", True, "Ranuras de ventilación", "Air slots", "ventilación ranuras aire air vents"), screw_size(when=("fix", ("screws", "hidden")))],
@@ -90,7 +90,7 @@ def device_mount(k, v):
         "escuadra, balda, estante, estantería, repisa, ménsula, palomilla, shelf bracket, bracket",
         [mm("depth", 150, 30, 400, "Brazo", "Arm", "fondo largo brazo profundidad balda depth arm long"), mm("height", lambda v: v.depth * 0.7, 25, 400, "Alto", "Height", "alto altura height"),
          kg(8, 80), mm("width", lambda v: 26 if v.load < 15 else 32, 14, 80, "Ancho", "Width", "ancho anchura width"),
-         mm("thick", lambda v: min(12, max(3.6, 2.2 + 0.055 * math.sqrt(v.load * v.depth * 10))), 2.4, 20, "Grosor", "Thickness", "grosor grueso espesor thick", step=0.2), screw_size(4.0),
+         mm("thick", lambda v: min(18, max(3.6, 2.2 + 0.082 * math.sqrt(v.load * v.depth * 10))), 2.4, 20, "Grosor", "Thickness", "grosor grueso espesor thick", step=0.2), screw_size(4.0),
          yes("pair", True, "Pareja izquierda y derecha", "Left and right pair", "pareja par pair")],
         ask=[("depth", "¿Cuánto fondo tiene la balda?", "How deep is the shelf?", ("depth",)), ("load", "¿Cuánto peso va encima de cada escuadra?", "How much weight goes on each bracket?", ("load",))],
         order=("depth", "height", "width"), stronger=("thick", "height", "width"), sample={"depth": 130})
@@ -111,7 +111,7 @@ def shelf_bracket(k, v):
     z_end = foot - t - margin * slope / (tip - t) - (ya - t) * (foot - t) / (tip - t)
     if y_end - ya > 14 and z_end - zb > 14:
         cuts.append(prism([(-ya, -zb, 6), (-ya, -zb - (z_end - zb) * 0.98, 5), (-ya - (y_end - ya) * 0.98, -zb, 5)], rib + 2, "YZ", -1))
-    x = rib + (w - rib) / 2
+    x = rib + SCREWS[v.screw][0] / 2 + 1.2                              # close to the gusset: far from it the pull of the screw opens the layers
     down_spots = [-(t + 11), -(b - 9)] + ([-(b * 0.52)] if b > 95 else [])
     along = [-(t + 16), -(a - 10)] + ([-(a * 0.52)] if a > 140 else [])
     cuts += [k.screw(v.screw, (x, -t, z), (0, 1, 0), t + 1) for z in down_spots]

@@ -45,6 +45,7 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Exportación combinada de fichas de modelos y carpetas en JSON desde **Fichas** o con `listings_export_catalog` para importarlas en Mercator.
 
 **Estudio**
+- [Piezas a medida](docs/PIECES.md): soportes, tapas, ganchos, cajas, clips, adaptadores y hasta 41 recetas desde una frase, un boceto o una foto junto a una moneda. Las medidas se arrastran o se escriben sobre la pieza. Dice por dónde se parte y con cuántos kilos, con el arreglo listo, y una prueba de encaje corta ajusta las holguras a tu impresora y tu plástico (Heron).
 - De texto o especificación a CAD paramétrico en milímetros: primitivas, booleanas, patrones, bocetos acotados, extrusiones, revoluciones, parámetros con nombre, informes de intención de diseño, ajuste de una receta a una malla medida, regeneración y variantes.
 - Bocetos con restricciones, operaciones sobre caras con nombre, ensamblajes con relaciones, comprobaciones de interferencia y holgura de rosca y exportación STEP y STL (Heron).
 - Modelado con código: ejecuta un programa que proporciones o pide al modelo global de Faustus que lo redacte. Un entorno Python separado basado en Blender lo ejecuta y Vulcan comprueba la malla obtenida con las medidas solicitadas. Consulta [la guía del motor](docs/code-model.md).

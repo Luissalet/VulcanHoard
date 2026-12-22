@@ -64,7 +64,8 @@ body{margin:0;background:var(--hoard-base)}
 .pz-calor{position:absolute;right:12px;top:12px;padding:8px 12px;border-radius:var(--hoard-r3);display:grid;gap:5px;font-size:var(--hoard-f1)}
 .pz-calor i{display:block;height:6px;width:168px;border-radius:1px;background:linear-gradient(90deg,#9aa3a8,#cfcabd,#ecb84f,#e06a45,#c22f2a)}
 .pz-calor div{display:flex;justify-content:space-between;color:var(--hoard-tinta-2)}
-.pz-espera{position:absolute;left:12px;top:12px;padding:4px 10px;border-radius:var(--hoard-r3)}
+.pz .pz-supuesto{position:absolute;left:12px;top:12px;padding:6px 10px;border-radius:var(--hoard-r3);max-width:calc(100% - 24px)}
+.pz-espera{position:absolute;right:12px;top:12px;padding:4px 10px;border-radius:var(--hoard-r3)}
 
 /* the two or three questions */
 .pz-pregunta{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);padding:12px 14px;display:grid;gap:9px;width:max-content;max-width:calc(100% - 24px);z-index:4}
@@ -75,6 +76,11 @@ body{margin:0;background:var(--hoard-base)}
 .pz-pregunta .cerrar{position:absolute;right:6px;top:6px}
 .pz-pregunta .cuenta{color:var(--hoard-tinta-3);margin-left:auto;padding-left:10px}
 .pz-aviso{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;max-width:calc(100% - 24px)}
+
+.pz-linea{position:fixed;z-index:70;padding:12px 14px;display:grid;gap:8px;width:min(340px,calc(100vw - 16px))}
+.pz-linea label{font-weight:500}
+.pz-linea div{display:flex;gap:8px}
+.pz-linea p{color:var(--hoard-peligro);line-height:18px}
 
 /* the sheet */
 .pz-ficha{border-left:1px solid var(--hoard-linea);background:var(--hoard-alza);display:flex;flex-direction:column;min-height:0}
@@ -129,15 +135,15 @@ body{margin:0;background:var(--hoard-base)}
 .pz-foto aside{grid-area:l;border-left:1px solid var(--hoard-linea);padding:10px 14px;overflow:auto;display:flex;flex-direction:column;gap:8px;background:var(--hoard-alza)}
 .pz-foto aside .h-pie{margin-top:auto;padding-top:10px}
 .pz-foto aside .medidas{font-size:var(--hoard-f3);font-weight:600}
-.pz-soloes{display:none}
+.pz .pz-soloes{display:none}
 
-@media (max-width:1100px){.pz,.pz[data-pagina=pieza]{grid-template-columns:minmax(0,1fr)}.pz[data-pagina=pieza]{grid-template-columns:minmax(0,1fr) 320px}.pz .pz-lado{display:none}.pz[data-ve=lado]{grid-template-columns:minmax(0,1fr)}.pz[data-ve=lado] .pz-lado{display:flex;grid-area:1/1/2/-1;z-index:6}.pz-soloes{display:inline-flex}}
+@media (max-width:1100px){.pz,.pz[data-pagina=pieza]{grid-template-columns:minmax(0,1fr)}.pz[data-pagina=pieza]{grid-template-columns:minmax(0,1fr) 320px}.pz .pz-lado{display:none}.pz[data-ve=lado]{grid-template-columns:minmax(0,1fr)}.pz[data-ve=lado] .pz-lado{display:flex;grid-area:1/1/2/-1;z-index:6}.pz .pz-soloes{display:inline-flex}}
 @media (max-width:760px){
   .fusion-bar~.pz{top:48px}
   .pz[data-pagina=pieza]{grid-template-columns:minmax(0,1fr);grid-template-rows:54% minmax(0,1fr)}
-  .pz[data-ve=lado][data-pagina=pieza] .pz-lado{grid-area:1/1/3/2}
+  .pz[data-ve=lado] .pz-lado,.pz[data-ve=lado][data-pagina=pieza] .pz-lado{position:absolute;inset:0;grid-area:auto;z-index:6}
   .pz-ficha{border-left:0;border-top:1px solid var(--hoard-linea)}
-  .pz-pedir form{padding:10px 12px;flex-wrap:wrap}.pz-pedir form textarea{flex-basis:100%;font-size:16px}
+  .pz-pedir form{padding:10px 12px;flex-wrap:wrap}.pz-pedir form textarea{flex:1 1 calc(100% - 60px);height:64px;min-height:64px;font-size:16px}.pz-pedir form>.h-btn-1{margin-left:auto}
   .pz-estante{padding:0 8px 28px}.pz-estante .balda{grid-template-columns:repeat(3,minmax(0,1fr))}.pz-estante h2{padding-left:6px}
   .pz-cosa{padding:4px}.pz-cosa span{font-size:var(--hoard-f0);line-height:15px}
   .pz-banco .h-herr{padding:0 8px;gap:4px}.pz-cifras{font-size:var(--hoard-f1)}.pz-banco .titulo{max-width:none;flex:1;height:40px;font-size:16px}
@@ -145,5 +151,6 @@ body{margin:0;background:var(--hoard-base)}
   .pz-pregunta{bottom:8px;left:8px;right:8px;transform:none;width:auto}
   .rotulo{height:26px;line-height:26px}
   .pz-foto{inset:0;width:100%;grid-template:"c" 48px "f" minmax(0,1fr) "l" auto/minmax(0,1fr);border-radius:0}.pz-foto aside{border-left:0;border-top:1px solid var(--hoard-linea);max-height:46vh}
-  .pz-ficha .h-dato{grid-template-columns:minmax(0,1fr) 128px}
+  .pz-ficha .h-dato{grid-template-columns:minmax(0,1fr) 128px}.pz-ficha label.h-dato{min-height:40px}
 }
+.pz-ficha .cama input{padding:0 6px;text-align:right;letter-spacing:-.01em}

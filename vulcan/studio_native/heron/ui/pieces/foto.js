@@ -1,6 +1,12 @@
 // A photograph next to a coin, or a sketch by hand: the outline is drawn over the picture and becomes a part.
 import { $, call, digits, h, icon, number, say, tr } from "./base.js";
 
+/** The name of the file as a name for the part; the ones a camera gives say nothing. */
+const named = (file) => {
+  const text = file.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+  return /^(img|dsc|pxl|image|foto|photo|whatsapp)?[\s\d()]*$/i.test(text) ? "" : text.charAt(0).toUpperCase() + text.slice(1);
+};
+
 /** ``make(recipe, values, options)`` keeps the part. */
 export function photograph(file, catalog, make) {
   const url = URL.createObjectURL(file);
@@ -98,7 +104,7 @@ export function photograph(file, catalog, make) {
         const questions = F.found.questions.filter((q) => q.missing.some((p) => !(p in values)));
         const { recipe } = F.found;
         close();
-        make(recipe, values, { title: recipe === "outline" ? file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ") : "", questions });
+        make(recipe, values, { title: recipe === "outline" ? named(file.name) : "", questions });
       } }, tr("Hacer la pieza", "Make the part")))].filter(Boolean));
   }
   write();

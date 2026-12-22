@@ -66,11 +66,12 @@ class Shop:
         found, values, kit, meshes = self.part(job)
         down = self.workshop.lay(kit, job.get("orient"))
         chunks, bodies, at = [], [], 0
+        laid, _sizes, plates = self.lie(kit, meshes, down, job["setup"])
         for body in kit.made.bodies:
             v, f = meshes[body.name]
             data, sizes = engine.buffers(v, f)
             m = engine.measures(v, f)
-            bodies.append({"name": body.name, "es": body.es, "en": body.en, "apart": list(body.apart), "copies": body.copies, "down": list(down[body.name]), "at": at, **sizes, **m,
+            bodies.append({"name": body.name, "es": body.es, "en": body.en, "apart": list(body.apart), "copies": body.copies, "down": list(down[body.name]), "at": at, **sizes, **m, **laid[body.name],
                            "low": [round(float(q), 3) for q in v.min(axis=0)], "high": [round(float(q), 3) for q in v.max(axis=0)]})
             chunks.append(data)
             at += len(data)
@@ -86,13 +87,28 @@ class Shop:
         used = {kind: dict(zip(("mm", "source"), self.fit.clearance(kind, job["setup"], job.get("results") or []))) for kind in kit.used}
         shown = catalog.shown(found, values)
         head = {"recipe": found.id, "values": dict(values), "shown": shown, "bodies": bodies, "ghosts": ghosts, "dims": [d for d in kit.made.dims if d["param"] in shown],
-                "critical": kit.made.critical, "fits": used, "hardware": kit.made.hardware, "notes": kit.made.notes, "facts": kit.made.facts, "figures": figures}
+                "critical": kit.made.critical, "fits": used, "hardware": kit.made.hardware, "notes": kit.made.notes, "facts": kit.made.facts, "figures": figures, "plates": plates}
         blob = b"".join(chunks)
         out = Path(job["out"])
         text = json.dumps(head).encode()
         text += b" " * (-(len(text) + 4) % 4)
         out.write_bytes(len(text).to_bytes(4, "little") + text + blob)
         return {"values": dict(values), "figures": figures}
+
+    def lie(self, kit, meshes, down, setup):
+        """How everything goes on the bed: per body its turn, the shift that puts it on z = 0 round its middle, and the place of each copy."""
+        laid, sizes, owners = {}, [], []
+        for body in kit.made.bodies:
+            turned = self.engine.rotation_down(down[body.name])
+            w = meshes[body.name][0] @ turned.T
+            low, high = w.min(axis=0), w.max(axis=0)
+            laid[body.name] = {"turn": [round(float(q), 6) for q in turned.reshape(-1)], "shift": [-float(low[0] + high[0]) / 2, -float(low[1] + high[1]) / 2, -float(low[2])], "places": []}
+            sizes += [(float(high[0] - low[0]), float(high[1] - low[1]))] * body.copies
+            owners += [body.name] * body.copies
+        spots = self.engine.arrange(sizes, setup["bed"])
+        for owner, (plate, x, y) in zip(owners, spots):
+            laid[owner]["places"].append([plate, round(x, 3), round(y, 3)])
+        return laid, sizes, 1 + max(p for p, _x, _y in spots)
 
     def files(self, job):
         """STL of every body as it goes on the bed, the plate as 3MF, the solids as STEP and a picture."""
@@ -102,23 +118,17 @@ class Shop:
         folder = Path(job["folder"])
         folder.mkdir(parents=True, exist_ok=True)
         title, wanted = job.get("title") or found.es, job.get("only")
-        report, laid, sizes = [], [], []
+        report, laid, plates = [], [], {}
+        spots, _sizes, _count = self.lie(kit, meshes, down, job["setup"])
         for body in kit.made.bodies:
             v, f = meshes[body.name]
-            w = v @ engine.rotation_down(down[body.name]).T
-            low, high = w.min(axis=0), w.max(axis=0)
-            w = w - [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2, low[2]]
+            w = v @ engine.rotation_down(down[body.name]).T + spots[body.name]["shift"]
             m = engine.measures(w, f)
             m["kernel_mm3"] = round(body.shape.Volume(), 2)
             report.append({"name": body.name, "copies": body.copies, **m})
             laid.append({"name": body.es if job.get("lang", "es") == "es" else body.en, "v": w, "f": f, "places": [], "body": body})
-            sizes += [(float(high[0] - low[0]), float(high[1] - low[1]))] * body.copies
-        spots = iter(engine.arrange(sizes, job["setup"]["bed"]))
-        plates = {}
-        for item in laid:
-            for _ in range(item["body"].copies):
-                number, x, y = next(spots)
-                plates.setdefault(number, {}).setdefault(item["body"].name, []).append((x, y))
+            for number, x, y in spots[body.name]["places"]:
+                plates.setdefault(number, {}).setdefault(body.name, []).append((x, y))
         names = {}
         if not wanted or "stl" in wanted:
             for item in laid:

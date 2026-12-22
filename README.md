@@ -45,6 +45,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Combined export of folder and model listings as JSON from **Fichas**, or through `listings_export_catalog`, for import into Mercator.
 
 **Studio**
+- [Parts to measure](docs/PIECES.md): brackets, lids, hooks, boxes, clips, adapters and 41 recipes in all from a sentence, a sketch or a photograph next to a coin. Dimensions are dragged or typed over the part. It says where the part breaks and with how many kilos, with the fix ready, and a short fit test sets the clearances of your printer and plastic (Heron).
 - Text or spec to parametric CAD in millimetres: primitives, booleans, patterns, dimensioned sketches, extrusions, revolves, named parameters, design-intent reports, fitting a recipe to a measured mesh, regeneration and variants.
 - Constrained sketches, named-face operations, assemblies with relations, interference and thread-clearance checks, and STEP and STL export (Heron).
 - Modelling with code: run a supplied program or ask Faustus's global model to write one. A separate Blender-backed Python environment runs it, and Vulcan checks the resulting mesh against the requested dimensions. See [the engine guide](docs/code-model.md).
@@ -73,7 +74,7 @@ When an agent works in proposal mode its changes wait over the part: keep some, 
 
 ## With the other apps
 
-Vulcan gives and takes materials of the family: models, CAD parts, silhouettes, figures, generations, terrains and projects, each with its preview. Drag them to the tray and open them with `Ctrl K`. It also takes a picture or an SVG to cut its silhouette (`vulcan_silhouette_from_image`), a picture to generate a model (`vulcan_model_from_image`) a place to raise its terrain (`vulcan_terrain_from_place`) and the relief of an invented map to print it (`vulcan_model_from_map`). What it declares is in `x-family.materials` of `faustus-plugin.json`.
+Vulcan gives and takes materials of the family: models, CAD parts, parts to measure, silhouettes, figures, generations, terrains and projects, each with its preview. Drag them to the tray and open them with `Ctrl K`. It also takes a picture or an SVG to cut its silhouette (`vulcan_silhouette_from_image`), a picture to generate a model (`vulcan_model_from_image`) a place to raise its terrain (`vulcan_terrain_from_place`) and the relief of an invented map to print it (`vulcan_model_from_map`). What it declares is in `x-family.materials` of `faustus-plugin.json`.
 
 ## Variants of a piece
 
