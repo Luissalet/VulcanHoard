@@ -262,7 +262,9 @@ hoard-links { display: block; min-width: 0; }
   .album-nombre { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; }
   .btn, .field { min-height: 40px; } .btn-sm { min-height: 40px; padding: 0 12px; } .tag { height: 32px; } .tag button { width: 28px; height: 28px; }
   .modulos a, .h-arriba > a { height: 40px; display: inline-flex; align-items: center; min-width: 40px; }
-  .modulos a:not([aria-current]):not(.todos) { display: none; }
+  .modulos { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } .modulos a, .modulos a:not([aria-current]) { display: inline-flex; flex: none; } .h-arriba > .h-crece { display: none; }
+  .h-app[data-ve=lateral] > .h-lateral { z-index: 20; padding-bottom: 72px; }
+  .galeria-cab.galeria-cab > form { order: 1; flex: 1 1 58%; } .galeria-cab > .h-btn-1 { order: 2; } .galeria-cab > .h-seg { order: 3; } .galeria-cab > select { order: 4; flex: 1; }
   .plegable > summary { min-height: 44px; } .switch { height: 40px; width: 40px; background: linear-gradient(var(--hoard-pozo), var(--hoard-pozo)) 50%/28px 16px no-repeat; box-shadow: none; } .switch::after { top: 14px; left: 8px; }
   .btn-link { display: inline-flex; align-items: center; min-height: 40px; } dd .btn-link, p .btn-link { min-height: 0; padding: 10px 0; margin: -10px 0; }
   .buscar { width: 40px; padding: 0; justify-content: center; } .buscar span { display: none; }
@@ -273,7 +275,7 @@ hoard-links { display: block; min-width: 0; }
   .nav-movil > [aria-current] { color: var(--hoard-tinta); }
   .cuerpo { padding: 0 14px 96px; }
   .datos { grid-template-columns: minmax(0, 1fr); } .dato { grid-template-columns: 110px 80px minmax(0, 1fr); }
-  .balda { gap: 24px 14px; padding: 16px 14px 96px; }
+  .balda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; padding: 16px 14px 96px; } .balda > .h-cosa { width: auto !important; max-width: none !important; min-width: 0; }
   .pieza { display: block; height: auto; }
   .pieza > .h-herr { position: sticky; top: 0; z-index: 6; background: var(--hoard-base); gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
   .escena { min-height: 0; } .escena .visor { flex: none; height: 44vh; }

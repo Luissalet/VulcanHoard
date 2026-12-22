@@ -26,6 +26,8 @@
     light.setAttribute("aria-label", english ? "Switch between light and dark" : "Cambiar entre claro y oscuro");
     light.onclick = () => { try { localStorage.setItem("vulcan.theme", document.documentElement.dataset.theme === "light" ? "dark" : "light"); } catch { /* private window */ } apply(); };
     document.body.prepend(bar);
+    const on = nav.querySelector("[aria-current]");
+    if (on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 40;   // on a phone the bar is longer than the screen
   };
   if (document.body) build(); else addEventListener("DOMContentLoaded", build);
 })();

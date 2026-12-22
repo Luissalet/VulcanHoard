@@ -186,7 +186,7 @@ export default function Galeria({ query }) {
   return (
     <div ref={page} data-copilot-editor="search">
       {filterSlot && createPortal(panel, filterSlot)}
-      <header className="cabecera">
+      <header className="cabecera galeria-cab">
         <form onSubmit={submit} className="flex min-w-0 flex-1 sm:flex-none">
           <input type="search" className="field sm:!w-64" placeholder={tr("Buscar pieza", "Search parts")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr("Buscar pieza", "Search parts")} />
         </form>

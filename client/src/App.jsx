@@ -1,4 +1,4 @@
-import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { Suspense, createContext, lazy, useCallback, useContext, useEffect, useMemo, useState, useRef } from "react";
 import { api } from "./api.js";
 import { Toast } from "./components/ui.jsx";
 import { tr } from "./components/animationI18n.js";
@@ -188,6 +188,8 @@ export default function App() {
   useGestures(refresh);
   useEffect(() => setPanel(""), [route]);
   const findAnything = () => (window.hoardGestures?.palette ? window.hoardGestures.palette({ things: [] }) : (window.location.hash = "#/galeria"));
+  const tables = useRef(null);
+  useEffect(() => { const nav = tables.current, on = nav?.querySelector("[aria-current]"); if (on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - 40; }, [modules]);
   const link = (path) => {
     const item = PAGES.find((p) => p.path === path);
     return <a key={path} href={`#/${path}`} className="h-fila" aria-current={path === page.path && !isPart ? "true" : undefined}><Icon d={item.icon} /><span className="h-crece">{item.label}</span></a>;
@@ -198,7 +200,7 @@ export default function App() {
       <div className="h-app" data-sin={isPart ? "lateral inspector" : "inspector"} data-ve={panel || undefined} lang={tr("es", "en")}>
         <header className="h-barra h-arriba">
           <i className="h-canal" /><a href="#/galeria" className="no-underline"><b className="font-semibold">Vulcan</b></a>
-          {modules && <nav className="modulos" aria-label={tr("Mesas del estudio", "Studio tables")}>
+          {modules && <nav className="modulos" ref={tables} aria-label={tr("Mesas del estudio", "Studio tables")}>
             {MODULES.map((module) => {
               const on = modules.find((m) => m.id === module.id.split("/")[0])?.enabled;
               return <a key={module.id} href={module.id === "library" ? "#/galeria" : `/${module.id}/`} aria-current={module.id === "library" ? "true" : undefined} data-apagado={on ? undefined : ""}
