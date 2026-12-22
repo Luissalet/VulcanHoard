@@ -15,7 +15,18 @@ sync_api = pytest.importorskip('playwright.sync_api')
 
 ROOT = Path(__file__).resolve().parents[1]
 HERON = ROOT / 'vulcan' / 'studio_native' / 'heron'
-CHROME = shutil.which('google-chrome') or shutil.which('chromium') or shutil.which('chromium-browser')
+
+
+def browser_path():
+    """The browser of the computer, or the one that comes with the test library."""
+    found = shutil.which('google-chrome') or shutil.which('chromium') or shutil.which('chromium-browser')
+    if found:
+        return found
+    with sync_api.sync_playwright() as p:
+        return p.chromium.executable_path if Path(p.chromium.executable_path).is_file() else None
+
+
+CHROME = browser_path()
 
 
 def free_port():
