@@ -221,6 +221,25 @@ def test_a_photograph_with_a_coin_gives_millimetres(tint, wood):
     assert [p[2] for p in seen["shape"]["outer"]] == [pytest.approx(5, abs=0.6)] * 4
 
 
+def test_a_part_on_a_sheet_of_paper_with_its_shadow():
+    k, left, top = 4, 150, 120
+    x, y = left + 100 * k, top + 80 * k
+    table, shade = Image.new("RGB", (1500, 1100), (92, 66, 48)), Image.new("L", (1500, 1100), 0)
+    ImageDraw.Draw(table).rectangle([left, top, left + 297 * k, top + 210 * k], fill=(238, 238, 234))
+    ImageDraw.Draw(shade).rounded_rectangle([x + 8, y + 10, x + 78 * k + 8, y + 34 * k + 10], 20, fill=120)
+    table = Image.composite(Image.new("RGB", table.size, (60, 55, 50)), table, shade.filter(ImageFilter.GaussianBlur(6)))
+    pen = ImageDraw.Draw(table)
+    pen.rounded_rectangle([x, y, x + 78 * k, y + 34 * k], 20, fill=(40, 90, 170))
+    for hole in (9, 69):
+        pen.ellipse([x + (hole - 2.5) * k, y + 14.5 * k, x + (hole + 2.5) * k, y + 19.5 * k], fill=(225, 225, 220))
+    out = io.BytesIO()
+    noisy = np.asarray(table).astype(float) + np.random.default_rng(1).normal(0, 3, (1100, 1500, 3))
+    Image.fromarray(np.clip(noisy, 0, 255).astype(np.uint8)).save(out, "JPEG", quality=90)
+    seen = photo.measure_part(out.getvalue(), "a4")
+    assert seen["size_mm"] == [pytest.approx(78, abs=0.7), pytest.approx(34, abs=0.7)]
+    assert [q["d"] for q in seen["shape"]["holes"]] == [pytest.approx(5, abs=0.5)] * 2
+
+
 def test_a_part_that_lost_an_end_is_whole_again_with_its_length():
     broken = {"outer": [[-35, -20, 0], [25, -20, 0], [21, -8, 0], [30, 2, 0], [24, 20, 0], [-35, 20, 0]], "inner": [], "holes": [{"x": -27, "y": 10, "d": 5}, {"x": -27, "y": -10, "d": 5}]}
     done = photo.complete(broken, "auto", 90)

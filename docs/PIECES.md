@@ -42,7 +42,7 @@ A clearance is per side and depends on the kind of fit (pressed, snug, sliding, 
 * how to lay it on the bed so that the layers work in its favour, and which way needs supports;
 * walls thinner than two lines, and parts that do not fit the bed;
 * plastics that soften where the part will be;
-* grams and hours, estimated from the walls, the infill and the speed of the printer: within a tenth of the grams and a quarter of the time a slicer gives. The print queue has the exact figures.
+* grams and hours, estimated from the walls, the infill and the speed of the printer: within a tenth of the grams and about a quarter of the time a slicer gives. The print queue has the exact figures.
 
 Each remark brings its fix already computed, with what it changes in margin, grams and time. **Try** leaves it over the part as a pending change: keep it or discard it. The changes an agent proposes wait in the same place.
 

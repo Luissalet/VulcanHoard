@@ -238,6 +238,8 @@ def _face(lab, region):
         wide = float(ndimage.distance_transform_edt(np.pad(spot, 1)).max())
         if wide < 3.0 or spot.sum() < 0.0004 * whole.sum() or np.percentile(far[spot], 75) < 7:
             face |= spot
+        else:                                                            # nor is a spike of a hole that has the colour of the face
+            face |= spot & ~_grow(_shrink(spot, 0.5 * wide), 0.5 * wide + 0.5) & (far < 11)
     rings, _areas = _ring_of(face)
     return [_first_edge(r, fine, limit) + [left, top] for r in rings]
 
@@ -268,6 +270,7 @@ def _first_edge(ring, fine, limit, reach=6.0):
     found = peak.any(axis=1)
     if found.mean() < 0.3:
         return ring
+    found &= np.abs(shift - np.median(shift[found])) < 2.5               # far from where the rest of it is: another edge
     shift = np.where(found, shift, np.nan)
     shift = np.where(np.isnan(shift), np.interp(rows, rows[found], shift[found], period=len(p)), shift)
     size = min(15, max(5, len(p) // 12 | 1))
@@ -311,7 +314,7 @@ def _from_where(data, width, height, ref, rings, thick):
 
     here = span(found["tilt"])
     doubt = math.sqrt(sum((span(found["tilt"] + step) - here) ** 2 for step in np.diag(found["spread"])))
-    return matrix(found["tilt"]), found["degrees"], doubt
+    return matrix(found["tilt"]), found["degrees"], doubt + here * (0.04 if ref.get("faint") else 0.006)
 
 
 def _long_edges(rings, pixel):
@@ -368,10 +371,11 @@ def _coin_edge(lab, guess):
             peaks = [i for i in range(1, len(sizes) - 1) if worth[i] >= worth[i - 1] and worth[i] > worth[i + 1]]
             if peaks:
                 best = max(peaks, key=lambda i: worth[i])
-                best = max(i for i in peaks if worth[i] >= 0.8 * worth[best])
+                best = max(i for i in peaks if worth[i] >= 0.5 * worth[best] and sizes[i] < 1.07 * sizes[best])      # the rim, and not the line inside of it
+                faint = bool(worth[best] < 6.0)                          # a silver coin on white paper: its size is less sure
                 ring = _snug(fine, middle, centre + (ring - centre) * sizes[best])
                 _area, centre, a, b, lean = _moments(guess["centre"] + ring)
-                return {**guess, "centre": centre, "a": a, "b": b, "lean": lean}
+                return {**guess, "centre": centre, "a": a, "b": b, "lean": lean, "faint": faint}
     rim = _ring_round(fine, middle, r, 0.78, 1.2, 1.2)
     if rim is None:
         return None
@@ -819,7 +823,7 @@ def _find_reference(lab, grad, found, wanted):
             matrix = np.eye(3)
             matrix[:2, :2] = m
             matrix[:2, 2] = -m @ centre
-            return {"found": found_one, "matrix": matrix, "centre": centre, "tilt": math.degrees(math.acos(min(1.0, best["b"] / best["a"]))), "error": 0.0, "kind": kind, "outline": ring}
+            return {"found": found_one, "matrix": matrix, "centre": centre, "tilt": math.degrees(math.acos(min(1.0, best["b"] / best["a"]))), "error": 0.0, "kind": kind, "outline": ring, "faint": best.get("faint", False)}
     if wanted in ("auto", "card"):
         for r in found:
             y0, x0, _, _ = r["region"].bbox
