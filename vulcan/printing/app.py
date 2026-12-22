@@ -33,7 +33,7 @@ def executable_of(library: Path) -> str | None:
 
 
 def create_app(data_dir: str | Path, port: int = 5186, *, library: Path | None = None, bench: Bench | None = None, automatic: bool = True) -> FastAPI:
-    data_dir = Path(data_dir)
+    data_dir = Path(data_dir).resolve()
     data_dir.mkdir(parents=True, exist_ok=True)
     token = read_or_create_token(data_dir / "mcp-token")
     library = Path(library) if library else data_dir

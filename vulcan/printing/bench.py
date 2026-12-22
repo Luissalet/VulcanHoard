@@ -63,6 +63,7 @@ class Bench:
         self.clock, self.url = clock, url
         self.call, self.emit, self.notify = call or family.call, emit or family.emit, notify or fam_notify.notify
         self.library, self._executable, self._presets = library, executable or (lambda: None), presets
+        self._results: tuple[Any, list[dict[str, Any]]] = (None, [])
         self.stock = filament.Stock(self.db, lambda *a, **k: self.call(*a, **k), clock)
         self.lock = threading.RLock()
         self.links: dict[str, Any] = {}
@@ -528,15 +529,18 @@ class Bench:
             if not self.preferences()["automatic"]:
                 continue
             try:
-                self.make_plan()
+                self.make_plan(give_way=True)
             except Exception:  # noqa: BLE001 - the queue stays as it was and the page says when it was planned
                 log.exception("the plan could not be made")
 
-    def make_plan(self, rounds: int | None = None, keep: bool = True) -> dict[str, Any]:
-        """Share the queue out again. The beds the person arranged, those already sliced and those on a printer stay."""
+    def make_plan(self, rounds: int | None = None, keep: bool = True, give_way: bool = False) -> dict[str, Any]:
+        """Share the queue out again. The beds the person arranged, those already sliced and those on a printer stay.
+
+        ``give_way``: when something changes meanwhile, what was being worked out is left, and the bench plans again."""
         with self.lock:
             self.planning = True
-            version = self.version
+            self.version += 1
+        late = self._dirty.is_set if give_way else lambda: False
         try:
             now, printers, items = self.clock(), self.printers(), {i["id"]: i for i in self.items()}
             if not keep:
@@ -557,7 +561,9 @@ class Bench:
             meshes = [{**i, "pending": max(0, i["pending"] - taken.get(i["id"], 0))} for i in items.values() if i["kind"] == "mesh"]
             units = plan.units_of(meshes, self.stock.list(False))
             presence = self.presence()
-            found = plan.Planner(units, printers, presence, now, self.ratio, fixed).run(rounds or (plan.ROUNDS if len(units) < 90 else 7))
+            found = plan.Planner(units, printers, presence, now, self.ratio, fixed).run(rounds or (plan.ROUNDS if len(units) < 90 else 7), stop=late)
+            if late():
+                return {"ok": True, "again": True}
             whole = [(i, max(0, i["pending"] - taken.get(i["id"], 0))) for i in items.values() if i["kind"] == "gcode"]
             with self.db.tx():
                 self.db.execute("DELETE FROM beds WHERE status = 'planned' AND fixed = 0")
@@ -577,8 +583,6 @@ class Bench:
             with self.lock:
                 self.planning = False
                 self.version += 1
-                if self.version > version + 1:
-                    self._dirty.set()
         return self.view()
 
     def _place_gcode(self, whole: list[tuple[dict[str, Any], int]], printers: list[dict[str, Any]], n: int, now: float) -> None:
@@ -1202,7 +1206,14 @@ class Bench:
             except Exception:  # noqa: BLE001 - the result is already written down here
                 log.exception("the library could not note the print of %s", item["title"])
 
-    def _outcomes(self, limit: int = 3000) -> list[dict[str, Any]]:
+    def _outcomes(self, limit: int = 1500) -> list[dict[str, Any]]:
+        """The latest results, read once until there is another."""
+        last = self.db.one("SELECT COUNT(*) AS n, MAX(at) AS at FROM outcomes")
+        if self._results[0] != (last["n"], last["at"], limit):
+            self._results = ((last["n"], last["at"], limit), self._read_outcomes(limit))
+        return self._results[1]
+
+    def _read_outcomes(self, limit: int) -> list[dict[str, Any]]:
         return [{**dict(r), **{k: json.loads(r[k]) for k in ("faults", "settings", "features", "figures")}} for r in self.db.query("SELECT * FROM outcomes ORDER BY at DESC LIMIT ?", (limit,))]
 
     def advice(self, item: dict[str, Any], printer: dict[str, Any] | None = None, rows: list[dict[str, Any]] | None = None) -> dict[str, Any]:

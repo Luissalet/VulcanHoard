@@ -87,8 +87,13 @@ def apply_step(step: dict[str, Any], used: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+_last: list[Any] = [None, []]
+
+
 def pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every fault that a later print of the same piece put right by changing something, and the tries that did not."""
+    if _last[0] is rows:                                    # the whole queue is looked at with the same results
+        return _last[1]
     out, by_piece = [], {}
     for row in sorted(rows, key=lambda r: r["at"]):
         by_piece.setdefault((row["sha256"], row["material"]), []).append(row)
@@ -104,6 +109,7 @@ def pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     if fault in later["faults"] or later["result"] == "ok":
                         out.append({"fault": fault, "change": {k: v[1] for k, v in change.items()}, "worked": fault not in later["faults"], "row": later, "at": later["at"]})
                         break
+    _last[:] = [rows, out]
     return out
 
 

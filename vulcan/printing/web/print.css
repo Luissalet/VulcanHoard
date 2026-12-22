@@ -101,7 +101,7 @@ html,body{margin:0;height:100%;overflow:hidden}
 .result{padding:12px;border-top:1px solid var(--hoard-linea);flex:none;max-height:70%;overflow:auto}
 .result>small{display:block;color:var(--hoard-tinta-3);margin-top:3px}.result>img{width:100%;border-radius:var(--hoard-r2);margin-top:8px;display:block}
 .faults{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin:8px 0}.faults label,.checks label{display:flex;align-items:center;gap:7px;min-height:26px;cursor:pointer}
-.more{display:flex;gap:8px;margin-top:10px}.result .h-pie{margin-top:10px;justify-content:flex-start;padding-right:60px}
+.more{display:flex;gap:8px;margin-top:10px}.result .h-pie{margin:10px -12px -12px;padding:8px 72px 12px 12px;justify-content:flex-start;position:sticky;bottom:-12px;background:var(--hoard-alza)}
 
 /* spools, done, printers */
 &[data-sin~=lateral]>.wide{grid-column:1/-1}

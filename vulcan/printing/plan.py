@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -341,9 +342,12 @@ class Planner:
                 row["reasons"][p["id"]] = self.fits.get((u.item["id"], p["id"])) or ("later" if self.allowed(u, p) else self.fits[(u.item["id"], p["id"])])
         return list(out.values())
 
-    def run(self, rounds: int = ROUNDS, seed: int = 7) -> Plan:
-        rng, best = random.Random(seed), None
+    def run(self, rounds: int = ROUNDS, seed: int = 7, seconds: float = 8.0, stop=lambda: False) -> Plan:
+        """The best of several ways of sharing out. It ends at the first round once the time is up or ``stop`` says so."""
+        rng, best, begun = random.Random(seed), None, time.monotonic()
         for n in range(max(1, rounds)):
+            if best is not None and (time.monotonic() - begun > seconds or stop()):
+                break
             likes = Likes() if n == 0 else Likes(purge=rng.choice((0.1, 0.2, 0.35, 0.8)), height=rng.choice((0.0, 0.3, 0.45, 0.65)), urgency=rng.choice((3.0, 5.0, 9.0)),
                                                  purge_cost=rng.choice((40.0, 90.0, 200.0)), noise=rng.choice((0.0, 0.3, 0.8)))
             plan = self.attempt(likes, rng)
