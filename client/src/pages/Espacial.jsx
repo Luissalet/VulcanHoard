@@ -218,7 +218,7 @@ export default function Espacial() {
           {check && (
             <section className="panel-white text-[length:var(--hoard-f2)]">
               <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Capas y referencia", "Layers and reference")}</h2>
-              <p className="mt-1">Trabajo en <b>{check.crs.work_crs}</b> (error de escala {check.crs.scale_error_pct} %), salida en {check.crs.output_crs}.</p>
+              <p className="mt-1">{tr("Trabajo en ", "Working in ")}<b>{check.crs.work_crs}</b>{tr(" (error de escala ", " (scale error ")}{check.crs.scale_error_pct}{tr(" %), salida en ", " %), output in ")}{check.crs.output_crs}.</p>
               <DataTable data={check.data} />
               {check.warnings.length > 0 && <ul className="mt-2 list-disc pl-5">{check.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
             </section>
@@ -274,16 +274,16 @@ function CoverageResult({ r }) {
   return (
     <section className="panel-white text-[length:var(--hoard-f2)]">
       <h2 className="text-[length:var(--hoard-f2)] font-semibold">{tr("Resultado", "Result")}</h2>
-      {x && <p className="mt-2 rounded-[var(--hoard-r2)] border p-3" style={{ borderColor: "var(--line)" }}>La línea recta promete <b>{x.straight_line_claims_pct.toFixed(1)} %</b>, pero esas mismas sedes sólo sirven <b>{x.same_sites_really_serve_by_network_pct.toFixed(1)} %</b> por la red real ({x.overestimate_points.toFixed(1)} puntos de sobreestimación).</p>}
+      {x && <p className="mt-2 rounded-[var(--hoard-r2)] border p-3" style={{ borderColor: "var(--line)" }}>{tr("La línea recta promete ", "The straight line promises ")}<b>{x.straight_line_claims_pct.toFixed(1)} %</b>{tr(", pero esas mismas sedes sólo sirven ", ", but those same sites only serve ")}<b>{x.same_sites_really_serve_by_network_pct.toFixed(1)} %</b>{tr(" por la red real (", " on the real network (")}{x.overestimate_points.toFixed(1)}{tr(" puntos de sobreestimación).", " points of overestimate).")}</p>}
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         {Object.entries(r.solutions).map(([mode, s]) => (
           <div key={mode} className="rounded-[var(--hoard-r2)] border p-3" style={{ borderColor: "var(--line)" }}>
             <div className="flex items-center justify-between"><b>{SOL_NAME[mode]}</b><span className={`chip ${s.optimal ? "chip-ok" : "chip-warn"}`}>{s.optimal ? tr("óptimo exacto", "exact optimum") : tr("heurístico", "heuristic")}</span></div>
-            <p className="mt-1"><span className="num text-[length:var(--hoard-f4)] font-semibold">{s.served_pct.toFixed(1)} %</span> de la demanda ({s.served_weight}/{s.total_weight}) con {s.chosen.length} sedes: {s.chosen.join(", ")}</p>
+            <p className="mt-1"><span className="num text-[length:var(--hoard-f4)] font-semibold">{s.served_pct.toFixed(1)} %</span>{tr(" de la demanda (", " of the demand (")}{s.served_weight}/{s.total_weight}) con {s.chosen.length} sedes: {s.chosen.join(", ")}</p>
             <p className="help text-[length:var(--hoard-f0)]">{s.method}{s.bound != null ? `, cota ${Number(s.bound).toFixed(2)}` : ""}</p>
             <p className="help mt-1 text-[length:var(--hoard-f0)]">{s.meaning}</p>
-            {s.sites.map((t) => <p key={t.id} className="mt-1">{t.id}: {t.demand_ids.join(", ")}, peso {t.covered_weight}, {t.cost_unit === "s" ? `máx. ${(t.max_cost / 60).toFixed(1)} min` : `máx. ${Math.round(t.max_cost)} m`}</p>)}
-            {s.uncovered.length > 0 && <><p className="mt-2 font-semibold">{tr("Sin cubrir", "Not covered")}</p>{s.uncovered.map((u) => <p key={u.id} className="help">{u.id} (peso {u.weight}): {u.reason}</p>)}</>}
+            {s.sites.map((t) => <p key={t.id} className="mt-1">{t.id}: {t.demand_ids.join(", ")}{tr(", peso ", ", weight ")}{t.covered_weight}, {t.cost_unit === "s" ? tr(`máx. ${(t.max_cost / 60).toFixed(1)} min`, `max. ${(t.max_cost / 60).toFixed(1)} min`) : tr(`máx. ${Math.round(t.max_cost)} m`, `max. ${Math.round(t.max_cost)} m`)}</p>)}
+            {s.uncovered.length > 0 && <><p className="mt-2 font-semibold">{tr("Sin cubrir", "Not covered")}</p>{s.uncovered.map((u) => <p key={u.id} className="help">{u.id}{tr(" (peso ", " (weight ")}{u.weight}): {u.reason}</p>)}</>}
           </div>
         ))}
       </div>
@@ -294,13 +294,13 @@ function CoverageResult({ r }) {
 function ScreeningResult({ r }) {
   return (
     <section className="panel-white text-[length:var(--hoard-f2)]">
-      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Parcelas: {r.summary.accepted} aceptadas, {r.summary.rejected} rechazadas</h2>
+      <h2 className="text-[length:var(--hoard-f2)] font-semibold">Parcelas: {r.summary.accepted}{tr(" aceptadas, ", " accepted, ")}{r.summary.rejected}{tr(" rechazadas", " rejected")}</h2>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-left text-[length:var(--hoard-f1)]">
           <thead className="help"><tr><th className="pr-3">{tr("Parcela", "Plot")}</th><th className="pr-3">{tr("Decisión", "Decision")}</th><th>{tr("Motivo (regla, valor medido, umbral)", "Reason (rule, measured, limit)")}</th></tr></thead>
           <tbody>
-            {r.accepted.map((a) => <tr key={a.id}><td className="pr-3 font-semibold">{a.id}</td><td className="pr-3"><span className="chip chip-ok">{tr("aceptada", "accepted")}</span></td><td>pendiente {a.measures.slope_pct ?? ""} %, acceso {a.measures.access_distance_m ?? ""} m, {Math.round(a.measures.area_m2)} m²</td></tr>)}
-            {r.rejected.map((a) => <tr key={a.id}><td className="pr-3 font-semibold">{a.id}</td><td className="pr-3"><span className="chip chip-danger">{tr("rechazada", "rejected")}</span></td><td>{a.reasons.map((q) => <div key={q.rule}>{q.label}: {q.measured ?? tr("sin dato", "no data")}{q.unit} frente a {Array.isArray(q.threshold) ? q.threshold.join("/") : q.threshold}{q.unit}{q.detail ? ` — ${q.detail}` : ""}</div>)}</td></tr>)}
+            {r.accepted.map((a) => <tr key={a.id}><td className="pr-3 font-semibold">{a.id}</td><td className="pr-3"><span className="chip chip-ok">{tr("aceptada", "accepted")}</span></td><td>{tr("pendiente ", "slope ")}{a.measures.slope_pct ?? ""}{tr(" %, acceso ", " %, access ")}{a.measures.access_distance_m ?? ""} m, {Math.round(a.measures.area_m2)} m²</td></tr>)}
+            {r.rejected.map((a) => <tr key={a.id}><td className="pr-3 font-semibold">{a.id}</td><td className="pr-3"><span className="chip chip-danger">{tr("rechazada", "rejected")}</span></td><td>{a.reasons.map((q) => <div key={q.rule}>{q.label}: {q.measured ?? tr("sin dato", "no data")}{q.unit}{tr(" frente a ", " against ")}{Array.isArray(q.threshold) ? q.threshold.join("/") : q.threshold}{q.unit}{q.detail ? ` — ${q.detail}` : ""}</div>)}</td></tr>)}
           </tbody>
         </table>
       </div>

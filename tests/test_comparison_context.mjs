@@ -42,6 +42,7 @@ test('draft edits, pending and failed requests retain the last completed operati
   vm.runInNewContext(code, { module, exports: module.exports, require(name) {
     if (name === 'react') return { __esModule: true, default: React, ...React };
     if (name.endsWith('/api.js')) return { api };
+    if (name.endsWith('/animationI18n.js')) return { tr: es => es };
     if (name.endsWith('/comparison-format.js')) return { formatComparisonNumber: String };
     if (name.endsWith('/copilot.js')) return { useCopilotContext: value => { context = value.editor; } };
     throw new Error('Unexpected import: ' + name);

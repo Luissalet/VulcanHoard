@@ -31,7 +31,7 @@ const REFUSALS = {
   model_unavailable: tr("No se pudo obtener un programa del modelo de lenguaje.", "Could not get a program from the language model."),
   engine_missing: tr("El motor sand3d no está instalado. Pulsa «Instalar el motor».", "The sand3d engine is missing. Select “Install engine”."),
   model_invalid: tr(
-    "El modelo no generó un programa que funcione en tres intentos. Corrige el código a mano o describe la pieza de otra forma.",
+    tr("El modelo no generó un programa que funcione en tres intentos. Corrige el código a mano o describe la pieza de otra forma.", "The model did not write a program that works in three tries. Correct the code by hand or describe the part in another way."),
     "The model did not produce a working program in three attempts. Edit the code by hand or describe the part differently.",
   ),
   program: tr("El programa falló al ejecutarse.", "The program failed to run."),

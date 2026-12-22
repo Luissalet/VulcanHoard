@@ -56,7 +56,7 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Maqueta de una excursión: suelta en **Mapas** un archivo GPX, KML o GeoJSON y el recorrido encuadra el terreno, le da nombre y queda en relieve y en su propio color, listo para imprimir.
 - Análisis espacial: dónde colocar sedes de servicio para cubrir la demanda dentro de un tiempo de viaje y cribado de parcelas por pendiente, acceso y restricciones.
 
-El estudio y la ficha de cada pieza están en castellano y en inglés. El espacio de figuras y las partes traducidas de la biblioteca, como la navegación, la animación y el modelado con código, usan inglés si el navegador está en inglés y castellano en los demás casos.
+El estudio, la biblioteca, el espacio de figuras y los mapas están en castellano y en inglés: usan inglés si el navegador está en inglés y castellano en los demás casos.
 
 ## Inspeccionar y crear atlas UV
 

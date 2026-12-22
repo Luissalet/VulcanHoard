@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { tr } from "./animationI18n.js";
 import { useApp } from "../App.jsx";
 
-const SEVERITY = { error: "Error", warning: "Aviso", info: "Info", hint: "Pista" };
+const SEVERITY = { error: "Error", warning: tr("Aviso", "Warning"), info: "Info", hint: tr("Pista", "Hint") };
 const EVENT = "vulcan-gltf-report";
 
 /** Badge text and chip class for a validation summary ({state, errors, warnings}). */
@@ -37,7 +37,7 @@ export function GltfChip({ model }) {
   const badge = gltfBadge(report?.summary);
   if (!report?.summary || report.summary.state === "none" || (!badge.cls.includes("danger") && !badge.cls.includes("ok") && model.format !== "glb")) return null;
   return (
-    <a href={`#/modelo/${model.id}`} className={`chip ${badge.cls}`} data-gltf-chip={report?.summary?.state || "none"} title="Validación glTF oficial de Khronos">{badge.text}</a>
+    <a href={`#/modelo/${model.id}`} className={`chip ${badge.cls}`} data-gltf-chip={report?.summary?.state || "none"} title={tr("Validación glTF oficial de Khronos", "Official Khronos glTF validation")}>{badge.text}</a>
   );
 }
 
@@ -54,7 +54,7 @@ function Messages({ messages, truncated }) {
           </li>
         ))}
       </ul>
-      {truncated && <p className="help text-[length:var(--hoard-f1)]">Hay más mensajes de los que se muestran (el validador corta la lista).</p>}
+      {truncated && <p className="help text-[length:var(--hoard-f1)]">{tr("Hay más mensajes de los que se muestran (el validador corta la lista).", "There are more messages than shown (the validator cuts the list).")}</p>}
     </div>
   );
 }
@@ -62,13 +62,13 @@ function Messages({ messages, truncated }) {
 function Facts({ info, report }) {
   const rows = [
     ["glTF", info.version], ["Generador", info.generator], ["Mallas", info.meshes], ["Materiales", info.materials], ["Texturas", info.textures],
-    ["Animaciones", info.animations], ["Triángulos", info.triangles], ["Vértices", info.vertices],
-    ["Extensiones usadas", (info.extensions_used || []).join(", ") || "ninguna"], ["Extensiones requeridas", (info.extensions_required || []).join(", ") || "ninguna"],
+    [tr("Animaciones", "Animations"), info.animations], [tr("Triángulos", "Triangles"), info.triangles], [tr("Vértices", "Vertices"), info.vertices],
+    [tr("Extensiones usadas", "Extensions used"), (info.extensions_used || []).join(", ") || tr("ninguna", "none")], [tr("Extensiones requeridas", "Extensions required"), (info.extensions_required || []).join(", ") || tr("ninguna", "none")],
   ].filter(([, v]) => v !== null && v !== undefined && v !== "");
   return (
     <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[length:var(--hoard-f1)]" data-gltf-info>
       {rows.map(([k, v]) => (<React.Fragment key={k}><dt className="help">{k}</dt><dd>{String(v)}</dd></React.Fragment>))}
-      <dt className="help">Validador</dt><dd>Khronos glTF-Validator {report.validator_version || ""}</dd>
+      <dt className="help">{tr("Validador", "Validator")}</dt><dd>Khronos glTF-Validator {report.validator_version || ""}</dd>
     </dl>
   );
 }
@@ -80,7 +80,7 @@ export default function GltfValidationPanel({ model }) {
   const [busy, setBusy] = useState(false);
   const run = async (force) => {
     setBusy(true);
-    const r = await act(() => api.gltfValidate(model.id, force), "Validación terminada.");
+    const r = await act(() => api.gltfValidate(model.id, force), tr("Validación terminada.", "Validation finished."));
     setBusy(false);
     if (r) setReport({ ...r, validated: r.status === "done" });
   };
@@ -97,18 +97,18 @@ export default function GltfValidationPanel({ model }) {
       
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => run(false)} data-gltf-validate>{done ? "Volver a validar" : "Validar"}</button>
-        {done && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => run(true)}>Forzar</button>}
-        {busy && <span className="help">Validando</span>}
+        {done && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => run(true)}>{tr("Forzar", "Force")}</button>}
+        {busy && <span className="help">{tr("Validando", "Validating")}</span>}
       </div>
-      {summary?.state === "not_installed" && <p className="help mt-2" style={{ color: "var(--danger-ink)" }}>{summary.message || "Hace falta Node.js y «npm install» en la carpeta de la app."}</p>}
+      {summary?.state === "not_installed" && <p className="help mt-2" style={{ color: "var(--danger-ink)" }}>{summary.message || tr("Hace falta Node.js y «npm install» en la carpeta de la app.", "It needs Node.js and \"npm install\" in the folder of the app.")}</p>}
       {summary?.state === "error" && <p className="help mt-2" style={{ color: "var(--danger-ink)" }}>{summary.message || report?.message}</p>}
       {done && (
         <div data-gltf-report>
           <p className="help mt-2 text-[length:var(--hoard-f1)]">
-            {report.errors} errores, {report.warnings} avisos, {report.infos} informaciones, {report.hints} pistas{report.cached ? ", informe guardado" : ""}
+            {report.errors}{tr(" errores, ", " errors, ")}{report.warnings}{tr(" avisos, ", " warnings, ")}{report.infos}{tr(" informaciones, ", " notes, ")}{report.hints}{tr(" pistas", " hints")}{report.cached ? tr(", informe guardado", ", saved report") : ""}
             {viaExport ? `, exportado desde ${String(report.exported_from || model.format).toUpperCase()}` : ""}
           </p>
-          {report.messages?.length > 0 ? <Messages messages={report.messages} truncated={report.truncated} /> : <p className="help mt-2 text-[length:var(--hoard-f1)]">Sin mensajes: el archivo cumple la especificación.</p>}
+          {report.messages?.length > 0 ? <Messages messages={report.messages} truncated={report.truncated} /> : <p className="help mt-2 text-[length:var(--hoard-f1)]">{tr("Sin mensajes: el archivo cumple la especificación.", "No messages: the file meets the specification.")}</p>}
           {report.info && <Facts info={report.info} report={report} />}
         </div>
       )}

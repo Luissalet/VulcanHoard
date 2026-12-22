@@ -56,7 +56,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Model of a hike: drop a GPX, KML or GeoJSON file on **Maps** and the route frames the terrain, names it and stands raised in a colour of its own, ready to print.
 - Spatial analysis: where to place service sites to cover demand within a travel time, and parcel screening by slope, access and restrictions.
 
-The studio shell is in Spanish. The figure workspace and translated parts of the library, including navigation, animation and code modelling, use English when the browser language is English and Spanish otherwise.
+The studio, the library, the figure workspace and the maps are in Spanish and English: they use English when the browser language is English and Spanish otherwise.
 
 ## Inspect and create UV atlases
 

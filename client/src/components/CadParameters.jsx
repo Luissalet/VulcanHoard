@@ -11,8 +11,8 @@ import { Balance } from "./PieceChanges.jsx";
 import { Fold } from "./PartSheet.jsx";
 
 const measure = (value) => value == null ? tr("sin medir", "not measured") : Array.isArray(value) ? `${value.join(" × ")} mm` : `${value} mm³`;
-const warningText = (warning) => warning === "the part does not match the requested measures: see verification.items" ? "La pieza no coincide con los objetivos guardados; revisa la tabla de verificación." : warning;
-const measureName = (name) => ({ bbox_x_mm: "Eje X (mm)", bbox_y_mm: "Eje Y (mm)", bbox_z_mm: "Eje Z (mm)", volume_mm3: "Volumen (mm³)" })[name] || name;
+const warningText = (warning) => warning === "the part does not match the requested measures: see verification.items" ? tr("La pieza no coincide con los objetivos guardados; revisa la tabla de verificación.", "The part does not match the saved targets; see the check table.") : warning;
+const measureName = (name) => ({ bbox_x_mm: tr("Eje X (mm)", "X axis (mm)"), bbox_y_mm: tr("Eje Y (mm)", "Y axis (mm)"), bbox_z_mm: tr("Eje Z (mm)", "Z axis (mm)"), volume_mm3: tr("Volumen (mm³)", "Volume (mm³)") })[name] || name;
 const expression = (info, param) => param.expression ?? (typeof info.spec?.params?.[param.name] === "string" ? info.spec.params[param.name] : null);
 
 /** One measure of the recipe: its name, its value and a slider between its limits. */

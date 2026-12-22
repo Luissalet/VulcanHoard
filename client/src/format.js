@@ -86,7 +86,7 @@ export function listingText(listing, model) {
   if (listing.title) parts.push(listing.title);
   if (listing.description) parts.push("", listing.description);
   if (model && model.bbox) parts.push("", `Medidas: ${dims(model)}`);
-  if (listing.category) parts.push(`Categoría: ${listing.category}`);
+  if (listing.category) parts.push(tr(`Categoría: ${listing.category}`, `Category: ${listing.category}`));
   if (listing.tags && listing.tags.length) parts.push(`Etiquetas: ${listing.tags.join(", ")}`);
   if (listing.price_hint) parts.push(`Precio orientativo: ${listing.price_hint}`);
   return parts.join("\n");
@@ -102,7 +102,7 @@ export function duration(seconds) {
 }
 
 export const THUMB_MODES = [
-  { value: "all", label: "Todos los archivos" },
-  { value: "top-level", label: "Solo carpeta raíz y primer nivel" },
-  { value: "none", label: "Sin miniaturas" },
+  { value: "all", label: tr("Todos los archivos", "All the files") },
+  { value: "top-level", label: tr("Solo carpeta raíz y primer nivel", "Only the root folder and the first level") },
+  { value: "none", label: tr("Sin miniaturas", "No thumbnails") },
 ];

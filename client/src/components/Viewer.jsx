@@ -23,12 +23,12 @@ export const hasWebGPU = () => typeof navigator !== "undefined" && !!navigator.g
 
 export function load(format, url) {
   return new Promise((resolve, reject) => {
-    const onError = (e) => reject(new Error(e?.message || "No se pudo leer el archivo."));
+    const onError = (e) => reject(new Error(e?.message || tr("No se pudo leer el archivo.", "The file could not be read.")));
     if (format === "stl") new STLLoader().load(url, (geometry) => resolve(new THREE.Mesh(geometry, MATERIAL())), undefined, onError);
     else if (format === "obj") new OBJLoader().load(url, (group) => resolve(group), undefined, onError);
     else if (format === "3mf") new ThreeMFLoader().load(url, (group) => resolve(group), undefined, onError);
     else if (format === "glb") new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(url, (gltf) => { gltf.scene.animations = gltf.animations || []; resolve(gltf.scene); }, undefined, onError);
-    else reject(new Error(`Formato no compatible: ${format}`));
+    else reject(new Error(tr(`Formato no compatible: ${format}`, `Unsupported format: ${format}`)));
   });
 }
 
@@ -401,7 +401,7 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
       if (loaded.animations?.length) { // animated GLB: the mixer drives the glTF scene itself (track names resolve inside it)
         const mixer = new THREE.AnimationMixer(loaded);
         anim.current = { ...anim.current, mixer, clips: loaded.animations, action: null, playing: false };
-        setClips(loaded.animations.map((c) => ({ name: c.name || "(sin nombre)", duration: c.duration })));
+        setClips(loaded.animations.map((c) => ({ name: c.name || tr("(sin nombre)", "(no name)"), duration: c.duration })));
         setClipIndex(0); setClipTime(0); setPlaying(false);
       } else {
         anim.current = { ...anim.current, mixer: null, clips: [], action: null, playing: false };

@@ -56,7 +56,7 @@ export function Progress({ progress }) {
 }
 
 /** Editable list of tags: chips with a remove button plus an input that adds on Enter or comma. */
-export function TagEditor({ tags, onChange, placeholder = "añadir etiqueta" }) {
+export function TagEditor({ tags, onChange, placeholder = tr("añadir etiqueta", "add a tag") }) {
   const [draft, setDraft] = useState("");
   const commit = () => {
     const extra = draft.split(/[,;]/).map((t) => t.trim().toLowerCase()).filter(Boolean);
@@ -68,7 +68,7 @@ export function TagEditor({ tags, onChange, placeholder = "añadir etiqueta" }) 
       {tags.map((tag) => (
         <span key={tag} className="tag">
           {tag}
-          <button type="button" aria-label={`Quitar ${tag}`} onClick={() => onChange(tags.filter((t) => t !== tag))}>×</button>
+          <button type="button" aria-label={tr(`Quitar ${tag}`, `Remove ${tag}`)} onClick={() => onChange(tags.filter((t) => t !== tag))}>×</button>
         </span>
       ))}
       <input

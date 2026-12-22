@@ -43,13 +43,13 @@ export default function DuplicateGroups() {
         <p className="help" role="status">{result.count === 1 ? tr("1 grupo", "1 group") : `${result.count} ${tr("grupos", "groups")}`}</p>
         {!result.groups.length && <p className="help">{tr("Ninguno.", "None.")}</p>}
         {result.groups.map((group, index) => <details key={`${result.kind}:${group.models.map(model => model.id).join(",")}`} open={index === 0}>
-          <summary className="cursor-pointer text-[length:var(--hoard-f2)] font-semibold">Grupo {index + 1}, {group.models.length} modelos</summary>
+          <summary className="cursor-pointer text-[length:var(--hoard-f2)] font-semibold">{tr("Grupo ", "Group ")}{index + 1}, {group.models.length}{tr(" modelos", " models")}</summary>
           {group.sha256 && <p className="help mt-2 break-all">SHA-256 {group.sha256}</p>}
           <ul className="mt-2 divide-y" style={{ borderColor: "var(--line)" }}>{group.models.map(model => <li key={model.id} className="min-w-0 py-3">
             <div className="flex flex-wrap items-start justify-between gap-2"><a className="btn-link break-words font-semibold" href={`#/modelo/${model.id}`}>{model.name}</a><span className="chip">{FORMAT_LABEL[model.format] || model.format}</span></div>
             <p className="help break-all">ID {model.id}, hoard://vulcan/model/{model.id}</p>
             <p className="help break-all">{model.path}</p>
-            <p className="help">{bytes(model.size_bytes)}, {dims(model)}, {num(model.triangles)} triángulos</p>
+            <p className="help">{bytes(model.size_bytes)}, {dims(model)}, {num(model.triangles)}{tr(" triángulos", " triangles")}</p>
           </li>)}</ul>
         </details>)}
       </div>}
