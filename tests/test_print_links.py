@@ -56,7 +56,7 @@ def server():
 @pytest.fixture
 def gcode(tmp_path):
     path = tmp_path / "bed.gcode"
-    path.write_text("G28\n")
+    path.write_bytes(b"G28\n")
     return path
 
 

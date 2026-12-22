@@ -88,6 +88,7 @@ def test_agent_tools_catalog_and_calls(scanned):
                          "piece_get", "piece_link", "piece_compare", "variant_send", "variant_projects", "catalogue_variant", "family_delivery_get",
                      "piece_edit", "piece_changes_get", "print_weight_set",
                      "label3d_plan", "label3d_make", "made_for_link", "made_for_list", "print_recipe", "print_again",
+                     "product_prepare", "product_scan", "product_job", "product_jobs", "product_cancel", "product_resume", "product_check", "product_looks",
                      "articulation_build", "articulation_finish", "articulation_get", "articulation_view",
                      "articulation_pick", "articulation_view_pixel", "articulation_packages", "articulation_retire", "articulation_undo",
                      "blocking_build", "blocking_get", "blocking_freeze", "blocking_pose_get", "blocking_pose_undo",
