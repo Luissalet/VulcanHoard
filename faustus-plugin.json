@@ -268,8 +268,18 @@
         "route": "/library/",
         "asset_base": "/library/",
         "html_inserts": {
-          "head_start": {"bytes": 165, "sha256": "c39b0285f152b83c33193b92b393bbd44b24c34a2c8f0ed44e57ab88e2d46905"},
-          "body_end": {"bytes": 139, "sha256": "5c868c4d6f555557b6abf3662b166ee569bb549ff2d485dc710eed6eb98ca7f1"}
+          "head_start": {
+            "bytes": 106,
+            "sha256": "b8e11aa312fa66cbf41bb0daf475a566c428db91aa3c39fee627be3458cadc51"
+          },
+          "body_start": {
+            "bytes": 419,
+            "sha256": "fbce68169c55da3dca6c79ba8d111d4ee998ccdc6f02a3ba89581bba91f5071f"
+          },
+          "body_end": {
+            "bytes": 70,
+            "sha256": "e178f2cd69692da3829fa3084f2acfbdef28fa8962358369ccbd728fb5c636f9"
+          }
         }
       }
     ],
