@@ -48,7 +48,7 @@ TOOLS = [
           "Measures the outline, the corners and the holes, and returns an editable part. `complete` mirrors the good side over the one that is missing. A sketch has no scale: say its width.\nSinónimos: copia esta pieza, repuesto desde una foto, mide con la moneda.",
           {"path": {"type": "string", "description": "Absolute path of the picture."}, "kind": {"type": "string", "enum": ["part", "sketch"], "default": "part"}, "reference": {"type": "string", "enum": ["auto", *photo.REFERENCES], "default": "auto"},
            "points": {"type": "array", "description": "For a ruler: two points as shares of the picture, [[x, y], [x, y]].", "items": {"type": "array", "items": {"type": "number"}}}, "known_mm": {"type": "number", "description": "What the two points are apart, or the width of a sketch."},
-           "thick": {"type": "number", "description": "Thickness in mm: a picture cannot tell."}, "complete": {"type": "string", "enum": ["no", "auto", "x", "y"], "default": "no"}, "title": {"type": "string"}, "origin": {"type": "string"}, "origin_title": {"type": "string"}}, ["path"], timeout=120),
+           "thick": {"type": "number", "description": "Thickness in mm: a picture cannot tell."}, "complete": {"type": "string", "enum": ["no", "auto", "x", "y"], "default": "no"}, "whole_mm": {"type": "number", "description": "What the whole part measured along the side that broke off, when an end is missing."}, "title": {"type": "string"}, "origin": {"type": "string"}, "origin_title": {"type": "string"}}, ["path"], timeout=120),
     _tool("piece_create", "Make a part from a recipe of the library and its dimensions (write). Keywords: crear pieza, receta, medidas.\nSinónimos: haz esta pieza con estas medidas.",
           {"recipe": {"type": "string"}, "params": VALUES, "setup": SETUP, "title": {"type": "string", "maxLength": 200}, "origin": {"type": "string"}, "origin_title": {"type": "string"}}, ["recipe"], timeout=90),
     _tool("piece_list", "The pieces made to measure, the latest first. Keywords: mis piezas, soportes hechos.\nSinónimos: qué piezas tengo, busca la tapa del mando.", {"q": {"type": "string"}, "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 40}}, notes=READ),
@@ -202,7 +202,7 @@ class Pieces:
         return (head[:1].upper() + head[1:])[:60] if 6 <= len(head) <= 60 and not re.match(r"(?:algo|cosa|something)\b", head, re.I) else found.es
 
     # ---- from a photograph
-    def from_photo(self, data, *, kind="part", reference="auto", points=None, known_mm=None, level=0.0, pick=None, complete="no", vision=True) -> dict:
+    def from_photo(self, data, *, kind="part", reference="auto", points=None, known_mm=None, level=0.0, pick=None, complete="no", vision=True, thick=None, whole_mm=None) -> dict:
         if kind == "sketch":
             read = self._read_sketch(data) if vision and self.chat is not None else {}
             if read.get("recipe"):
@@ -217,11 +217,12 @@ class Pieces:
             if not width:
                 asks.insert(0, {"id": "width", "es": "¿Cuánto mide de ancho?", "en": "How wide is it?", "params": ["width"], "missing": ["width"]})
             return {"ok": True, "kind": "sketch", "recipe": "outline", "values": values, "seen": seen, "by": read.get("by", "lines"), "notes": [], "questions": asks}
-        seen = photo.measure_part(data, reference, points, known_mm, level, pick)
+        seen = photo.measure_part(data, reference, points, known_mm, level, pick, thick)
         shape = seen["shape"]
-        if complete != "no":
-            done = photo.complete(shape, complete)
-            shape, seen["completed"] = done["shape"], {"axis": done["axis"], "agrees": done["agrees"]}
+        if complete != "no" or whole_mm:
+            done = photo.complete(shape, "auto" if complete == "no" else complete, whole_mm)
+            shape, seen["completed"] = done["shape"], {k: done[k] for k in ("axis", "agrees", "added")}
+            seen["whole_mm"] = [round(v, 1) for v in photo.size_of(shape)]
         values = {"shape": shape}
         return {"ok": True, "kind": "part", "recipe": "outline", "values": values, "seen": seen, "by": "photo", "notes": [], "questions": ask.questions("outline", values)}
 
@@ -330,7 +331,7 @@ def execute(pieces: Pieces, name: str, args: dict) -> dict:
         path = Path(str(args["path"])).expanduser()
         if not path.is_absolute() or not path.is_file():
             raise ValueError(f"The file does not exist: {path}")
-        found = pieces.from_photo(path.read_bytes(), kind=args.get("kind", "part"), reference=args.get("reference", "auto"), points=args.get("points"), known_mm=args.get("known_mm"), complete=args.get("complete", "no"))
+        found = pieces.from_photo(path.read_bytes(), kind=args.get("kind", "part"), reference=args.get("reference", "auto"), points=args.get("points"), known_mm=args.get("known_mm"), complete=args.get("complete", "no"), thick=args.get("thick"), whole_mm=args.get("whole_mm"))
         values = {**found["values"], **({"thick": args["thick"]} if args.get("thick") and found["recipe"] == "outline" else {})}
         piece = store.create(found["recipe"], values, title=args.get("title") or path.stem.replace("_", " "), origin=_origin(args.get("origin"), args.get("origin_title")))
         seen = {k: v for k, v in (found.get("seen") or {}).items() if k not in ("contour", "holes_px", "reference_px")}
@@ -457,14 +458,14 @@ def install_routes(app, pieces: Pieces, unlock=lambda request, response: respons
         if len(data) > 40_000_000:
             raise HTTPException(413, {"es": "La foto pesa más de 40 MB", "en": "The picture is over 40 MB", "param": ""})
         try:
-            wanted = {k: v for k, v in json.loads(options).items() if k in ("kind", "reference", "points", "known_mm", "level", "pick", "complete", "vision")}
+            wanted = {k: v for k, v in json.loads(options).items() if k in ("kind", "reference", "points", "known_mm", "level", "pick", "complete", "vision", "thick", "whole_mm")}
         except (ValueError, AttributeError) as error:
             raise HTTPException(400, {"es": "Opciones no válidas", "en": "Invalid options", "param": ""}) from error
         return await do(pieces.from_photo, data, **wanted)
 
     @app.post("/api/pieces/photo/complete")
     async def complete(body: dict):
-        return await do(photo.complete, body["shape"], body.get("axis") or "auto")
+        return await do(photo.complete, body["shape"], body.get("axis") or "auto", body.get("whole_mm"))
 
     @app.get("/api/pieces/setup")
     def setup():

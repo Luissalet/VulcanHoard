@@ -15022,6 +15022,10 @@
           ],
           "default": "no"
         },
+        "whole_mm": {
+          "type": "number",
+          "description": "What the whole part measured along the side that broke off, when an end is missing."
+        },
         "title": {
           "type": "string"
         },

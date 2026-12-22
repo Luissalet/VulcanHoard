@@ -10,7 +10,7 @@ const named = (file) => {
 /** ``make(recipe, values, options)`` keeps the part. */
 export function photograph(file, catalog, make) {
   const url = URL.createObjectURL(file);
-  const F = { kind: "part", reference: "auto", points: [], known: "", level: 0, pick: null, seen: null, found: null, thick: "", complete: "no" };
+  const F = { kind: "part", reference: "auto", points: [], known: "", level: 0, pick: null, seen: null, found: null, thick: "", complete: "no", whole: "" };
   const drawing = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   drawing.setAttribute("viewBox", "0 0 1 1");
   drawing.setAttribute("preserveAspectRatio", "none");
@@ -64,7 +64,7 @@ export function photograph(file, catalog, make) {
     write();
     const form = new FormData();
     form.append("file", file);
-    form.append("options", JSON.stringify({ kind: F.kind, reference: F.reference, level: F.level, pick: F.pick, complete: F.complete, ...(F.reference === "points" ? { points: F.points } : {}), ...(number(F.known) ? { known_mm: number(F.known) } : {}) }));
+    form.append("options", JSON.stringify({ kind: F.kind, reference: F.reference, level: F.level, pick: F.pick, complete: F.complete, ...(F.reference === "points" ? { points: F.points } : {}), ...(number(F.known) ? { known_mm: number(F.known) } : {}), ...(F.kind === "part" && number(F.thick) ? { thick: number(F.thick) } : {}), ...(F.kind === "part" && F.complete !== "no" && number(F.whole) ? { whole_mm: number(F.whole) } : {}) }));
     try {
       const found = await call("pieces/photo", { method: "POST", body: form });
       if (mine !== running) return;
@@ -91,13 +91,14 @@ export function photograph(file, catalog, make) {
       marking && F.points.length === 2 && field(tr("Entre los dos puntos", "Between the two points"), F.known, known),
       F.waiting && h("p", { role: "status" }, h("span.h-carga", {}, tr("Midiendo", "Measuring"))),
       F.problem && h("p.h-error", { role: "alert" }, F.problem),
-      s && h("p.medidas", {}, `${digits(s.size_mm[0], 1)} × ${digits(s.size_mm[1], 1)} mm${s.doubt_mm ? ` ± ${digits(s.doubt_mm, 1)}` : ""}`),
-      s?.tilt_deg > 9 && h("p", {}, tr("La foto está inclinada. Desde arriba mide mejor", "The picture is tilted. From straight above it measures better")),
+      s && h("p.medidas", {}, `${digits((s.whole_mm || s.size_mm)[0], 1)} × ${digits((s.whole_mm || s.size_mm)[1], 1)} mm${s.doubt_mm ? ` ± ${digits(s.doubt_mm, 1)}` : ""}`),
+      s?.tilt_deg > 16 && h("p", {}, tr("La foto está inclinada. Desde arriba mide mejor", "The picture is tilted. From straight above it measures better")),
       s && holes.length > 0 && h("p", {}, `${holes.length === 1 ? tr("1 agujero de", "1 hole of") : `${holes.length} ${tr("agujeros de", "holes of")}`} ${holes.map((q) => digits(q.d, 1)).join(", ")} mm`),
       F.found && F.found.recipe !== "outline" && h("p", {}, `${tr("Es", "It is")}: ${say(catalog.recipes.find((r) => r.id === F.found.recipe))}`),
       part && s && h("div.h-dato", {}, h("span", {}, tr("Más o menos borde", "More or less edge")), h("input.h-des", { type: "range", min: "-1", max: "1", step: "0.1", value: String(F.level), "aria-label": tr("Más o menos borde", "More or less edge"), onchange: (event) => { F.level = Number(event.target.value); measure(); } })),
       part && s && h("div.h-dato", {}, h("span", {}, tr("Completar el lado roto", "Complete the broken side")), h("input.h-int", { type: "checkbox", checked: F.complete !== "no", "aria-label": tr("Completar el lado roto", "Complete the broken side"), onchange: (event) => { F.complete = event.target.checked ? "auto" : "no"; measure(); } })),
-      s && field(tr("Grosor", "Thickness"), F.thick, { placeholder: "4", oninput: (event) => { F.thick = event.target.value; } }),
+      part && s && F.complete !== "no" && field(tr("Cuánto medía entera", "Length when whole"), F.whole, { placeholder: digits(Math.max(...s.size_mm), 0), onchange: (event) => { F.whole = event.target.value; measure(); } }),
+      s && field(tr("Grosor", "Thickness"), F.thick, { placeholder: "4", oninput: (event) => { F.thick = event.target.value; }, onchange: () => { if (F.kind === "part") measure(); } }),
       h("div.h-pie", {}, h("button.h-btn", { type: "button", onclick: close }, tr("Cancelar", "Cancel")), h("button.h-btn.h-btn-1", { type: "button", disabled: !F.found || F.waiting, onclick: () => {
         const values = { ...F.found.values };
         if (number(F.thick)) values.thick = number(F.thick);

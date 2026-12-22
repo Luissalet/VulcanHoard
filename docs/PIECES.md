@@ -7,7 +7,7 @@
 | You give | What happens |
 | --- | --- |
 | A sentence | The words choose the recipe and its numbers, without a language model: sizes in mm, cm, m or inches, screws, loads, and objects of known size (batteries, boards, phones, cables, pipes). With the shared model available, it is asked only when no recipe matches. |
-| A photograph of a flat part | Its outline, straight edges, rounded corners and holes in millimetres. It needs something of known size at the same height: a euro coin, a bank card, an A4 sheet, or two points on a ruler. One and two euro coins are told by their two metals; the others are chosen. A sheet or a card also corrects the tilt of the camera. **Copy across** mirrors the good side over the one that broke. The thickness is asked, because a picture cannot tell. |
+| A photograph of a flat part | Its outline, straight edges, rounded corners and holes in millimetres. It needs something of known size at the same height: a euro coin, a bank card, an A4 sheet, or two points on a ruler. One and two euro coins are told by their two metals; the others are chosen. The tilt of the camera is worked out from the coin or the card and from the straight edges of the part, and undone; shadows, sides and what is seen through the holes are left out. **Copy across** mirrors the good side over the one that broke; when a whole end is missing, it needs the length the part had. The thickness is asked, because a picture cannot tell. |
 | A hand sketch | Its largest closed shape and its circles. The width is asked, or read from the figures on the drawing by the shared vision model. |
 
 At most three questions follow, over the part. Closing them leaves the values the recipe supposes.

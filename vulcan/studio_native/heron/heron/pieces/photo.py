@@ -10,11 +10,15 @@ import math
 
 import numpy as np
 
+from . import camera
+
 #: Things of a known size: a coin by its diameter, a card or a sheet by its sides.
 REFERENCES = {"coin_2eur": ("Moneda de 2 €", "2 € coin", 25.75), "coin_1eur": ("Moneda de 1 €", "1 € coin", 23.25), "coin_50c": ("Moneda de 50 céntimos", "50 cent coin", 24.25), "coin_20c": ("Moneda de 20 céntimos", "20 cent coin", 22.25),
               "coin_10c": ("Moneda de 10 céntimos", "10 cent coin", 19.75), "coin_5c": ("Moneda de 5 céntimos", "5 cent coin", 21.25), "card": ("Tarjeta de banco", "Bank card", (85.6, 53.98)), "a4": ("Hoja A4 debajo", "A4 sheet underneath", (297.0, 210.0)),
               "points": ("Una regla: dos puntos", "A ruler: two points", None)}
-WORK = 1400
+#: How far over the table the known face is, in millimetres.
+TOP = {"coin_2eur": 2.2, "coin_1eur": 2.33, "coin_50c": 2.38, "coin_20c": 2.14, "coin_10c": 1.93, "coin_5c": 1.67, "card": 0.76}
+WORK = 1600
 
 
 class PhotoError(ValueError):
@@ -183,6 +187,263 @@ def _rim(grad, guess):
     rings += [fitted(ellipse, 3), fitted(ellipse, 5), guess["centre"] + ellipse]
     _area, centre, a, b, lean = _moments(max(rings, key=worth))
     return {**guess, "centre": centre, "a": a, "b": b, "lean": lean}
+
+
+def _face(lab, region):
+    """The plain upper face of the part, without its sides, its shadow or what is seen through its holes: its contours in pixels, and None when
+    it is not plain enough to tell. The face is where the colour is quiet; it ends at the first edge found when leaving it."""
+    from scipy import ndimage
+
+    pad, (y0, x0, y1, x1) = 12, region.bbox
+    top, left = max(0, y0 - pad), max(0, x0 - pad)
+    piece = lab[top:y1 + pad, left:x1 + pad].astype(np.float32) * np.array([1, 0.8, 0.8], np.float32)      # a JPEG keeps half of the colour, and it runs over the edges
+    inside = np.zeros(piece.shape[:2], bool)
+    inside[y0 - top:y1 - top, x0 - left:x1 - left] = region.image
+    fine = np.sqrt(sum(ndimage.gaussian_gradient_magnitude(piece[..., i], 1.1) ** 2 for i in range(3)))
+    deep = ndimage.distance_transform_edt(np.pad(inside, 1))[1:-1, 1:-1]
+    core = deep > 0.45 * deep.max()
+    core &= fine <= np.percentile(fine[core], 60)
+    yy, xx = np.mgrid[0:piece.shape[0], 0:piece.shape[1]]
+    basis = np.stack([np.ones_like(xx), xx / piece.shape[1] - 0.5, yy / piece.shape[0] - 0.5], axis=-1).astype(np.float32)
+    off, near = piece - np.median(piece[core], axis=0), core
+    for _ in range(3):                                                   # the light falls off along the face
+        near = inside & (np.abs(off) < [12, 4, 4]).all(axis=-1)
+        if near.sum() < 200:
+            return None
+        pick = np.flatnonzero(near)[:: max(1, int(near.sum() / 8000))]
+        off = piece - basis @ np.linalg.lstsq(basis.reshape(-1, 3)[pick], piece.reshape(-1, 3)[pick], rcond=None)[0]
+    spread = np.clip(1.4826 * np.median(np.abs(off[near]), axis=0), [1.6, 1.0, 1.0], [6, 3, 3])
+    far = np.sqrt(((off / spread) ** 2).sum(axis=-1))
+    limit = max(1.4, 3.2 * float(np.median(fine[near])))
+    plain = (fine < limit) & (far < 6.5) & _grow(inside, 3)
+    marks, count = ndimage.label(_shrink(plain, 1.0))
+    if not count:
+        return None
+    share = np.bincount(marks[near], minlength=count + 1)
+    share[0] = 0
+    face = _shrink(_grow(marks == int(share.argmax()), 4.0), 2.5)
+    whole = ndimage.binary_fill_holes(face)
+    if whole.sum() < 0.45 * inside.sum():
+        return None
+    wide = np.pad(whole, 14)
+    bites = (_shrink(_grow(wide, 12), 12)[14:-14, 14:-14] & ~whole)
+    marks, count = ndimage.label(bites)                                  # a bite at the edge with the colour of the face is still the face
+    if count:
+        own = np.asarray(ndimage.median(far, marks, np.arange(1, count + 1)))
+        lost = np.isin(marks, 1 + np.flatnonzero(own < 11))
+        face, whole = _shrink(_grow(face | lost, 1.5), 1.5), _shrink(_grow(whole | lost, 1.5), 1.5)
+    islands, count = ndimage.label(whole & ~face)
+    for n in range(1, count + 1):                                        # a scratch or a printed letter is not a hole
+        spot = islands == n
+        wide = float(ndimage.distance_transform_edt(np.pad(spot, 1)).max())
+        if wide < 3.0 or spot.sum() < 0.0004 * whole.sum() or np.percentile(far[spot], 75) < 7:
+            face |= spot
+    rings, _areas = _ring_of(face)
+    return [_first_edge(r, fine, limit) + [left, top] for r in rings]
+
+
+def _first_edge(ring, fine, limit, reach=6.0):
+    """A contour drawn just inside of a face, taken to the first edge that is found going out of it."""
+    from scipy import ndimage
+
+    p = ring[:-1]
+    if len(p) < 16:
+        return ring
+    t = np.roll(p, -3, axis=0) - np.roll(p, 3, axis=0)
+    n = np.column_stack([t[:, 1], -t[:, 0]]) / np.maximum(1e-6, np.linalg.norm(t, axis=1))[:, None]
+
+    def along(steps, way):
+        return ndimage.map_coordinates(fine, [p[:, 1][:, None] + way * n[:, 1][:, None] * steps, p[:, 0][:, None] + way * n[:, 0][:, None] * steps], order=1, mode="nearest")
+
+    near = np.linspace(0.5, 3, 6)
+    way = 1 if along(near, 1).mean() > along(near, -1).mean() else -1    # the quiet side is the face
+    steps = np.arange(-1.5, reach + 0.3, 0.25)
+    lines = along(steps, way)
+    middle = lines[:, 1:-1]
+    peak = (middle >= lines[:, :-2]) & (middle > lines[:, 2:]) & (middle > 1.15 * limit) & (middle > 0.3 * lines.max(axis=1, keepdims=True))
+    first = peak.argmax(axis=1)
+    rows = np.arange(len(p))
+    a, b, c = lines[rows, first], lines[rows, first + 1], lines[rows, first + 2]
+    shift = steps[first + 1] + 0.25 * 0.5 * (a - c) / np.where(np.abs(a - 2 * b + c) > 1e-6, a - 2 * b + c, -1.0)
+    found = peak.any(axis=1)
+    if found.mean() < 0.3:
+        return ring
+    shift = np.where(found, shift, np.nan)
+    shift = np.where(np.isnan(shift), np.interp(rows, rows[found], shift[found], period=len(p)), shift)
+    size = min(15, max(5, len(p) // 12 | 1))
+    shift = ndimage.gaussian_filter1d(ndimage.median_filter(shift, size=size, mode="wrap"), 1.5, mode="wrap")
+    p = p + way * n * shift[:, None]
+    return np.vstack([p, p[:1]])
+
+
+def _from_where(data, width, height, ref, rings, thick):
+    """From where the picture was taken, by the reference and by the part itself: ``(matrix to millimetres, degrees of tilt, doubt)``."""
+    eye = camera.Camera(camera.focal(data, width, height), width, height)
+    outline, card = ref["outline"], ref.get("known")
+    rounds, starts = [], []
+    if card is None:
+        rounds.append((outline, 0.007))
+    size = float(np.linalg.norm(outline.max(axis=0) - outline.min(axis=0)))
+    for i, ring in enumerate(rings):
+        area, _centre, a, b, _lean = _moments(ring[:-1] if _signed(ring[:-1]) > 0 else ring[:-1][::-1])
+        if a > 14 and b / a > 0.7 and abs(area / (math.pi * a * b) - 1) < 0.012:
+            rounds.append((ring[:-1:max(1, len(ring) // 60)], max(0.004, 0.5 / a) if i == 0 else 0.02))
+    for points, _sigma in rounds[:2]:
+        _area, _centre, a, b, lean = _moments(points if _signed(points) > 0 else points[::-1])
+        lift = math.tan(math.acos(min(1.0, b / a)))
+        across = np.array([math.cos(lean), -math.sin(lean)])
+        starts += [tuple(across * lift), tuple(-across * lift)]
+    starts += [(0.2, 0.0), (-0.2, 0.0), (0.0, 0.2), (0.0, -0.2)]
+    edges = _long_edges(rings[:1], 25.0 / max(1.0, size))
+    found = camera.look(eye, rounds=rounds, known=card, edges=edges, starts=starts)
+    above = (3.0 if not thick else float(thick)) - TOP.get(ref["kind"], 2.0)
+
+    def matrix(tilt):
+        if card is None:
+            away = REFERENCES[ref["kind"]][2] / 2 / camera.circle_of(eye.on_table(outline, tilt))[1]
+        else:
+            away = camera._match(eye.on_table(card[0], tilt), card[1])[0]
+        return np.diag([away - above, away - above, 1.0]) @ eye.matrix(tilt)
+
+    def span(tilt):
+        q = _apply(matrix(tilt), rings[0])
+        return float((q.max(axis=0) - q.min(axis=0)).max())
+
+    here = span(found["tilt"])
+    doubt = math.sqrt(sum((span(found["tilt"] + step) - here) ** 2 for step in np.diag(found["spread"])))
+    return matrix(found["tilt"]), found["degrees"], doubt
+
+
+def _long_edges(rings, pixel):
+    """The long straight stretches of some contours: ``(end, end, how far its direction may be off)``."""
+    from skimage import measure
+
+    out = []
+    for ring in rings:
+        p = ring[:-1]
+        size = float((p.max(axis=0) - p.min(axis=0)).max())
+        start = int(np.argmax(np.linalg.norm(p - p.mean(axis=0), axis=1)))
+        p = np.roll(p, -start, axis=0)
+        poly = measure.approximate_polygon(np.vstack([p, p[:1]]), max(1.6, 0.006 * size))
+        for a, b in zip(poly, poly[1:]):
+            length = float(np.linalg.norm(b - a))
+            if length < max(26.0, 0.16 * size) or length * pixel < 6:
+                continue
+            u = (b - a) / length
+            t, side = (p - a) @ u, (p - a) @ np.array([-u[1], u[0]])
+            q = p[(t > 0.1 * length) & (t < 0.9 * length) & (np.abs(side) < 3.0)]
+            if len(q) < 12:
+                continue
+            centre = q.mean(axis=0)
+            v = np.linalg.svd(q - centre, full_matrices=False)[2][0]
+            v = v if v @ u > 0 else -v
+            rest = float(np.std((q - centre) @ np.array([-v[1], v[0]])))
+            out.append((centre - v * length * 0.4, centre + v * length * 0.4, math.radians(0.12) + (0.35 + rest) / length))
+    return out
+
+
+def _coin_edge(lab, guess):
+    """The ellipse of a coin by the edges that go all round it. The outermost one is its rim; its side and its shadow only go half round and are left
+    out. A coin of two metals has another circle in the middle, with no shadow near: it says the shape, and the rim is looked for with it."""
+    from scipy import ndimage
+
+    r = math.sqrt(guess["a"] * guess["b"])
+    cx, cy = guess["centre"]
+    half = int(r * 1.45) + 4
+    x0, y0 = max(0, int(cx) - half), max(0, int(cy) - half)
+    piece = lab[y0:int(cy) + half, x0:int(cx) + half].astype(np.float32)
+    speed = [ndimage.gaussian_gradient_magnitude(piece[..., i], 1.0) ** 2 for i in range(3)]
+    fine, colour = np.sqrt(sum(speed)), np.sqrt(speed[1] + speed[2])
+    middle = np.array([cx - x0, cy - y0])
+    core = _ring_round(colour, middle, r, 0.56, 0.84, 2.0)
+    if core is not None:
+        ring, share = core
+        inside, outside = [np.median(ndimage.map_coordinates(piece[..., 2], [middle[1] + (ring[:, 1]) * k, middle[0] + (ring[:, 0]) * k], order=1)) for k in (0.88, 1.12)]
+        if share > 0.8 and abs(inside - outside) > 6:
+            sizes = np.linspace(1.26, 1.54, 141)
+            centre = ring.mean(axis=0)
+            spots = middle + centre + (ring - centre)[None] * sizes[:, None, None]
+            lines = ndimage.map_coordinates(fine, [spots[..., 1], spots[..., 0]], order=1, mode="nearest")
+            worth = np.sort(np.minimum(lines, 25.0), axis=1)[:, len(ring) // 3:].mean(axis=1)      # a third of the rim may be lost on a table of its colour
+            peaks = [i for i in range(1, len(sizes) - 1) if worth[i] >= worth[i - 1] and worth[i] > worth[i + 1]]
+            if peaks:
+                best = max(peaks, key=lambda i: worth[i])
+                best = max(i for i in peaks if worth[i] >= 0.8 * worth[best])
+                ring = _snug(fine, middle, centre + (ring - centre) * sizes[best])
+                _area, centre, a, b, lean = _moments(guess["centre"] + ring)
+                return {**guess, "centre": centre, "a": a, "b": b, "lean": lean}
+    rim = _ring_round(fine, middle, r, 0.78, 1.2, 1.2)
+    if rim is None:
+        return None
+    _area, centre, a, b, lean = _moments(guess["centre"] + rim[0])
+    return {**guess, "centre": centre, "a": a, "b": b, "lean": lean}
+
+
+def _snug(fine, middle, ring):
+    """A ring that is almost on an edge, taken to it: where the edge is clear it leads, and elsewhere the ring keeps its shape."""
+    from scipy import ndimage
+
+    turns = np.linspace(0, 2 * math.pi, len(ring), endpoint=False)
+    basis = np.column_stack([np.ones_like(turns), np.cos(turns), np.sin(turns), np.cos(2 * turns), np.sin(2 * turns)])
+    steps = np.linspace(0.97, 1.035, 53)
+    centre = ring.mean(axis=0)
+    spots = middle + centre + (ring - centre)[:, None] * steps[None, :, None]
+    lines = ndimage.map_coordinates(fine, [spots[..., 1], spots[..., 0]], order=1, mode="nearest")
+    clear = lines.max(axis=1)
+    found, trust = steps[lines.argmax(axis=1)] - 1, np.minimum(1.0, clear / max(1.0, float(np.median(clear))))
+    off = np.zeros(len(turns))
+    for _ in range(12):
+        weight = trust / (1 + ((found - off) / 0.006) ** 2)
+        a = basis * weight[:, None]
+        off = basis @ np.linalg.solve(basis.T @ a + np.diag([0.5, 4, 4, 8, 8]), a.T @ found)
+    return centre + (ring - centre) * (1 + off)[:, None]
+
+
+def _ring_round(fine, middle, r, low, high, least):
+    """The outermost ellipse that lies on an edge all the way round, between two sizes of a circle of radius ``r``: its points from the middle, and
+    the share of the way that has the edge."""
+    from scipy import ndimage
+
+    turns = np.linspace(0, 2 * math.pi, 180, endpoint=False)
+    circle = np.column_stack([np.cos(turns), np.sin(turns)])
+    reach = np.linspace(low, high, int(max(40, (high - low) * r * 3)))
+    lines = ndimage.map_coordinates(fine, [middle[1] + np.outer(circle[:, 1], reach) * r, middle[0] + np.outer(circle[:, 0], reach) * r], order=1, mode="nearest")
+    inner = lines[:, 1:-1]
+    peaks = (inner >= lines[:, :-2]) & (inner > lines[:, 2:]) & (inner > np.maximum(least, 0.16 * lines.max(axis=1, keepdims=True)))
+    if peaks.any(axis=1).mean() < 0.7:
+        return None
+    spots, force = np.full((len(turns), 7), np.inf), np.zeros((len(turns), 7))
+    for i in range(len(turns)):
+        own = np.flatnonzero(peaks[i])[-7:]
+        spots[i, :len(own)], force[i, :len(own)] = reach[1 + own], inner[i, own]
+    force = np.minimum(1.0, force / max(1.0, float(np.median(force.max(axis=1)))))      # the edge of a shadow is soft
+    rays = np.arange(len(turns))
+    basis = np.column_stack([np.ones_like(turns), np.cos(turns), np.sin(turns), np.cos(2 * turns), np.sin(2 * turns)])
+    near, dice, tries = 1.3 / r, np.random.default_rng(7), []
+    for _ in range(900):
+        rows = (np.arange(5) * 36 + dice.integers(0, 36, 5)) % 180
+        many = np.isfinite(spots[rows]).sum(axis=1)
+        if not many.all():
+            continue
+        try:
+            x = np.linalg.solve(basis[rows], spots[rows, dice.integers(0, many)])
+        except np.linalg.LinAlgError:
+            continue
+        if math.hypot(x[3], x[4]) > 0.08 * x[0] or math.hypot(x[1], x[2]) > 0.12:
+            continue
+        tries.append((float((force * (np.abs(spots - (basis @ x)[:, None]) < near)).max(axis=1).sum()), x[0], x))
+    if not tries:
+        return None
+    most = max(t[0] for t in tries)
+    if most < 80:
+        return None
+    x = max((t for t in tries if t[0] >= 0.94 * most), key=lambda t: t[1] + 0.002 * t[0])[2]
+    for _ in range(4):
+        off = np.abs(spots - (basis @ x)[:, None])
+        own = off.argmin(axis=1)
+        good = off[rays, own] < near
+        x = np.linalg.lstsq(basis[good], spots[rays, own][good], rcond=None)[0]
+    return circle * (basis @ x)[:, None] * r, float(good.mean())
 
 
 def _settle_on_edge(ring, grad, reach=5.0):
@@ -386,6 +647,18 @@ def _ring_of(mask, offset=(0, 0)):
     return [rings[i] for i in order], [areas[i] for i in order]
 
 
+def _round_hole(q):
+    """The circle of most of a contour, its radius and the share of the contour that is on it. A shadow may have taken a bite of the rest."""
+    weight = np.ones(len(q))
+    for _ in range(8):
+        a = np.column_stack([2 * q, np.ones(len(q))])
+        x = np.linalg.lstsq(a * weight[:, None], (q ** 2).sum(axis=1) * weight, rcond=None)[0]
+        centre, r = x[:2], math.sqrt(max(1e-9, x[2] + x[0] ** 2 + x[1] ** 2))
+        off = np.abs(np.linalg.norm(q - centre, axis=1) - r)
+        weight = np.sqrt(1 / (1 + (off / max(0.06, 0.03 * r)) ** 2))
+    return centre, r, float((off < max(0.24, 0.085 * r)).mean())
+
+
 def _shape(rings, tolerance, square=True):
     """The contours in millimetres (y up) as the ``shape`` of the outline recipe, centred."""
     outer, angle = tidy(rings[0], tolerance, square)
@@ -399,10 +672,9 @@ def _shape(rings, tolerance, square=True):
         area = 0.5 * abs(float(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1])))
         if area < 1.2:
             continue
-        centre = q.mean(axis=0)
-        r = np.linalg.norm(q - centre, axis=1)
-        if r.std() < max(0.075 * r.mean(), 0.24):                             # a small one is as round as the pixels allow
-            shape["holes"].append({"x": round(float(centre[0] - ox), 2), "y": round(float(centre[1] - oy), 2), "d": round(2 * math.sqrt(area / math.pi), 2)})
+        centre, r, share = _round_hole(q)
+        if share > 0.62:
+            shape["holes"].append({"x": round(float(centre[0] - ox), 2), "y": round(float(centre[1] - oy), 2), "d": round(2 * r, 2)})
         elif area > 6:
             inner, _ = tidy(q, tolerance, square, turn=False)
             if len(inner) >= 3:
@@ -411,9 +683,9 @@ def _shape(rings, tolerance, square=True):
 
 
 # ---------------------------------------------------------------------------------------------------- the photograph of a part
-def measure_part(data: bytes, reference="auto", points=None, known_mm=None, level=0.0, pick=None) -> dict:
+def measure_part(data: bytes, reference="auto", points=None, known_mm=None, level=0.0, pick=None, thick=None) -> dict:
     """The outline of the part that lies next to a reference. ``points`` and ``known_mm``: two marks of a ruler, as shares of the picture (0..1).
-    ``pick``: a place of the picture that is on the part."""
+    ``pick``: a place of the picture that is on the part. ``thick``: how thick it is, since its upper face is that much nearer to the camera."""
     from skimage import color
 
     picture = open_picture(data)
@@ -460,18 +732,23 @@ def measure_part(data: bytes, reference="auto", points=None, known_mm=None, leve
         raise PhotoError("Veo la referencia, pero no la pieza", "The reference is there, but not the part")
     region = parts[0]["region"]
     y0, x0, _y1, _x1 = region.bbox
-    rings, _areas = _ring_of(region.image, (x0, y0))
-    rings = [_settle_on_edge(r, grad) for r in rings]
+    rings = _face(lab, region) if level == 0 else None
+    if rings is None:
+        rings, _areas = _ring_of(region.image, (x0, y0))
+        rings = [_settle_on_edge(r, grad) for r in rings]
+    seen = _from_where(data, w, h, ref, rings, thick) if ref is not None else None
+    if seen is not None:
+        to_mm, ref["tilt"], error = seen
     mm = [_apply(to_mm, r) * [1, -1] for r in rings]
     span = (mm[0].max(axis=0) - mm[0].min(axis=0)).max()
     pixel = float(np.linalg.norm(_apply(to_mm, np.array([[w / 2, h / 2], [w / 2 + 1, h / 2]]))[1] - _apply(to_mm, np.array([[w / 2, h / 2]]))[0]))
     shape, angle = _shape(mm, max(0.3, 1.6 * pixel, 0.004 * span))
-    wide, tall = _size(shape)
+    wide, tall = size_of(shape)
     shape = scaled(shape, max(0.1, round(wide, 1)) / wide, max(0.1, round(tall, 1)) / tall)
     centre = region.centroid
     far = 0.0 if ref is None else float(np.linalg.norm(np.array([centre[1], centre[0]]) - ref["centre"]))
-    doubt = max(0.2, pixel) + (error if ref is None else ref["tilt"] * far * pixel * 0.0035 + 0.004 * span)
-    return {"shape": shape, "size_mm": [round(v, 1) for v in _size(shape)], "doubt_mm": round(float(doubt), 1), "reference": reference, "tilt_deg": round(ref["tilt"], 1) if ref else 0.0, "pixel_mm": round(pixel, 3), "turned_deg": round(math.degrees(angle), 1),
+    doubt = max(0.2, pixel) + (error if seen is not None or ref is None else ref["tilt"] * far * pixel * 0.0035) + (0.004 * span if ref is not None else 0.0)
+    return {"shape": shape, "size_mm": [round(v, 1) for v in size_of(shape)], "doubt_mm": round(float(doubt), 1), "reference": reference, "tilt_deg": round(ref["tilt"], 1) if ref else 0.0, "pixel_mm": round(pixel, 3), "turned_deg": round(math.degrees(angle), 1),
             "picture": {"width": w, "height": h}, "contour": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in rings[0][:: max(1, len(rings[0]) // 240)]],
             "holes_px": [[[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in r[:: max(1, len(r) // 60)]] for r in rings[1:] if len(r) > 20], "reference_px": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in ref["outline"]] if ref else None, "sheet": sheet is not None}
 
@@ -514,18 +791,21 @@ def _which_coin(lab, coin):
     gold = float(np.median(ring[:, 2]) - np.median(core[:, 2]))
     if abs(gold) > 5:
         return "coin_1eur" if gold > 0 else "coin_2eur"
-    a, b = float(np.median(core[:, 1])), float(np.median(core[:, 2]))
-    return "coin_5c" if a > 12 and b > 12 else "coin_50c" if b > 16 else "coin_1eur"
+    dull = np.vstack([core, ring])
+    dull = dull[dull[:, 0] < 88] if (dull[:, 0] < 88).sum() > 40 else dull                 # where the light burns there is no colour left
+    a, b = float(np.median(dull[:, 1])), float(np.median(dull[:, 2]))
+    return "coin_5c" if b > 10 and a > 0.42 * b else "coin_50c" if b > 14 else "coin_1eur"
 
 
 def _find_reference(lab, grad, found, wanted):
     """The coin or the card among what lies on the table, and the matrix that takes pixels to millimetres."""
     if wanted in ("auto",) or wanted.startswith("coin"):
-        coins = [r for r in found if r["round"]]
+        coins = [r for r in found if r["round"] and not (len(found) > 1 and _holed(lab, r))]
         if coins:
             # the roundest and fullest; between two, the smaller one is the coin more often than not
             found_one = min(coins, key=lambda r: (1 - r["b"] / r["a"]) * 2 + abs(1 - r["full"]) * 8 + r["area"] / found[0]["area"] * 0.05)
             best = _rim(grad, _whole_coin(lab, grad, found_one))
+            best = _coin_edge(lab, best) or best
             kind = wanted if wanted != "auto" else _which_coin(lab, best)
             size = REFERENCES[kind][2]
             along = np.array([math.sin(best["lean"]), math.cos(best["lean"])])     # (x, y) of the long axis
@@ -560,7 +840,7 @@ def _find_reference(lab, grad, found, wanted):
             matrix = _homography(corners, target)
             matrix = matrix / matrix[2, 2]
             tilt = math.degrees(math.acos(min(1.0, min(ratio / (a / b), (a / b) / ratio))))
-            return {"found": r, "matrix": matrix, "centre": corners.mean(axis=0), "tilt": tilt * 0.4, "error": 0.0, "kind": "card", "outline": np.vstack([corners, corners[:1]])}
+            return {"found": r, "matrix": matrix, "centre": corners.mean(axis=0), "tilt": tilt * 0.4, "error": 0.0, "kind": "card", "outline": np.vstack([corners, corners[:1]]), "known": (corners, np.array(target, float))}
     return None
 
 
@@ -588,6 +868,12 @@ def _find_faint(lab, grad, found, wanted, level):
         return None
     guess = {"centre": np.array([xs[0] * step, ys[0] * step], float), "a": float(rs[0] * step), "b": float(rs[0] * step), "lean": 0.0, "round": True, "full": 1.0, "area": 1.0}
     return _find_reference(lab, grad, [guess], wanted)
+
+
+def _holed(lab, r):
+    """A round thing with round holes in it is the part, not the coin."""
+    rings = _face(lab, r["region"]) if "region" in r else None
+    return any(abs(m[0] / (math.pi * m[2] * m[3]) - 1) < 0.05 and 0.03 * r["a"] < m[2] < 0.5 * r["a"] for m in (_moments(q[:-1] if _signed(q[:-1]) > 0 else q[:-1][::-1]) for q in (rings or [])[1:]))
 
 
 def _signed(p):
@@ -631,7 +917,7 @@ def _warp(rgb, matrix, size):
     return np.clip(out, 0, 255).astype(np.uint8)
 
 
-def _size(shape):
+def size_of(shape):
     xs, ys = [p[0] for p in shape["outer"]], [p[1] for p in shape["outer"]]
     return max(xs) - min(xs), max(ys) - min(ys)
 
@@ -689,11 +975,11 @@ def measure_sketch(data: bytes, width_mm=60.0) -> dict:
     scale = width_mm / span
     mm = [q * scale * [1, -1] for q in rings]
     shape, _angle = _shape(mm, 0.022 * width_mm)
-    got = _size(shape)
+    got = size_of(shape)
     factor = width_mm / got[0] if got[0] else 1.0
     tall = got[1] * factor                                               # nobody draws a hand sketch to the hundredth
     shape = scaled(shape, factor, factor * max(0.5, round(tall * 2) / 2) / tall if tall else factor)
-    return {"shape": shape, "size_mm": [round(v, 1) for v in _size(shape)], "doubt_mm": None, "reference": "none", "picture": {"width": w, "height": h},
+    return {"shape": shape, "size_mm": [round(v, 1) for v in size_of(shape)], "doubt_mm": None, "reference": "none", "picture": {"width": w, "height": h},
             "contour": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in rings[0][:: max(1, len(rings[0]) // 240)]], "holes_px": [[[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in q[:: max(1, len(q) // 60)]] for q in rings[1:]]}
 
 
@@ -742,14 +1028,40 @@ def _no_jogs(pts, reach):
     return pts
 
 
-def complete(shape, axis="auto") -> dict:
+def _by_length(whole, axis, long):
+    """Where to put the mirror when the length of the whole part is known: half of it away from the good end, which is the straight one."""
+    from shapely.geometry import box
+
+    x0, y0, x1, y1 = whole.bounds
+    ways = []
+    for name, low, high in (("x", x0, x1), ("y", y0, y1)):
+        if axis not in ("auto", name) or long < high - low - 0.5:
+            continue
+        slab = 0.06 * (high - low)
+        ends = [whole.intersection(box(low, y0, low + slab, y1) if name == "x" else box(x0, low, x1, low + slab)).area, whole.intersection(box(high - slab, y0, high, y1) if name == "x" else box(x0, high - slab, x1, high)).area]
+        # what is missing is on the side with less material, and along the way that lost more of it
+        ways.append((abs(ends[0] - ends[1]) / max(ends), name, low + long / 2 if ends[0] >= ends[1] else high - long / 2, low, high))
+    if not ways or max(ways)[0] < 0.08:
+        raise PhotoError(f"Lo que queda ya mide más de {long:g} mm".replace(".", ","), f"What is left is already over {long:g} mm")
+    _lost, name, at, low, high = max(ways)
+    if not low + 0.02 * (high - low) < at < high - 0.02 * (high - low):
+        raise PhotoError("No queda ni la mitad de la pieza, y no hay de dónde copiar el resto", "Less than half of the part is left, and there is nothing to copy the rest from")
+    return name, at
+
+
+def complete(shape, axis="auto", long=None) -> dict:
     """The part with its missing side copied from the good one. ``axis``: ``x`` mirrors left and right, ``y`` up and down, ``auto`` takes the one
-    that agrees best with what is there. Returns ``{shape, axis, agrees}``."""
+    that agrees best with what is there. ``long``: what the whole part measured, for one that lost an end. Returns ``{shape, axis, agrees, added}``;
+    ``added`` is the share of the part that is new."""
     from shapely import affinity
 
     whole = _polygon(shape)
     best = None
-    for name in ("x", "y") if axis == "auto" else (axis,):
+    if long:
+        name, at = _by_length(whole, axis, float(long))
+        half = affinity.scale(whole, -1, 1, origin=(at, 0)) if name == "x" else affinity.scale(whole, 1, -1, origin=(0, at))
+        best = (1.0, whole.intersection(half).area / whole.union(half).area, name, at, whole.union(half))
+    for name in () if best else ("x", "y") if axis == "auto" else (axis,):
         low, high = (whole.bounds[0], whole.bounds[2]) if name == "x" else (whole.bounds[1], whole.bounds[3])
         for at in [(low + high) / 2, *np.linspace(low + 0.3 * (high - low), high - 0.3 * (high - low), 81)]:
             other = affinity.scale(whole, -1, 1, origin=(at, 0)) if name == "x" else affinity.scale(whole, 1, -1, origin=(0, at))
@@ -786,4 +1098,4 @@ def complete(shape, axis="auto") -> dict:
     xs, ys = [q[0] for q in outer], [q[1] for q in outer]
     ox, oy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     return {"shape": {"outer": [[round(q[0] - ox, 2), round(q[1] - oy, 2), round(q[2], 2)] for q in outer], "inner": [[[round(p[0] - ox, 2), round(p[1] - oy, 2), round(p[2], 2)] for p in q] for q in inner],
-                      "holes": [{"x": round(q["x"] - ox, 2), "y": round(q["y"] - oy, 2), "d": q["d"]} for q in holes]}, "axis": name, "agrees": round(float(agree), 3)}
+                      "holes": [{"x": round(q["x"] - ox, 2), "y": round(q["y"] - oy, 2), "d": q["d"]} for q in holes]}, "axis": name, "agrees": round(float(agree), 3), "added": round(1 - whole.area / max(1e-6, both.area), 3)}

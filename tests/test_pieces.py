@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 pytest.importorskip("cadquery")
 
-from vulcan.studio_native.heron.heron.pieces import ask, catalog, engine, fit, photo, strength, workshop  # noqa: E402
+from vulcan.studio_native.heron.heron.pieces import ask, camera, catalog, engine, fit, photo, strength, workshop  # noqa: E402
 from vulcan.studio_native.heron.heron.pieces.kit import PieceError, slab  # noqa: E402
 from vulcan.studio_native.heron.heron.pieces.store import Store  # noqa: E402
 
@@ -214,15 +214,49 @@ def plate(d, k, broken=False):
 
 @pytest.mark.parametrize("tint, wood", [((60, 62, 66), False), ((225, 225, 222), True)])
 def test_a_photograph_with_a_coin_gives_millimetres(tint, wood):
-    seen = photo.measure_part(picture(plate, tint, wood))
+    seen = photo.measure_part(picture(plate, tint, wood), thick=photo.TOP["coin_1eur"])                # drawn flat: nothing is nearer than the coin
     assert seen["reference"] == "coin_1eur"
     assert seen["size_mm"] == [pytest.approx(78, abs=0.4), pytest.approx(34, abs=0.4)]
     assert sorted(round(h["d"], 1) for h in seen["shape"]["holes"]) == [pytest.approx(5, abs=0.3)] * 2
     assert [p[2] for p in seen["shape"]["outer"]] == [pytest.approx(5, abs=0.6)] * 4
 
 
+def test_a_part_that_lost_an_end_is_whole_again_with_its_length():
+    broken = {"outer": [[-35, -20, 0], [25, -20, 0], [21, -8, 0], [30, 2, 0], [24, 20, 0], [-35, 20, 0]], "inner": [], "holes": [{"x": -27, "y": 10, "d": 5}, {"x": -27, "y": -10, "d": 5}]}
+    done = photo.complete(broken, "auto", 90)
+    assert photo.size_of(done["shape"]) == (pytest.approx(90, abs=0.3), pytest.approx(40, abs=0.3))
+    assert len(done["shape"]["holes"]) == 4 and len(done["shape"]["outer"]) == 4 and done["added"] > 0.2
+    for long in (50, 160):                                               # shorter than what is left, or with nothing to copy from
+        with pytest.raises(photo.PhotoError):
+            photo.complete(broken, "auto", long)
+
+
+def leaning(flat, degrees, way, away=255.0):
+    """The same table seen by a phone that leans: 1600 x 1200, with its focal length written in the picture."""
+    from scipy import ndimage
+
+    eye = camera.Camera(camera.focal(b"", 1600, 1200), 1600, 1200)
+    lean, turn = math.tan(math.radians(degrees)), math.radians(way)
+    v, u = np.mgrid[0:1200, 0:1600]
+    on = eye.on_table(np.column_stack([u.reshape(-1), v.reshape(-1)]), (lean * math.cos(turn), lean * math.sin(turn))) * away
+    on = (on - eye.on_table(np.array([[800, 600]]), (lean * math.cos(turn), lean * math.sin(turn))) * away) * 8 + [640, 400]
+    source = np.asarray(Image.open(io.BytesIO(flat))).astype(float)
+    seen = np.stack([ndimage.map_coordinates(source[..., i], [on[:, 1], on[:, 0]], order=1, mode="nearest").reshape(1200, 1600) for i in range(3)], -1)
+    out, notes = io.BytesIO(), Image.Exif()
+    notes.get_ifd(0x8769)[0xA405] = 26
+    Image.fromarray(np.clip(seen, 0, 255).astype(np.uint8)).save(out, "JPEG", quality=90, exif=notes)
+    return out.getvalue()
+
+
+@pytest.mark.parametrize("degrees, way", [(12, 70), (18, -50)])
+def test_a_photograph_that_leans_measures_like_one_from_above(degrees, way):
+    seen = photo.measure_part(leaning(picture(plate, (60, 62, 66), True), degrees, way), thick=photo.TOP["coin_1eur"])
+    assert seen["tilt_deg"] == pytest.approx(degrees, abs=3.5)
+    assert seen["size_mm"] == [pytest.approx(78, rel=0.02), pytest.approx(34, rel=0.025)]
+
+
 def test_the_broken_corner_is_copied_from_the_good_side():
-    seen = photo.measure_part(picture(lambda d, k: plate(d, k, broken=True), (60, 62, 66)))
+    seen = photo.measure_part(picture(lambda d, k: plate(d, k, broken=True), (60, 62, 66)), thick=photo.TOP["coin_1eur"])
     assert len(seen["shape"]["outer"]) > 4
     done = photo.complete(seen["shape"])
     assert len(done["shape"]["outer"]) == 4 and len(done["shape"]["holes"]) == 2
