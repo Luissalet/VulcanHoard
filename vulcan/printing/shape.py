@@ -46,6 +46,8 @@ def read(path: Path) -> dict[str, Any]:
     down = nz < -0.7072
     contact = float(area[(nz < -0.95) & (top < 0.25)].sum())
     hanging = down & (top > 0.4)
+    if hanging.any() and info.bodies > 1:                                 # a colour that lies on another hangs from nothing
+        area = area * (1 - _carried(corners, area, nz, hanging))
     air = area[hanging] * -nz[hanging]
     mask, picture = _above(points, faces)
     footprint = float(mask.sum()) * _pixel(size) ** 2
@@ -56,6 +58,30 @@ def read(path: Path) -> dict[str, Any]:
             "support_space": round(float((air * corners[hanging][:, :, 2].mean(axis=1)).sum()), 1) if hanging.any() else 0.0,
             "thickness": round(2 * volume / surface, 3) if surface else 0.0, "slender": round(height / math.sqrt(max(footprint, 1.0)), 3),
             "bands": colours.read(path), "mask": pack_mask(mask), "pixel": _pixel(size), "outline": outline(mask, _pixel(size)), "picture": picture}
+
+
+def _carried(corners: np.ndarray, area: np.ndarray, nz: np.ndarray, hanging: np.ndarray) -> np.ndarray:
+    """How much of each hanging face, from 0 to 1, lies on the top of another body: a map printed in colours is land on sea on base."""
+    from scipy.spatial import cKDTree
+
+    rng = np.random.default_rng(7)
+
+    def scatter(which: np.ndarray, each: float, most: int) -> tuple[np.ndarray, np.ndarray]:
+        many = np.maximum(1, np.ceil(area[which] * min(1 / each, most / max(area[which].sum(), 1e-9)))).astype(int)
+        of = np.repeat(np.flatnonzero(which), many)
+        u, v = rng.random(len(of)), rng.random(len(of))
+        out = u + v > 1
+        u[out], v[out] = 1 - u[out], 1 - v[out]
+        p = corners[of]
+        return of, p[:, 0] + u[:, None] * (p[:, 1] - p[:, 0]) + v[:, None] * (p[:, 2] - p[:, 0])
+
+    up = nz > 0.5
+    if not up.any():
+        return np.zeros(len(area))
+    _, tops = scatter(up, 0.08, 800_000)
+    of, under = scatter(hanging, 0.5, 250_000)
+    near, _ = cKDTree(tops).query(under, distance_upper_bound=0.5)
+    return np.bincount(of, np.isfinite(near), len(area)) / np.maximum(1, np.bincount(of, minlength=len(area)))
 
 
 def _pixel(size) -> float:
