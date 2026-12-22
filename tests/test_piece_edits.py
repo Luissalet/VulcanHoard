@@ -161,3 +161,11 @@ def test_other_numbers_of_a_recipe_are_seen_before_they_are_kept(client):
     assert client.get(f"/api/models/{part['id']}").json()["bbox"] == [20, 20, 10]
     assert client.get(f"/api/models/{part['id']}").json()["has_recipe"] and not client.get(f"/api/models/{client.model}").json()["has_recipe"]
     assert client.post(f"/api/models/{part['id']}/edits/preview", json={"params": {"alto": 3}}).status_code == 400
+
+
+def test_a_hole_is_understood_as_it_is_said():
+    from vulcan.piece_edit_tools import PieceEditArgs
+    said = PieceEditArgs(id="hoard://vulcan/model/7", edits=[{"op": "hole", "at": [1, 2, 3], "direction": [0, 0, 1], "diameter_mm": 4}])
+    assert said.id == 7 and said.edits[0].op == "cut" and said.edits[0].shape == {"type": "drill", "at": [1, 2, 3], "direction": [0, 0, 1], "diameter": 4}
+    strict = PieceEditArgs(id=7, edits=[{"op": "cut", "shape": {"type": "box", "size": [1, 1, 1]}, "label": "Hueco"}])
+    assert strict.edits[0].shape == {"type": "box", "size": [1, 1, 1]} and strict.edits[0].label == "Hueco"

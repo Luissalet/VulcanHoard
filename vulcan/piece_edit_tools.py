@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal
+import re
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from . import piece_edits, piece_proposals, print_weight
 from .family_related import model_uri
@@ -14,6 +15,19 @@ SHAPES = ("A CAD node as in cad_spec_schema (box, cylinder, extrude, rotate, tra
           "{type: 'drill', at: [x,y,z], direction: outward normal [x,y,z], diameter, depth? (through when omitted), countersink?: head diameter}; "
           "or {type: 'model', model_id, at: [x,y,z] of its foot, angles?, scale?} to use another library part. "
           "trim: {axis, at, keep: below|above}. scale: {factor: n or [x,y,z]}.")
+
+
+OPS = {"hole": "cut", "drill": "cut", "subtract": "cut", "remove_material": "cut", "union": "add", "join": "add", "resize": "scale"}
+SHAPE_KEYS = {"type", "at", "direction", "diameter", "depth", "countersink", "model_id", "angles", "axis", "keep", "factor", "size", "radius", "height", "children", "child"}
+
+
+def _number(value):
+    """The number of a part, also from its family address."""
+    found = re.fullmatch(r"(?:hoard://vulcan/model/)?(\d+)", value.strip()) if isinstance(value, str) else None
+    return int(found.group(1)) if found else value
+
+
+PartId = Annotated[int, BeforeValidator(_number)]
 
 
 class Args(BaseModel):
@@ -28,9 +42,31 @@ class Edit(Args):
     id: str | None = Field(None, max_length=40, description="An edit already kept, to change it.")
     remove: str | None = Field(None, max_length=40, description="The id of a kept edit to take away (alone).")
 
+    @model_validator(mode="before")
+    @classmethod
+    def _as_meant(cls, value):
+        """``{op: "hole", at, direction, diameter_mm}`` says the same as a cut whose shape is a drill."""
+        if not isinstance(value, dict):
+            return value
+        out = {k.removesuffix("_mm") if k.removesuffix("_mm") in SHAPE_KEYS else k: v for k, v in value.items()}
+        shape = dict(out.get("shape") or {}) if isinstance(out.get("shape"), dict) or not out.get("shape") else None
+        if shape is None:
+            return value
+        shape = {k.removesuffix("_mm") if isinstance(k, str) else k: v for k, v in shape.items()}
+        for key in [k for k in out if k in SHAPE_KEYS]:
+            shape.setdefault(key, out.pop(key))
+        op = str(out.get("op") or "").lower()
+        if op in ("hole", "drill") or shape.get("type") == "hole":
+            shape["type"] = "drill"
+        if op in OPS:
+            out["op"] = OPS[op]
+        if shape:
+            out["shape"] = shape
+        return out
+
 
 class PieceEditArgs(Args):
-    id: int = Field(ge=1, description="Library model id.")
+    id: PartId = Field(ge=1, description="Library model id.")
     edits: list[Edit] = Field(min_length=1, max_length=30)
     request: str = Field("", max_length=500, description="What the person asked for, in their words.")
     apply: bool = Field(False, description="true writes them at once. By default they wait on the part as a proposal, seen over it, for the person to keep or discard.")
@@ -38,7 +74,7 @@ class PieceEditArgs(Args):
 
 
 class PieceChangesArgs(Args):
-    id: int = Field(ge=1, description="Library model id.")
+    id: PartId = Field(ge=1, description="Library model id.")
     proposal: str = Field("", max_length=60, description="Only this proposal.")
     image: bool = Field(True, description="Return the picture of the change over the part.")
 
