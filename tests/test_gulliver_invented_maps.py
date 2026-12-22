@@ -171,3 +171,14 @@ def test_from_the_file_to_the_printer_and_again_when_the_map_changes(svc, tmp_pa
     assert len(call_tool(svc, "model_builds", {"model_id": made["id"]})["builds"]) == 2
     copy = call_tool(svc, "model_duplicate", {"model_id": made["id"]})
     assert copy["kind"] == "world" and copy["status"] == "draft"
+
+
+def test_the_walls_of_a_fine_model_are_measured_too(tmp_path):
+    import trimesh
+
+    from vulcan.studio_native.gulliver.gulliver_hoard.atlas.files import _measured
+    path = tmp_path / "fine.stl"
+    trimesh.creation.icosphere(subdivisions=7, radius=20).export(path)
+    seen = _measured(path, 0.4, (256, 256))
+    wall = next(c for c in seen["checks"] if c["rule"] == "min_wall_mm")
+    assert wall["status"] == "pass" and seen["walls_mm"]["median_mm"] == pytest.approx(40, rel=0.02)

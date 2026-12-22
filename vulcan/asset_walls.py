@@ -39,18 +39,18 @@ def _round(values, digits=4):
     return [round(float(v), digits) for v in np.asarray(values).ravel()]
 
 
-def wall_thickness(mesh, to_mm: float, samples: int = WALL_SAMPLES, seed: int = WALL_SEED) -> dict:
+def wall_thickness(mesh, to_mm: float, samples: int = WALL_SAMPLES, seed: int = WALL_SEED, limit: int = WALL_MAX_TRIANGLES) -> dict:
     """{status, reason?, min_mm, p5_mm, median_mm, samples, rays_without_hit, seed, worst[]} for a welded, closed mesh.
 
     status: ``ok`` | ``open`` (not closed) | ``too_big`` | ``no_engine`` | ``no_samples``. Distances are to the first
     surface hit by an inward ray, so on a solid block the answer is the block's thickness and on a hollow shell the
-    wall between the outer and the inner surface."""
+    wall between the outer and the inner surface. A job that can wait may raise ``limit``."""
     engine = ray_engine()
     if engine is None:
         return {"status": "no_engine"}
     faces = len(mesh.faces)
-    if faces > WALL_MAX_TRIANGLES:
-        return {"status": "too_big", "triangles": faces, "limit": WALL_MAX_TRIANGLES}
+    if faces > limit:
+        return {"status": "too_big", "triangles": faces, "limit": limit}
     areas = np.asarray(mesh.area_faces, dtype=np.float64)
     usable = np.flatnonzero(areas > 1e-12)
     if len(usable) == 0:

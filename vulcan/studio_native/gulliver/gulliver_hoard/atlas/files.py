@@ -33,10 +33,23 @@ def _measured(path: Path, nozzle: float, bed: tuple[float, float]) -> Optional[d
         measured = facts["measurements"]
         checks = [c for c in asset_inspection.evaluate(profile, measured) if c["rule"] in ("require_watertight", "max_bodies", "min_wall_mm")]
         wall = (measured.get("geometry.wall_thickness") or {}).get("value") or {}
+        if not wall:                                    # finer than a page may wait for; a build can
+            wall = _walls(path)
+            for c in checks:
+                if wall and c["rule"] == "min_wall_mm":
+                    c.update(status="pass" if wall["p5_mm"] >= c["limit"] else "fail", observed=wall["p5_mm"], reason="")
         return {"checks": [{k: c.get(k) for k in ("rule", "status", "observed", "limit", "reason")} for c in checks],
                 "walls_mm": {k: wall.get(k) for k in ("min_mm", "p5_mm", "median_mm", "samples")} if wall else None}
     except Exception as exc:  # noqa: BLE001 - a check that cannot run never loses the model
         return {"error": str(exc)[:200]}
+
+
+def _walls(path: Path) -> dict[str, Any]:
+    import trimesh
+    from vulcan import asset_walls
+
+    found = asset_walls.wall_thickness(trimesh.load(path, force="mesh"), 1.0, limit=900_000)
+    return found if found["status"] == "ok" else {}
 
 
 def overhangs(solid: Any, limit_deg: float = 50.0) -> dict[str, float]:
