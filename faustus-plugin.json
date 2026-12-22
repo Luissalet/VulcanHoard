@@ -190,6 +190,7 @@
           "gives": {"kind": "model", "id": "id", "title": "name", "revision": "sha256"},
           "does": {"es": "Guarda la pieza en la biblioteca con sus medidas y su peso", "en": "Keeps the part in the library with its size and weight"}, "time": "seconds"},
         {"type": ["mesh/stl", "mesh/3mf", "mesh/obj", "mesh/glb"], "into": "model", "id": "model_variant", "tool": "model_import_file", "args": {"path": "$path", "source_ref": "$uri?", "variant_of": "$into"},
+          "gives": {"kind": "model", "id": "id", "title": "name", "revision": "sha256"},
           "does": {"es": "Añade la malla como variante de la pieza", "en": "Adds the mesh as a variant of the part"}, "time": "seconds"},
         {"type": ["image/svg", "image/png", "image/jpeg", "image/webp"], "tool": "vulcan_silhouette_from_image", "args": {"path": "$path", "title": "$title?"},
           "gives": {"kind": "silhouette", "id": "id", "title": "title"},
