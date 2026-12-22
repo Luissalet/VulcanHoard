@@ -214,7 +214,11 @@ def scan_task(path: str, known_sha: str | None, thumbs_dir: str | None, thumb_si
             try:
                 mesh = info.geometry
                 cull = bool(info.watertight and mesh.is_winding_consistent)  # back faces of a closed, consistent mesh are never visible
-                render_to_file(mesh.vertices, mesh.faces, target, thumb_size, cull=cull)
+                if _painted(file):
+                    from .figure import poster
+                    poster(file, target, thumb_size)
+                else:
+                    render_to_file(mesh.vertices, mesh.faces, target, thumb_size, cull=cull)
                 result["thumb_path"] = str(target)
                 result["thumb_rendered"] = True
             except Exception as error:  # a failed thumbnail is not a failed model
@@ -222,6 +226,13 @@ def scan_task(path: str, known_sha: str | None, thumbs_dir: str | None, thumb_si
     except Exception as error:
         result["error"] = f"{type(error).__name__}: {error}"[:500]
     return result
+
+
+def _painted(file: Path) -> bool:
+    """Whether a 3MF brings more than one colour: its thumbnail shows them."""
+    from .printing import colours
+
+    return file.suffix.lower() == ".3mf" and len({row["colour"] for row in colours.read(file)}) > 1
 
 
 class Scanner:

@@ -12,6 +12,7 @@ from mathutils import Vector
 
 # Camera directions from the model centre (Z up as printed; front looks from -Y like model_look).
 DIRECTIONS = {
+    "portrait": (0.5, -1.25, 0.3),
     "hero": (0.85, -1.25, 0.62),
     "iso": (1.0, -1.0, 0.9),
     "front": (0.0, -1.0, 0.22),
@@ -38,6 +39,41 @@ def _import_stl(path):
     if not objs:
         raise RuntimeError("the STL importer produced no mesh")
     return objs[0]
+
+
+def _from_arrays(path):
+    """A mesh with a colour for each triangle: a line with how many, then float32 points, int32 corners and sRGB bytes. Read with
+    the standard library, because the Blender of some distributions comes without numpy."""
+    from array import array
+
+    with open(path, "rb") as fh:
+        many = json.loads(fh.readline())
+        points, corners = array("f"), array("i")
+        points.frombytes(fh.read(many["points"] * 12))
+        corners.frombytes(fh.read(many["faces"] * 12))
+        tints = fh.read(many["faces"] * 3)
+    mesh = bpy.data.meshes.new("VulcanMesh")
+    mesh.from_pydata(list(zip(points[0::3], points[1::3], points[2::3])), [], list(zip(corners[0::3], corners[1::3], corners[2::3])))
+    linear = [_lin((v / 255.0,))[0] for v in range(256)]
+    rgba = array("f")
+    for k in range(0, len(tints), 3):
+        rgba.extend((linear[tints[k]], linear[tints[k + 1]], linear[tints[k + 2]], 1.0) * 3)
+    layer = mesh.color_attributes.new(name="Tint", type="FLOAT_COLOR", domain="CORNER")
+    if len(mesh.loops) * 4 == len(rgba):
+        layer.data.foreach_set("color", rgba)
+    mesh.update()
+    obj = bpy.data.objects.new("VulcanMesh", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def _tinted(roughness):
+    mat = _material((0.8, 0.8, 0.8), roughness)
+    tree = mat.node_tree
+    node = tree.nodes.new("ShaderNodeVertexColor")
+    node.layer_name = "Tint"
+    tree.links.new(node.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
+    return mat
 
 
 def _engine_id(name):
@@ -166,6 +202,8 @@ def _world_and_engine(spec, engine, bg):
         scene.view_settings.view_transform = "Standard"
         scene.view_settings.exposure = 0.75  # studio light lands at ~60 %: lift it so the backdrop reads as the chosen colour
     elif engine == "CYCLES":
+        if spec["mesh"].endswith(".tint"):
+            scene.view_settings.view_transform = "Standard"  # its colours as they are, not graded
         scene.cycles.device = "CPU"  # the GPUs stay free for the language models
         scene.cycles.samples = int(spec["samples"])
         scene.cycles.use_denoising = True
@@ -182,10 +220,12 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     engine = _engine_id(spec["engine"])
     bg = _lin(spec["background"])
-    obj = _import_stl(spec["mesh"])
+    tinted = spec["mesh"].endswith(".tint")
+    obj = _from_arrays(spec["mesh"]) if tinted else _import_stl(spec["mesh"])
     center, radius = _place(obj, spec.get("smooth", True))
     obj.data.materials.clear()
-    obj.data.materials.append(_material(_lin(spec["color"]), float(spec.get("roughness", 0.42))))
+    rough = float(spec.get("roughness", 0.42))
+    obj.data.materials.append(_tinted(rough) if tinted else _material(_lin(spec["color"]), rough))
     target = _target(center)
     backdrop = _floor(spec, engine, bg)
     if engine != "BLENDER_WORKBENCH":
@@ -210,7 +250,14 @@ def main():
             backdrop.rotation_euler = (0.0, 0.0, math.atan2(direction.x, -direction.y))
         bpy.context.scene.render.filepath = spec["out"][view]
         t0 = time.time()
-        bpy.ops.render.render(write_still=True)
+        try:
+            bpy.ops.render.render(write_still=True)
+        except RuntimeError as error:
+            if engine != "CYCLES" or "OpenImageDenois" not in str(error) or not bpy.context.scene.cycles.use_denoising:
+                raise
+            bpy.context.scene.cycles.use_denoising = False  # some distributions build Blender without the denoiser: more samples instead
+            bpy.context.scene.cycles.samples = int(spec["samples"]) * 3
+            bpy.ops.render.render(write_still=True)
         views.append({"view": view, "seconds": round(time.time() - t0, 2)})
     print("VULCAN_RESULT " + json.dumps({"ok": True, "engine": engine, "blender": bpy.app.version_string, "views": views,
                                          "triangles": len(obj.data.polygons), "seconds": round(time.time() - started, 2)}))

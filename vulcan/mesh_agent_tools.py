@@ -60,6 +60,44 @@ class OpenSlicerArgs(BaseModel):
     dry_run: bool = Field(False, description="Only report the command; launch nothing.")
 
 
+class FigureArgs(BaseModel):
+    path: str = Field("", max_length=2000, description="Absolute GLB, OBJ, 3MF or STL file; or give id.")
+    id: int | None = Field(None, ge=1, description="Library model id, instead of path.")
+    title: str = Field("", max_length=160, description="Name of the figure; empty = the name of the file.")
+    height_mm: float | None = Field(None, ge=15, le=600, description="Height of the figure in mm, without the base. Default 80.")
+    colours: int | None = Field(None, ge=1, le=16, description="Filaments to use at most. Default 4.")
+    base: str = Field("", pattern="^(|auto|round|none)$", description="round = a base under the feet; none; auto = only when it does not stand by itself.")
+    said: str = Field("", max_length=600, description="Or the same in the person's words: «de 12 cm, sin peana, en tres colores».")
+    source_ref: str = Field("", max_length=600, description="hoard:// reference of what it comes from.")
+
+
+class PictureArgs(BaseModel):
+    path: str = Field("", max_length=2000, description="Absolute GLB, OBJ, 3MF or STL file; or give id.")
+    id: int | None = Field(None, ge=1, description="Library model id, instead of path.")
+    title: str = Field("", max_length=160)
+    view: str = Field("portrait", pattern="^(portrait|hero|front|side|left|back|iso|top)$", description="portrait = from the front, a little turned.")
+    background: str = Field("", pattern="^(|#[0-9a-fA-F]{6})$", description="Colour of the paper; empty = one that sets it off.")
+    size: int = Field(1200, ge=256, le=2048, description="Side in pixels.")
+    engine: str = Field("auto", pattern="^(auto|blender|vulcan)$", description="auto = Blender when there is one, else drawn by Vulcan.")
+
+
+def run_figure(services: Services, args: FigureArgs) -> dict:
+    from .figure import prepare
+
+    return prepare(services, args.path, args.id, args.title, args.height_mm, args.colours, args.base or None, args.said, args.source_ref)
+
+
+def run_picture(services: Services, args: PictureArgs) -> dict:
+    import base64
+    from pathlib import Path
+
+    from .figure import picture
+
+    result = picture(services, args.path, args.id, args.title, args.view, args.background, args.size, args.engine)
+    result["_image"] = {"data": base64.b64encode(Path(result["path"]).read_bytes()).decode("ascii"), "mime": "image/png"}
+    return result
+
+
 def run_simplify(services: Services, args: SimplifyArgs) -> dict:
     from .simplify import simplify_model
 
@@ -114,6 +152,8 @@ MESH_TOOLS: list[Tool] = [
     Tool("model_simplify", "Make a lighter LOD variant of a model: fewer triangles, measured error (write). Keywords: simplificar.\nmeshoptimizer (fallbacks fast-simplification, clustering) to a ratio and/or target_error = max surface deviation in mm, measured as the reported error.hausdorff_mm (target_met; a miss is not saved). Open borders locked and checked (borders_kept). Writes a NEW STL linked to the source (original untouched), identified by a hash of parameters + source revision (variant_key). save=false only measures.\nSinónimos: simplificar malla, reducir triángulos, diezmar, LOD, versión ligera, aligerar STL, menos polígonos, optimizar modelo.", SimplifyArgs, ann(False, False, True), run_simplify, capped=False),
     Tool("model_look", "See a model rendered from iso/top/front/side views as an image, plus its summary. Keywords: ver modelo.\nRenders the model with the built-in renderer from the chosen views on one PNG sheet (returned as an image to look at, and as image_url) together with the scene summary of model_scene_info. Use it to check visually what a model is, its orientation or a simplified variant.\nSinónimos: mira el modelo, cómo es, vista de planta, alzado, perfil, render, captura, comprobar visualmente.", LookArgs, ann(True), run_look, capped=False),
     Tool("model_render_photos", "Listing photos of a model rendered by Blender in the background (write). Keywords: fotos para la ficha.\nBlender headless (newest install or VULCAN_BLENDER): model on a floor with soft shadow, camera fitted to its size, studio light, from hero/iso/front/side/back/left/top; engine workbench (fast), eevee or cycles (CPU); filament and background colour or transparent PNG. Cached by file and settings; returns photo URLs and a contact sheet image.\nSinónimos: fotos de la ficha, render de producto, foto para Cults3D, render con Blender, imagen de portada, renderizar modelo.", PhotosArgs, ann(False, False, True), run_photos, capped=False),
+    Tool("model_prepare_figure", "Get a figure ready to print in colour, from any mesh (write). Keywords: figura para imprimir.\nTakes a generated, sculpted or scanned mesh and keeps a new model in the library: at the height asked, without loose crumbs, closed, on a round base when it does not stand by itself, and with the colours of its texture reduced to a few filaments as painted triangles of a 3MF. The original stays as it is. Returns id, path, size, colours with their share, what was done and what to look at.\nSinónimos: preparar la figura para imprimir, imprimir un personaje a color, pasar un GLB a 3MF pintado, poner peana, escalar la figura a centímetros, reducir a cuatro colores.", FigureArgs, ann(False, False, True), run_figure, capped=False),
+    Tool("model_picture", "A picture of a mesh in its own colours, with its shadow (write). Keywords: render, imagen del modelo.\nTexture, vertex, material or painted 3MF colours; Blender draws it when it is installed (up to a few minutes), else Vulcan does in seconds. From a file or a library model. Cached by file and settings. For the photos of a piece for sale, product_prepare.\nSinónimos: render a color, sacar un render, imagen de la figura, foto del modelo, ver la malla con su textura.", PictureArgs, ann(False, False, True), run_picture, capped=False),
     Tool("model_scene_info", "Compact summary of a model: bbox, triangles, watertight, volume, bodies, warnings. Keywords: resumen.\nA short check of one model: size in mm, triangles, vertices, volume, surface, watertight, bodies, units guess, warnings (open mesh, several bodies, wrong units, too thin, very dense, file missing), its source model when it is a variant and its LOD variants.\nSinónimos: resumen del modelo, avisos, está bien para imprimir, problemas de la malla, comprobación rápida, variantes.", IdArgs, ann(True), run_scene_info),
     Tool("model_export_web_glb", "Export a model as a compressed GLB for the web (meshopt). Keywords: exportar GLB, web, comprimir.\nWrites <data>/exports/web/<name>.glb compressed with gltfpack -cc (EXT_meshopt_compression, quantized), or a plain GLB without Node/gltfpack; returns path, url, bytes, original size. In metres as glTF requires (mm x 0.001: 40 mm -> 0.04 m; units, extent_m in the result). Original untouched; cached per file version.\nSinónimos: exportar a GLB, glTF comprimido, modelo para la web, visor web, compresión meshopt, reducir tamaño del archivo.", WebGlbArgs, ann(False, False, True), run_web_glb),
     Tool("slicers_list", "Slicers installed or configured on this PC (PrusaSlicer, Bambu, Orca, Cura). Keywords: laminador.\nLists each supported slicer with its executable path, whether it was autodetected or configured in Ajustes, and which one is the default for model_open_in_slicer.\nSinónimos: laminadores, slicer instalado, qué laminador tengo, ruta de PrusaSlicer, Bambu Studio, OrcaSlicer, Cura.", Empty, ann(True), run_slicers),

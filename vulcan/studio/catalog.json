@@ -1991,6 +1991,177 @@
     "native_name": "model_render_photos"
   },
   {
+    "module": "library",
+    "native_name": "model_prepare_figure",
+    "name": "model_prepare_figure",
+    "description": "Get a figure ready to print in colour, from any mesh (write). Keywords: figura para imprimir.\nTakes a generated, sculpted or scanned mesh and keeps a new model in the library: at the height asked, without loose crumbs, closed, on a round base when it does not stand by itself, and with the colours of its texture reduced to a few filaments as painted triangles of a 3MF. The original stays as it is. Returns id, path, size, colours with their share, what was done and what to look at.\nSinónimos: preparar la figura para imprimir, imprimir un personaje a color, pasar un GLB a 3MF pintado, poner peana, escalar la figura a centímetros, reducir a cuatro colores.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "default": "",
+          "description": "Absolute GLB, OBJ, 3MF or STL file; or give id.",
+          "maxLength": 2000,
+          "title": "Path",
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Library model id, instead of path.",
+          "title": "Id"
+        },
+        "title": {
+          "default": "",
+          "description": "Name of the figure; empty = the name of the file.",
+          "maxLength": 160,
+          "title": "Title",
+          "type": "string"
+        },
+        "height_mm": {
+          "anyOf": [
+            {
+              "maximum": 600,
+              "minimum": 15,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Height of the figure in mm, without the base. Default 80.",
+          "title": "Height Mm"
+        },
+        "colours": {
+          "anyOf": [
+            {
+              "maximum": 16,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Filaments to use at most. Default 4.",
+          "title": "Colours"
+        },
+        "base": {
+          "default": "",
+          "description": "round = a base under the feet; none; auto = only when it does not stand by itself.",
+          "pattern": "^(|auto|round|none)$",
+          "title": "Base",
+          "type": "string"
+        },
+        "said": {
+          "default": "",
+          "description": "Or the same in the person's words: «de 12 cm, sin peana, en tres colores».",
+          "maxLength": 600,
+          "title": "Said",
+          "type": "string"
+        },
+        "source_ref": {
+          "default": "",
+          "description": "hoard:// reference of what it comes from.",
+          "maxLength": 600,
+          "title": "Source Ref",
+          "type": "string"
+        }
+      },
+      "title": "FigureArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "model_picture",
+    "name": "model_picture",
+    "description": "A picture of a mesh in its own colours, with its shadow (write). Keywords: render, imagen del modelo.\nTexture, vertex, material or painted 3MF colours; Blender draws it when it is installed (up to a few minutes), else Vulcan does in seconds. From a file or a library model. Cached by file and settings. For the photos of a piece for sale, product_prepare.\nSinónimos: render a color, sacar un render, imagen de la figura, foto del modelo, ver la malla con su textura.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "default": "",
+          "description": "Absolute GLB, OBJ, 3MF or STL file; or give id.",
+          "maxLength": 2000,
+          "title": "Path",
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Library model id, instead of path.",
+          "title": "Id"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 160,
+          "title": "Title",
+          "type": "string"
+        },
+        "view": {
+          "default": "portrait",
+          "description": "portrait = from the front, a little turned.",
+          "pattern": "^(portrait|hero|front|side|left|back|iso|top)$",
+          "title": "View",
+          "type": "string"
+        },
+        "background": {
+          "default": "",
+          "description": "Colour of the paper; empty = one that sets it off.",
+          "pattern": "^(|#[0-9a-fA-F]{6})$",
+          "title": "Background",
+          "type": "string"
+        },
+        "size": {
+          "default": 1200,
+          "description": "Side in pixels.",
+          "maximum": 2048,
+          "minimum": 256,
+          "title": "Size",
+          "type": "integer"
+        },
+        "engine": {
+          "default": "auto",
+          "description": "auto = Blender when there is one, else drawn by Vulcan.",
+          "pattern": "^(auto|blender|vulcan)$",
+          "title": "Engine",
+          "type": "string"
+        }
+      },
+      "title": "PictureArgs",
+      "type": "object"
+    }
+  },
+  {
     "name": "model_scene_info",
     "description": "Compact summary of a model: bbox, triangles, watertight, volume, bodies, warnings. Keywords: resumen.\nA short check of one model: size in mm, triangles, vertices, volume, surface, watertight, bodies, units guess, warnings (open mesh, several bodies, wrong units, too thin, very dense, file missing), its source model when it is a variant and its LOD variants.\nSinónimos: resumen del modelo, avisos, está bien para imprimir, problemas de la malla, comprobación rápida, variantes.",
     "annotations": {

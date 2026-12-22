@@ -31,6 +31,7 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Colecciones por carpeta y álbumes manuales. Descarga un álbum en ZIP con sus archivos principales y un manifiesto con referencias, dimensiones y archivos ausentes. Las etiquetas y notas se conservan al reescanear.
 - Comparación de revisiones de dos STL, OBJ o 3MF en unidades físicas, con alineación rígida opcional y vista de desviación.
 - Variantes LOD con desviación máxima medida sobre muestras, renders multivista, fotos de ficha renderizadas con Blender, exportación GLB para web, validación glTF con el validador de Khronos y detección del laminador.
+- [Figuras para imprimir a color](docs/mesh-tools.md#figures-to-print-in-colour-and-a-picture-of-any-mesh): una malla generada o escaneada a su altura, cerrada, con peana y con su textura reducida a unos pocos filamentos, y un render de cualquier malla con sus colores.
 - [Piezas para vender](docs/PRODUCTS.md): fotos de producto hechas con Blender, vídeo girando, comprobación de impresión con gramos y horas, y un 3MF colocado para imprimir, para una pieza o una carpeta entera con el mismo aspecto.
 - [Etiquetas impresas](docs/LABELS.md) con código QR o Data Matrix, nombre y agujero o hueco para adhesivo, varias por placa, en STL y en 3MF con su cambio de filamento.
 - Piezas vinculadas a la cosa de HomeHoard para la que se hicieron, que se vuelven a imprimir con la capa, las paredes, el relleno y los soportes de la última vez, escritos a mano o leídos de los archivos del laminador.

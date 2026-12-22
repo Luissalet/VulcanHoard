@@ -97,6 +97,24 @@ The library also exposes [mesh articulation](ARTICULATION.md) through MCP, with 
 - UI: model page → **Fotos para la ficha (Blender)** (angles, engine, filament and background colour, transparent PNG,
   size, **Renderizar fotos** / **Volver a renderizar**, the photos and the saved sets).
 
+## Figures to print in colour, and a picture of any mesh
+
+- Code: `vulcan/figure.py`. `model_prepare_figure` takes a generated, sculpted or scanned mesh (GLB, OBJ, 3MF, STL; a file or a
+  library model) and keeps a new one in the library, `<data dir>/figures/ready/<name>-<recipe>/<name>.3mf`:
+  - loose crumbs under 0.4 % of the largest part are left out, parts that cross become one skin and holes are closed; a mesh that
+    cannot be closed is kept and the answer says so;
+  - `height_mm` (default 80) is the figure without its base. `base`: `auto` puts a round one when what touches the bed is under
+    30 % of its footprint, `round`, `none`. It takes the darkest colour the figure already has;
+  - the colours come from the texture, the vertices, the materials or the painted triangles, and are reduced to `colours`
+    filaments (default 4) in Lab with lightness at half weight, so the baked shade of a texture is not another colour. Patches
+    under 1.2 mm² take the colour around them;
+  - it is written as painted triangles in the project format of the default slicer (Bambu Studio and OrcaSlicer, or PrusaSlicer).
+- `said` takes the same in the person's words («de 12 cm, sin peana, en tres colores»).
+- `model_picture` draws one picture of a mesh in its own colours, on paper and with its shadow: with Blender (Cycles on the
+  processor) when there is one, else with the built-in renderer. Cached in `<data dir>/renders/pictures/` by file and settings.
+- The thumbnail and the 3D preview of a painted 3MF show its colours.
+- The rest of the family reaches both from any mesh («Prepara la figura para imprimir a color», «Hace un render del modelo»).
+
 ## Open in slicer
 
 - Code: `vulcan/slicers.py`. PrusaSlicer, Bambu Studio, OrcaSlicer and UltiMaker Cura are autodetected in their usual

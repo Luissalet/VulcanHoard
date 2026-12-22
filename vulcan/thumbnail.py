@@ -106,14 +106,15 @@ def face_normals(vertices: np.ndarray, faces: np.ndarray, basis: np.ndarray | No
     return normal / length[:, None]
 
 
-def shade(vertices: np.ndarray, faces: np.ndarray, normals: np.ndarray | None = None) -> np.ndarray:
-    """Flat colour per face (n,3) uint8 from a fixed light; normals are flipped to face the camera."""
+def shade(vertices: np.ndarray, faces: np.ndarray, normals: np.ndarray | None = None, tints: np.ndarray | None = None) -> np.ndarray:
+    """Flat colour per face (n,3) uint8 from a fixed light; normals are flipped to face the camera. ``tints`` is the colour of
+    each face when the file has them."""
     normal = (face_normals(vertices, faces) if normals is None else normals).copy()
     normal[normal[:, 2] < 0] *= -1.0  # face the camera regardless of winding
     light = LIGHT_CAM / np.linalg.norm(LIGHT_CAM)
     diffuse = np.clip(normal @ light, 0.0, 1.0)
     intensity = AMBIENT + FILL * diffuse
-    return np.clip(BASE_COLOR[None, :] * intensity[:, None], 0, 255).astype(np.uint8)
+    return np.clip((BASE_COLOR[None, :] if tints is None else np.asarray(tints, dtype=float)) * intensity[:, None], 0, 255).astype(np.uint8)
 
 
 CHUNK_PIXELS = 1_000_000  # candidate pixels per numpy batch (bounds the temporaries to ~100 MB)
@@ -208,18 +209,21 @@ def _raster_batch(sel: slice, coef, colors, x0, y0, width, area, size, zbuf, rgb
 
 
 def render(vertices: np.ndarray, faces: np.ndarray, size: int = 512, background=None, *, adaptive: bool = True,
-           max_faces: int = MAX_THUMB_FACES, cull: bool = False, view: str = "iso") -> Image.Image:
+           max_faces: int = MAX_THUMB_FACES, cull: bool = False, view: str = "iso", tints: np.ndarray | None = None) -> Image.Image:
     """Render a mesh to a square RGBA image (transparent unless `background` is an RGB tuple).
 
     `size` is the size for detailed meshes; with `adaptive`, meshes under SMALL_FACES come out at 3/4 of it
     (see choose_quality) and meshes over `max_faces` are decimated first (thumb_mesh). `cull` drops the faces
     that look away from the camera: only safe (and about twice as fast) for a closed, consistently wound mesh.
-    `view` is one of VIEWS (iso is the thumbnail camera; top/front/side... are orthographic axis views)."""
+    `view` is one of VIEWS (iso is the thumbnail camera; top/front/side... are orthographic axis views).
+    `tints` is the colour of each triangle (n,3); a mesh to be decimated is drawn without them."""
     basis = view_basis(view)
     vertices = np.asarray(vertices, dtype=np.float64)
     faces = np.asarray(faces, dtype=np.int64)
     if vertices.size == 0 or faces.size == 0:
         return Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    if len(faces) > max_faces:
+        tints = None
     vertices, faces = thumb_mesh(vertices, faces, max_faces)
     size, supersample = choose_quality(len(faces), size) if adaptive else (size, 2.0)
     inner = int(round(size * supersample))
@@ -229,7 +233,8 @@ def render(vertices: np.ndarray, faces: np.ndarray, size: int = 512, background=
         front = normals[:, 2] > 0
         if front.any():
             faces, normals = faces[front], normals[front]
-    colors = shade(vertices, faces, normals)
+            tints = tints[front] if tints is not None else None
+    colors = shade(vertices, faces, normals, tints)
     pixels = rasterise(screen, faces, colors, inner)
     image = Image.fromarray(pixels, "RGBA").resize((size, size), Image.LANCZOS)
     if background is not None:
@@ -239,9 +244,9 @@ def render(vertices: np.ndarray, faces: np.ndarray, size: int = 512, background=
     return image
 
 
-def render_to_file(vertices: np.ndarray, faces: np.ndarray, path: Path, size: int = 512, cull: bool = False) -> Path:
+def render_to_file(vertices: np.ndarray, faces: np.ndarray, path: Path, size: int = 512, cull: bool = False, tints: np.ndarray | None = None) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    image = render(vertices, faces, size, cull=cull)
+    image = render(vertices, faces, size, cull=cull, tints=tints)
     tmp = path.with_name(f"{path.stem}.{os.getpid()}.tmp.webp")  # per-process name: two workers may render the same sha at once
     image.save(tmp, "WEBP", quality=82, method=4)
     try:

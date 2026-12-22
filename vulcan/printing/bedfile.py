@@ -103,11 +103,12 @@ def _meta(name: str, value: str) -> str:
     return f"<metadata name={quoteattr(name)}>{escape(value)}</metadata>\n"
 
 
-def orca(pieces: list[Placed], title: str, project: dict[str, Any] | None = None, app: str = "BambuStudio-2.3.1") -> dict[str, str]:
-    """The project of OrcaSlicer and Bambu Studio. ``project`` is every setting of the bed, so nothing has to be chosen."""
+def orca(pieces: list[Placed], title: str, project: dict[str, Any] | None = None, app: str = "BambuStudio-2.3.1", bodies=None) -> dict[str, str]:
+    """The project of OrcaSlicer and Bambu Studio. ``project`` is every setting of the bed, so nothing has to be chosen.
+    ``bodies`` gives the bodies of a piece that is not in a file yet."""
     head = f'<model unit="millimeter" xml:lang="en-US" xmlns="{CORE}" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="{PRODUCTION}" requiredextensions="p">\n'
     files, tops, items, settings, instances, assembly, rels, ident = {}, "", "", "", "", "", "", 0
-    loaded = [(piece, list(_bodies(piece))) for piece in pieces]
+    loaded = [(piece, list((bodies or _bodies)(piece))) for piece in pieces]
     first = sum(len(bodies) for _, bodies in loaded) + 1
     for n, (piece, bodies) in enumerate(loaded, 1):
         top, member, meshes, components = first + n - 1, f"3D/Objects/object_{n}.model", "", ""
@@ -141,13 +142,13 @@ def orca(pieces: list[Placed], title: str, project: dict[str, Any] | None = None
     return files
 
 
-def prusa(pieces: list[Placed], title: str, project: dict[str, str] | None = None) -> dict[str, str]:
+def prusa(pieces: list[Placed], title: str, project: dict[str, str] | None = None, bodies=None) -> dict[str, str]:
     """The project of PrusaSlicer."""
     shapes, items, config = "", "", ""
     for n, piece in enumerate(pieces, 1):
         points, faces, paints, volumes, offset, first = [], [], [], "", 0, 0
-        bodies = list(_bodies(piece))
-        for slot, p, f, codes in bodies:
+        own = list((bodies or _bodies)(piece))
+        for slot, p, f, codes in own:
             points.append(p)
             faces.append(f + offset)
             paints += codes
@@ -159,7 +160,7 @@ def prusa(pieces: list[Placed], title: str, project: dict[str, str] | None = Non
         middle = np.append((whole.min(axis=0)[:2] + whole.max(axis=0)[:2]) / 2, 0.0)
         shapes += f'<object id="{n}" name={quoteattr(piece.name)} type="model">{_xml(whole - middle, np.vstack(faces), paints, "slic3rpe:mmu_segmentation")}</object>\n'
         items += f'<item objectid="{n}" transform="1 0 0 0 1 0 0 0 1 {middle[0]:.6g} {middle[1]:.6g} 0" printable="1"/>\n'
-        config += (f' <object id="{n}" instances_count="1">\n  <metadata type="object" key="name" value={quoteattr(piece.name)}/>\n  <metadata type="object" key="extruder" value="{bodies[0][0]}"/>\n'
+        config += (f' <object id="{n}" instances_count="1">\n  <metadata type="object" key="name" value={quoteattr(piece.name)}/>\n  <metadata type="object" key="extruder" value="{own[0][0]}"/>\n'
                    + "".join(f'  <metadata type="object" key="{k}" value={quoteattr(str(v))}/>\n' for k, v in piece.settings.items()) + volumes + " </object>\n")
     files = {"3D/3dmodel.model": HEAD + f'<model unit="millimeter" xml:lang="en-US" xmlns="{CORE}" xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06">\n' + _meta("slic3rpe:Version3mf", "1")
              + _meta("slic3rpe:MmPaintingVersion", "1") + _meta("Title", title) + _meta("Application", "Vulcan's Hoard") + f"<resources>\n{shapes}</resources>\n<build>\n{items}</build>\n</model>\n",

@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import print_weight
-from ..printing import family as print_family
+from ..printing import colours, family as print_family
 from ..hoard_link import fam_materials as fm
 from ..hoard_link.atomic import write_bytes_atomic
 
@@ -108,6 +108,13 @@ class Things:
             return target
         from ..geometry import _load
 
+        if suffix == "glb" and source.suffix.lower() == ".3mf":
+            from .. import figure
+
+            skin = figure.read(source)
+            if skin.colours is not None:
+                write_bytes_atomic(target, figure.as_glb(skin))
+                return target
         mesh = _load(source).copy()
         if suffix == "glb":
             mesh.apply_transform([[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0], [0, 0, 0, 1]])
@@ -117,10 +124,24 @@ class Things:
         write_bytes_atomic(target, _bytes(mesh.export(file_type=suffix)))
         return target
 
+    def poster(self, source: Path, stem: str):
+        """A small picture of a mesh in its colours, or None when it cannot be drawn. Kept per version of the file."""
+        info = source.stat()
+        target = self.exports() / f"{re.sub(r'[^\w-]+', '-', stem).strip('-')[:60] or 'model'}-{hashlib.sha256(f'{source}|{info.st_mtime_ns}|{info.st_size}'.encode()).hexdigest()[:10]}.webp"
+        if not target.is_file():
+            from ..figure import poster
+
+            try:
+                poster(source, target)
+            except Exception:  # noqa: BLE001 - the picture it was made from does as well
+                return None
+        return target
+
     def shown(self, source: Path, stem: str, *, size=None, image=None):
-        """The mesh block of a preview: the GLB as it is when it is light, else a light STL."""
+        """The mesh block of a preview: the GLB as it is when it is light, a painted 3MF in its colours, else a light STL."""
         try:
-            path = source if source.suffix.lower() == ".glb" and source.stat().st_size <= LIGHT_BYTES else self.converted(source, "mesh/stl", stem)
+            as_is = source.suffix.lower() == ".glb" and source.stat().st_size <= LIGHT_BYTES
+            path = source if as_is else self.converted(source, "mesh/glb" if len(colours.read(source)) > 1 else "mesh/stl", stem)
         except Exception:  # noqa: BLE001 - a mesh that cannot be read still shows its picture and its facts
             return fm.image(image) if image else None
         return fm.mesh(path, size_mm=size, image=image)
@@ -332,7 +353,7 @@ class Generations:
     def preview(self, ident):
         for job in self._rows(ident):
             mesh, picture = self._mesh(job), self._picture(job)
-            return [b for b in (self.home.shown(mesh, job["title"], image=picture) if mesh else None,
+            return [b for b in (self.home.shown(mesh, job["title"], image=self.home.poster(mesh, job["title"]) or picture) if mesh else None,
                                 fm.image(picture, job["title"]) if picture else None,
                                 fm.facts([(("Creado", "Created"), _day(job["created"])), (("Origen", "Made from"), job["kind"])])) if b]
         return None

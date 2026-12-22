@@ -198,6 +198,14 @@
         {"type": ["mesh/stl", "mesh/3mf", "mesh/obj", "mesh/glb"], "into": "model", "id": "model_variant", "tool": "model_import_file", "args": {"path": "$path", "source_ref": "$uri?", "variant_of": "$into"},
           "gives": {"kind": "model", "id": "id", "title": "name", "revision": "sha256"},
           "does": {"es": "Añade la malla como variante de la pieza", "en": "Adds the mesh as a variant of the part"}, "time": "seconds"},
+        {"type": ["mesh/glb", "mesh/obj", "mesh/3mf", "mesh/stl"], "tool": "model_prepare_figure", "args": {"path": "$path", "title": "$title?", "source_ref": "$uri?"},
+          "gives": {"kind": "model", "id": "id", "title": "name", "revision": "sha256", "formats": ["mesh/3mf", "mesh/stl", "mesh/glb", "mesh/obj", "image/png"]},
+          "asks": [{"arg": "height_mm", "label": {"es": "Alto en mm", "en": "Height in mm"}, "required": false, "default": 80}, {"arg": "colours", "label": {"es": "Colores", "en": "Colours"}, "required": false, "default": 4},
+                   {"arg": "base", "label": {"es": "Peana", "en": "Base"}, "required": false, "options": [{"value": "round", "label": {"es": "Con peana", "en": "With a base"}}, {"value": "none", "label": {"es": "Sin peana", "en": "Without a base"}}]}],
+          "does": {"es": "Prepara la figura para imprimir a color: a su altura, cerrada y con peana", "en": "Gets the figure ready to print in colour: at its height, closed and on a base"}, "time": "minutes", "quality": "good"},
+        {"type": ["mesh/glb", "mesh/obj", "mesh/3mf", "mesh/stl"], "tool": "model_picture", "args": {"path": "$path", "title": "$title?"}, "gives": {"type": "image/png", "path": "path"},
+          "asks": [{"arg": "view", "label": {"es": "Vista", "en": "View"}, "required": false, "default": "portrait", "options": [{"value": "portrait", "label": {"es": "De tres cuartos", "en": "Three quarters"}}, {"value": "front", "label": {"es": "De frente", "en": "From the front"}}, {"value": "side", "label": {"es": "De perfil", "en": "In profile"}}, {"value": "back", "label": {"es": "De espaldas", "en": "From behind"}}, {"value": "top", "label": {"es": "Desde arriba", "en": "From above"}}]}],
+          "does": {"es": "Hace un render del modelo con sus colores", "en": "Makes a render of the model in its colours"}, "time": "minutes", "quality": "good"},
         {"type": ["image/svg", "image/png", "image/jpeg", "image/webp"], "tool": "vulcan_silhouette_from_image", "args": {"path": "$path", "title": "$title?"},
           "gives": {"kind": "silhouette", "id": "id", "title": "title"},
           "asks": [{"arg": "size_mm", "label": {"es": "Lado mayor en mm", "en": "Longest side in mm"}, "required": false}, {"arg": "thickness_mm", "label": {"es": "Grosor en mm", "en": "Thickness in mm"}, "required": false}],
@@ -228,8 +236,11 @@
       "delivers": [
         {"kind": "model", "tool": "model_simplify", "args": {"id": "$id", "ratio": 0.3}, "gives": {"kind": "model", "id": "id", "title": "name"},
           "does": {"es": "Hace una copia más ligera, con el error medido", "en": "Makes a lighter copy, with the error measured"}, "time": "seconds", "quality": "good"},
+        {"kind": "model", "tool": "model_picture", "args": {"id": "$id"}, "gives": {"type": "image/png", "path": "path"},
+          "asks": [{"arg": "view", "label": {"es": "Vista", "en": "View"}, "required": false, "default": "portrait", "options": [{"value": "portrait", "label": {"es": "De tres cuartos", "en": "Three quarters"}}, {"value": "front", "label": {"es": "De frente", "en": "From the front"}}, {"value": "side", "label": {"es": "De perfil", "en": "In profile"}}, {"value": "back", "label": {"es": "De espaldas", "en": "From behind"}}, {"value": "top", "label": {"es": "Desde arriba", "en": "From above"}}]}],
+          "does": {"es": "Hace la foto o el render de la pieza, con sus colores", "en": "Makes the photo or the render of the part, in its colours"}, "time": "minutes", "quality": "good"},
         {"kind": "model", "tool": "model_look", "args": {"id": "$id", "views": ["iso", "top", "front", "side"], "size": 512}, "gives": {"type": "image/png", "path": "image_path"},
-          "does": {"es": "Saca cuatro vistas de la pieza en una imagen", "en": "Draws four views of the part in one picture"}, "time": "seconds"}
+          "does": {"es": "Dibuja la pieza desde cuatro lados", "en": "Draws the part from four sides"}, "time": "seconds"}
       ]
     },
     "handoffs": [
