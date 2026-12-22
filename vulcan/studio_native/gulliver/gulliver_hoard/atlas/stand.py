@@ -145,7 +145,7 @@ def pedestal(outline: Any, style: str, sea_z: float, title: str, subtitle: str, 
             layers.append(S.prism(out(LIP + (FLANGE - LIP) * (1 - u) ** 1.8), FOOT - 0.01, FOOT + (plinth - FOOT) * u))
     base, letters, foot = S.union(layers), S.EMPTY, flange
     if title:
-        made = plate(title, subtitle, mm_per_km, nozzle, floor, min(W * 0.94, 190.0) if W > 60 else W + 8, big=min(12.0, max(4.6, W * 0.05)),
+        made = plate(title, subtitle, mm_per_km, nozzle, floor, min(W * 0.66, 170.0) if W > 90 else min(W * 0.94, 60.0) if W > 60 else W + 8, big=min(10.0, max(4.2, W * 0.037)),
                      high=None)
         if made:
             desk, art, desk_foot, high = made
@@ -163,7 +163,7 @@ def pedestal(outline: Any, style: str, sea_z: float, title: str, subtitle: str, 
                 under = under[np.isfinite(under)]
                 if not len(under):
                     continue
-                score = (under.max() - under.min()) * 1.0 + (under.min() - np.nanmin(low_y)) * 0.35 + abs(cx - (minx + maxx) / 2) * 0.12
+                score = (under.max() - under.min()) * 1.0 + (under.min() - np.nanmin(low_y)) * 0.35 + abs(cx - (minx + maxx) / 2) * 0.05
                 if best is None or score < best[0]:
                     best = (score, float(cx), float(under.min()), float(under.max()))
             if best:

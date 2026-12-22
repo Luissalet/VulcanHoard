@@ -13,13 +13,14 @@ from shapely import affinity
 from . import text as T
 
 SEA = {"ocean", "sea", "bay", "strait"}
-# kind -> (how much it matters, size against the smallest legible letter, how far it may wander in mm)
+# kind -> (how much it matters, size against the smallest legible letter, how far it may wander in mm). A town is on the map to be named:
+# it chooses before a delta or a pass does.
 KINDS = {
     "ocean": (5.0, 1.75, 90), "sea": (4.6, 1.55, 70), "bay": (3.2, 1.15, 24), "strait": (3.0, 1.1, 22), "continent": (0.0, 1.5, 40),
     "range": (4.0, 1.25, 36), "realm": (3.4, 1.3, 26), "forest": (2.9, 1.1, 16), "desert": (3.0, 1.15, 18), "isle": (2.2, 1.0, 12),
     "lake": (1.7, 1.0, 12), "marsh": (2.0, 1.0, 12), "plain": (1.8, 1.05, 16), "valley": (1.6, 1.0, 12), "cape": (1.3, 1.0, 10), "peak": (1.5, 1.0, 9),
     "volcano": (1.9, 1.0, 9), "painted:water": (4.8, 1.4, 16), "painted:range": (4.5, 1.25, 26), "painted:region": (4.5, 1.3, 26),
-    "painted:settlement": (4.0, 1.0, 4), "painted:note": (3.0, 1.0, 4), "capital": (4.4, 1.12, 0), "city": (3.1, 1.0, 0), "town": (2.1, 1.0, 0),
+    "painted:settlement": (4.0, 1.0, 4), "painted:note": (3.0, 1.0, 4), "capital": (5.2, 1.12, 0), "city": (4.7, 1.0, 0), "town": (3.3, 1.0, 0),
     "village": (0.9, 1.0, 0),
 }
 
@@ -94,7 +95,7 @@ def place_names(items: list[dict[str, Any]], land: Canvas, sea: Canvas, *, cap: 
             r = item.get("radius")
             if r is not None:                                    # a settlement: beside it, the nearest side that is free
                 spots = []
-                for d in (r + 0.9, r + 2.0):
+                for d in (r + 0.9, r + 2.0, r + 3.6):
                     spots += [(item["x"] + d + w / 2, item["y"], 0.0), (item["x"] - d - w / 2, item["y"], 0.12), (item["x"], item["y"] + d + h / 2, 0.08),
                               (item["x"], item["y"] - d - h / 2, 0.10), (item["x"] + d * 0.7 + w / 2, item["y"] + d * 0.7 + h / 3, 0.05),
                               (item["x"] + d * 0.7 + w / 2, item["y"] - d * 0.7 - h / 3, 0.05), (item["x"] - d * 0.7 - w / 2, item["y"] + d * 0.7 + h / 3, 0.15),
