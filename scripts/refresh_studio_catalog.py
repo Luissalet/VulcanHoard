@@ -1,4 +1,4 @@
-"""Refresh the library entries and publish the timeout extension in the cold schemas."""
+"""Refresh the library and terrain entries and publish the timeout extension in the cold schemas."""
 import json
 import sys
 from pathlib import Path
@@ -7,6 +7,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vulcan.agent_tools import tool_catalog  # noqa: E402
+from vulcan.studio_native.gulliver.gulliver_hoard.agent_tools import tool_catalog as terrain_catalog  # noqa: E402
+
+
+def refresh_terrain(rows):
+    """The terrain module's own schemas, in its own order, where its entries already stand."""
+    known = {row["native_name"]: row for row in rows if row["module"] == "gulliver"}
+    first = min(index for index, row in enumerate(rows) if row["module"] == "gulliver")
+    fresh = [{**known.get(tool["name"], {}), "module": "gulliver", "native_name": tool["name"], **tool, "name": f"gulliver_{tool['name']}"}
+             for tool in terrain_catalog()]
+    others = [row for row in rows if row["module"] != "gulliver"]
+    return others[:first] + fresh + others[first:]
 
 
 def main():
@@ -25,7 +36,7 @@ def main():
             refreshed.append({**library.get(name, {}), "module": "library", "native_name": name, **tool})
             if name in library and index != last:
                 break
-    rows = refreshed
+    rows = refresh_terrain(refreshed)
     for row in rows:
         if "x-timeout-s" in row:
             row["inputSchema"]["x-timeout-s"] = row["x-timeout-s"]

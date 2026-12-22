@@ -232,6 +232,9 @@ class Services:
     def update(self, pid: str, *, name: Optional[str] = None, values: Optional[dict[str, Any]] = None, preset: str = "",
                place: Optional[str] = None, build_now: bool = False) -> dict[str, Any]:
         rec = self.projects.get(pid)
+        if rec.get("kind") == "world":
+            from .atlas import service as atlas
+            return atlas.update(self, rec, name=name, values=values, build_now=build_now)
         changes: dict[str, Any] = {}
         if name is not None and name.strip():
             changes["name"] = name.strip()[:120]
@@ -252,6 +255,9 @@ class Services:
         active = self.jobs.active_for(pid)
         if active and (active.state == "queued" or active.inputs in (None, rec["params"])):
             return active.to_dict(log=False)
+        if rec.get("kind") == "world":
+            from .atlas import service as atlas
+            return atlas.start(self, rec)
         # A build already running with older settings: queue another one after it so the change is built too.
         params = ModelParams(**rec["params"])
         if params.estimated_cells() > MAX_CELLS:
@@ -326,6 +332,8 @@ class Services:
         for t in report.get("tiles") or []:
             for kind in ("stl", "3mf"):
                 files.append({"kind": f"tile-{kind}", "tile": t["id"], "name": t[kind], "path": str(folder / t[kind]), "url": base + t[kind] + q})
+        for extra in report.get("extras") or []:
+            files.append({"kind": "extra-stl", "name": extra["stl"], "path": str(folder / extra["stl"]), "url": base + extra["stl"] + q})
         for name in ("assembly-es.html", "assembly-en.html", "assembly-map.svg"):
             if (folder / name).is_file():
                 files.append({"kind": "assembly", "name": name, "path": str(folder / name), "url": base + name + q,
@@ -441,6 +449,8 @@ class Services:
         ``apply`` changes the parameters and rebuilds, keeping the current build to compare with."""
         rec = self.projects.get(pid)
         report = self.projects.report(pid) or {}
+        if rec.get("kind") == "world":
+            raise GulliverError("invalid", "A model of an invented map has no automatic fixes.", "Change its parameters with world_model_update.")
         fixes = list((report.get("printability") or {}).get("fixes") or [])
         if only:
             unknown = sorted(set(only) - {f["param"] for f in fixes})

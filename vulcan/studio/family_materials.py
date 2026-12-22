@@ -498,7 +498,7 @@ class Terrains:
             formats = [f for f, k in (("mesh/3mf", "3mf"), ("mesh/stl", "stl"), ("mesh/glb", "glb"), ("image/png", "thumb")) if self._path(folder, report, k)]
             if not formats:                                                 # being built, or never built
                 continue
-            words = [report.get("scale") or "", _size(report.get("size_mm"))]
+            words = [report.get("scale") or "", _size(report.get("size_mm")), f"{report['pieces']} piezas" if (report.get("pieces") or 1) > 1 else ""]
             out.append(fm.thing("terrain", r["id"], r.get("name"), updated=r.get("updated"), created=r.get("created"), formats=formats,
                                 revision=_digest(r["id"], (r.get("build") or {}).get("id")), summary=", ".join(w for w in words if w)))
         return out
@@ -516,6 +516,8 @@ class Terrains:
             return [b for b in (fm.image(picture, r.get("name") or "") if picture else None,
                                 fm.mesh(source, size_mm=report.get("size_mm"), image=picture) if source else None,
                                 fm.facts([(("Lugar", "Place"), r.get("place")), (("Escala", "Scale"), report.get("scale")), (("Medidas", "Size"), _size(report.get("size_mm"))),
+                                          (("Piezas", "Pieces"), report.get("pieces") if (report.get("pieces") or 1) > 1 else None),
+                                          (("Relieve", "Relief"), report.get("exaggeration") and f"× {report['exaggeration']:g}".replace(".", ",")),
                                           (("Peso impreso", "Printed weight"), weight and f"≈ {weight:.0f} g PLA")])) if b]
         return None
 

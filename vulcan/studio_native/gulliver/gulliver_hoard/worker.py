@@ -16,6 +16,11 @@ from .errors import Cancelled, GulliverError
 def child_main(q: Any, args: dict[str, Any]) -> None:
     """Entry point of the build process (top level, so the spawn start method can import it)."""
     try:
+        if args.get("kind") == "world":
+            from .atlas.service import make
+
+            q.put(("done", make(args, progress=lambda fraction, message: q.put(("progress", fraction, message)))))
+            return
         from .mesh.build import build
         from .outputs import write_outputs
         from .params import ModelParams

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import math
 from pathlib import Path
 
@@ -38,8 +39,17 @@ TOOLS = [
          "place": {"description": "GeoJSON (feature, collection or geometry) or an object with name, lat and lon."}, "title": {"type": "string", "maxLength": 200},
          "width_m": {"type": "number", "minimum": 100, "maximum": 100000, "description": "Side of the area. Defaults to the size of the shape, at least 1000 m."}}, "required": ["place"]},
      "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": True}},
+    {"name": "vulcan_model_from_map",
+     "description": "Make a printable model of an invented map from its relief file (write): a build job. Keywords: maqueta del mundo de una novela.\n"
+                    "Relief, coasts, rivers, woods, walled towns, names, the journey so far and clouds over the unknown, cut to the bed and split by colour. "
+                    "Follow it with gulliver_job_get; change it with gulliver_world_model_update. Turns the terrain module on. Works offline.\n"
+                    "Sinónimos: imprimir un mapa de fantasía, isla en 3D, hexágonos de un mapa.",
+     "inputSchema": {"type": "object", "properties": {
+         "path": {"type": "string", "description": "Absolute path of the relief map (JSON, hoard-relief-map)."}, "title": {"type": "string", "maxLength": 120},
+         "params": {"type": "object", "description": "Only what should differ from the defaults: size_mm, base, theme, names, trail, fog, tiles... (gulliver_world_model_options)."}},
+         "required": ["path"]},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False}},
 ]
-NAMES = {tool["name"]: module for tool, module in zip(TOOLS, ("plato", "daedalus", "gulliver"))}
 
 
 def _picture(args, extra=()) -> Path:
@@ -157,8 +167,30 @@ async def terrain_from_place(module, args, port) -> dict:
             "url": object_url("gulliver", model["id"])}
 
 
-WORK = {"plato": silhouette_from_image, "daedalus": model_from_image, "gulliver": terrain_from_place}
+async def model_from_map(module, args, port) -> dict:
+    path = Path(str(args.get("path") or "")).expanduser()
+    if not path.is_absolute() or not path.is_file():
+        raise HTTPException(400, f"The file does not exist: {path}")
+    params = args.get("params") or {}
+    if not isinstance(params, dict):
+        raise HTTPException(400, "params must be an object.")
+    # what a map says of its own model (the recipe chosen beside it) counts, and what is asked here counts more
+    try:
+        own = json.loads(path.read_text(encoding="utf-8")).get("model") or {}
+    except (OSError, ValueError, AttributeError):
+        own = {}
+    made = await _ask(module, port, "POST", "/api/agent/call", json={"name": "world_model_create", "arguments": {
+        "path": str(path), "name": str(args.get("title") or "").strip()[:120], "params": {**(own if isinstance(own, dict) else {}), **params}, "build": True}})
+    job = made.get("job") or {}
+    return {"ok": True, "id": made["id"], "title": made.get("name"), "job": job.get("id") if isinstance(job, dict) else job, "uri": f"hoard://vulcan/terrain/{made['id']}",
+            "url": object_url("gulliver", made["id"])}
+
+
+WORK = {"vulcan_silhouette_from_image": ("plato", silhouette_from_image), "vulcan_model_from_image": ("daedalus", model_from_image),
+        "vulcan_terrain_from_place": ("gulliver", terrain_from_place), "vulcan_model_from_map": ("gulliver", model_from_map)}
+NAMES = {name: module for name, (module, _work) in WORK.items()}
 
 
 async def run(name, modules, args, port) -> dict:
-    return await WORK[NAMES[name]](modules[NAMES[name]], args, port)
+    module, work = WORK[name]
+    return await work(modules[module], args, port)

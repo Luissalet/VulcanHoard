@@ -59,6 +59,9 @@ PART_COLORS = {
     "snow": "#F7F7F4",
     "frame": "#3A3A3A",
     "towers": "#9CC6E0",
+    # models of invented maps (atlas/): their own parts, coloured by the theme of each model
+    "land": "#C4AE7C", "woods": "#4C6B3C", "sand": "#D9C68F", "towns": "#F4F2EC", "roofs": "#A8452F", "borders": "#A8452F", "names": "#F4F2EC", "numbers": "#F4F2EC",
+    "trail": "#A8452F", "fog": "#F4F2EC", "base": "#2B2724", "title": "#F4F2EC",
 }
 # Palettes: the colour of every part, as the slicer and the viewer show it (the filaments are still chosen in the slicer).
 # classic: the original muted map; sand: warm sand ground, white streets and buildings, bright green, light blue water;
@@ -103,6 +106,9 @@ PART_LABELS = {
     "snow": ("Nieve", "Snow"),
     "frame": ("Marco", "Frame"),
     "towers": ("Torres", "Towers"),
+    "land": ("Tierra", "Land"), "woods": ("Bosques", "Woods"), "sand": ("Arena", "Sand"), "towns": ("Ciudades", "Towns"), "roofs": ("Tejados", "Roofs"),
+    "borders": ("Fronteras", "Borders"), "names": ("Nombres", "Names"), "numbers": ("Capítulos", "Chapters"), "trail": ("Viaje", "Journey"), "fog": ("Niebla", "Fog"),
+    "base": ("Peana", "Base"), "title": ("Título", "Title"),
 }
 SKIN_MM = 0.6                 # thickness of a colour layer on top of the terrain
 BRIDGE_DECK_MM = 0.5          # thickness of a bridge deck over its arches

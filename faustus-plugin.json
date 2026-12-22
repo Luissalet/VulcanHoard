@@ -189,7 +189,11 @@
         {"type": ["text/plain", "text/markdown"], "tool": "cad_from_text", "args": {"description": "$text", "name": "$title?"},
           "gives": {"kind": "model", "id": "id", "title": "name"},
           "does": {"es": "Diseña la pieza que describe el texto, con medidas editables", "en": "Designs the part the text describes, with editable dimensions"}, "time": "minutes", "needs": ["model"], "quality": "guess"},
-        {"type": "place", "tool": "vulcan_terrain_from_place", "args": {"place": "$json", "title": "$title?"},
+        {"type": "place/relief", "tool": "vulcan_model_from_map", "args": {"path": "$path", "title": "$title?"},
+          "gives": {"kind": "terrain", "id": "id", "title": "title"},
+          "wait": {"job": "job", "tool": "gulliver_job_get", "args": {"job_id": "$job"}, "state": "state", "done": ["done"], "failed": ["failed", "error", "cancelled", "lost"], "every_s": 5},
+          "does": {"es": "Hace una maqueta del mapa para imprimir, con su relieve, sus ciudades y sus nombres", "en": "Makes a printable model of the map, with its relief, its towns and its names"}, "time": "minutes"},
+        {"type": ["place/geojson", "place/json", "place/gpx"], "tool": "vulcan_terrain_from_place", "args": {"place": "$json", "title": "$title?"},
           "gives": {"kind": "terrain", "id": "id", "title": "title"},
           "wait": {"job": "job", "tool": "gulliver_job_get", "args": {"job_id": "$job"}, "state": "state", "done": ["done"], "failed": ["failed", "error", "cancelled"], "every_s": 5},
           "does": {"es": "Hace una maqueta del lugar para imprimir", "en": "Makes a printable model of the place"}, "time": "minutes", "needs": ["internet"], "quality": "good"}

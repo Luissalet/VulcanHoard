@@ -4686,10 +4686,12 @@
         "model_id"
       ],
       "title": "AssemblyExportArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 600.0
     },
     "module": "gulliver",
-    "native_name": "model_assembly_export"
+    "native_name": "model_assembly_export",
+    "x-timeout-s": 600.0
   },
   {
     "name": "gulliver_print_profiles",
@@ -6397,10 +6399,12 @@
         }
       },
       "title": "CheckArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 300.0
     },
     "module": "gulliver",
-    "native_name": "area_check"
+    "native_name": "area_check",
+    "x-timeout-s": 300.0
   },
   {
     "name": "gulliver_presets_get",
@@ -7769,10 +7773,1292 @@
         }
       },
       "title": "CreateArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 600.0
     },
     "module": "gulliver",
-    "native_name": "model_create"
+    "native_name": "model_create",
+    "x-timeout-s": 600.0
+  },
+  {
+    "module": "gulliver",
+    "native_name": "world_model_create",
+    "name": "gulliver_world_model_create",
+    "description": "Create a model of an invented map (relief map file) and build it. Maqueta de un mundo inventado.\nThe map comes from the app that owns it: relief, coasts, rivers, towns, roads, names, and optionally the journey so far and what is still unknown (clouds). params: size_mm, relief_mm, forests, river_detail, roads, borders, places, names (raised|engraved), compass, base (plinth|frame|none), title, subtitle, trail (cord|pins|both), fog, theme, max_colors, tiles (auto cuts to the bed), joint (keys|pins). job_get follows the build; the report has size, pieces, grams and print checks.\nSinónimos: mapa de fantasía en 3d, imprimir mapa de la novela, isla, hexágonos, mundo, reino, niebla, viaje de los personajes",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "draftSafeHint": true
+    },
+    "inputSchema": {
+      "$defs": {
+        "Filament": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "default": "PLA",
+              "maxLength": 100,
+              "title": "Name",
+              "type": "string"
+            },
+            "density_g_cm3": {
+              "default": 1.24,
+              "exclusiveMinimum": 0,
+              "maximum": 20,
+              "title": "Density G Cm3",
+              "type": "number"
+            },
+            "price_per_kg": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Price Per Kg"
+            },
+            "color": {
+              "default": "",
+              "pattern": "^(#[0-9a-fA-F]{6})?$",
+              "title": "Color",
+              "type": "string"
+            }
+          },
+          "title": "Filament",
+          "type": "object"
+        },
+        "PrintProfile": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "default": "",
+              "maxLength": 40,
+              "title": "Id",
+              "type": "string"
+            },
+            "name": {
+              "default": "Mi impresora",
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "bed_x_mm": {
+              "default": 256,
+              "maximum": 2000,
+              "minimum": 20,
+              "title": "Bed X Mm",
+              "type": "number"
+            },
+            "bed_y_mm": {
+              "default": 256,
+              "maximum": 2000,
+              "minimum": 20,
+              "title": "Bed Y Mm",
+              "type": "number"
+            },
+            "nozzle_mm": {
+              "default": 0.4,
+              "maximum": 1.2,
+              "minimum": 0.1,
+              "title": "Nozzle Mm",
+              "type": "number"
+            },
+            "filament": {
+              "$ref": "#/$defs/Filament"
+            },
+            "filaments": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Filament"
+              },
+              "description": "Optional material and colour per part.",
+              "title": "Filaments",
+              "type": "object"
+            },
+            "infill_pct": {
+              "default": 15,
+              "maximum": 100,
+              "minimum": 0,
+              "title": "Infill Pct",
+              "type": "number"
+            },
+            "shell_mm": {
+              "default": 0.9,
+              "maximum": 10,
+              "minimum": 0.1,
+              "title": "Shell Mm",
+              "type": "number"
+            },
+            "currency": {
+              "default": "EUR",
+              "pattern": "^[A-Za-z]{3}$",
+              "title": "Currency",
+              "type": "string"
+            },
+            "archived": {
+              "default": false,
+              "title": "Archived",
+              "type": "boolean"
+            }
+          },
+          "title": "PrintProfile",
+          "type": "object"
+        },
+        "WorldPatch": {
+          "additionalProperties": false,
+          "properties": {
+            "size_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Longest side of the map itself, without its base.",
+              "title": "Size Mm"
+            },
+            "relief_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Height of the highest ground above the sea; 0 chooses it from the size and the mountains.",
+              "title": "Relief Mm"
+            },
+            "detail_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Size of a terrain cell.",
+              "title": "Detail Mm"
+            },
+            "base_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Solid ground under the sea.",
+              "title": "Base Mm"
+            },
+            "forests": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Woods as small trees.",
+              "title": "Forests"
+            },
+            "tree_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Width of a tree.",
+              "title": "Tree Mm"
+            },
+            "rivers": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rivers"
+            },
+            "river_detail": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "0 only the great rivers, 1 every stream that fits.",
+              "title": "River Detail"
+            },
+            "roads": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Roads"
+            },
+            "borders": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Borders"
+            },
+            "places": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "auto",
+                    "all",
+                    "towns",
+                    "cities",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Which settlements stand on the model; auto lets villages in where there is room.",
+              "title": "Places"
+            },
+            "names": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "raised",
+                    "engraved",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Names"
+            },
+            "name_size_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Height of the capitals of the names; 0 the smallest that prints well.",
+              "title": "Name Size Mm"
+            },
+            "sea_lines": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Lines that follow the coast on the water.",
+              "title": "Sea Lines"
+            },
+            "compass": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Compass"
+            },
+            "base": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "plinth",
+                    "frame",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "plinth: a stepped base with the title on a slope in front; frame: a border; none: the bare piece.",
+              "title": "Base"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Empty: the title of the map.",
+              "title": "Title"
+            },
+            "subtitle": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Null: the subtitle of the map or its scale.",
+              "title": "Subtitle"
+            },
+            "scale_bar": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Scale Bar"
+            },
+            "trail": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cord",
+                    "pins",
+                    "both",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The way travelled so far: a raised cord, holes with flags to stick in, or both.",
+              "title": "Trail"
+            },
+            "fog": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Clouds over what the story has not shown yet.",
+              "title": "Fog"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "mono",
+                    "color"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "color: one part per filament; mono: a single solid.",
+              "title": "Color"
+            },
+            "theme": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "natural",
+                    "antique",
+                    "winter",
+                    "desert",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Theme"
+            },
+            "max_colors": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "At most this many filaments; parts share the nearest colour.",
+              "title": "Max Colors"
+            },
+            "nozzle_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Nozzle Mm"
+            },
+            "layer_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Layer Mm"
+            },
+            "tiles": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "auto",
+                    "one"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "auto: cut into pieces that fit the bed; one: a single piece.",
+              "title": "Tiles"
+            },
+            "joint": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "keys",
+                    "pins",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "How pieces hold together: printed keys pressed in from below, holes for filament pins, or nothing.",
+              "title": "Joint"
+            },
+            "expand": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Hexagons: key pockets on the free sides too, to add more hexagons later.",
+              "title": "Expand"
+            },
+            "fit_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Clearance of keys, pins and flags, per side.",
+              "title": "Fit Mm"
+            },
+            "print_profile": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PrintProfile"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "WorldPatch",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "path": {
+          "default": "",
+          "description": "The relief map file (JSON, hoard-relief-map) another app exported.",
+          "maxLength": 1000,
+          "title": "Path",
+          "type": "string"
+        },
+        "map": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The same map inline, instead of path.",
+          "title": "Map"
+        },
+        "name": {
+          "default": "",
+          "description": "Name; empty = the title of the map.",
+          "maxLength": 120,
+          "title": "Name",
+          "type": "string"
+        },
+        "params": {
+          "$ref": "#/$defs/WorldPatch",
+          "description": "Only what should differ from the defaults (world_model_options lists them)."
+        },
+        "build": {
+          "default": true,
+          "description": "Start building right away (a job).",
+          "title": "Build",
+          "type": "boolean"
+        }
+      },
+      "title": "WorldCreateArgs",
+      "type": "object",
+      "x-timeout-s": 600.0
+    },
+    "x-timeout-s": 600.0
+  },
+  {
+    "module": "gulliver",
+    "native_name": "world_model_update",
+    "name": "gulliver_world_model_update",
+    "description": "Change a model of an invented map or give it a newer map, and rebuild. Rehacer la maqueta del mundo.\nSame model, same parameters, new ground: the previous build is kept (model_builds, model_compare).\nSinónimos: actualizar maqueta, el mapa ha cambiado, otro capítulo",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "draftSafeHint": true
+    },
+    "inputSchema": {
+      "$defs": {
+        "Filament": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "default": "PLA",
+              "maxLength": 100,
+              "title": "Name",
+              "type": "string"
+            },
+            "density_g_cm3": {
+              "default": 1.24,
+              "exclusiveMinimum": 0,
+              "maximum": 20,
+              "title": "Density G Cm3",
+              "type": "number"
+            },
+            "price_per_kg": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Price Per Kg"
+            },
+            "color": {
+              "default": "",
+              "pattern": "^(#[0-9a-fA-F]{6})?$",
+              "title": "Color",
+              "type": "string"
+            }
+          },
+          "title": "Filament",
+          "type": "object"
+        },
+        "PrintProfile": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "default": "",
+              "maxLength": 40,
+              "title": "Id",
+              "type": "string"
+            },
+            "name": {
+              "default": "Mi impresora",
+              "maxLength": 100,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            },
+            "bed_x_mm": {
+              "default": 256,
+              "maximum": 2000,
+              "minimum": 20,
+              "title": "Bed X Mm",
+              "type": "number"
+            },
+            "bed_y_mm": {
+              "default": 256,
+              "maximum": 2000,
+              "minimum": 20,
+              "title": "Bed Y Mm",
+              "type": "number"
+            },
+            "nozzle_mm": {
+              "default": 0.4,
+              "maximum": 1.2,
+              "minimum": 0.1,
+              "title": "Nozzle Mm",
+              "type": "number"
+            },
+            "filament": {
+              "$ref": "#/$defs/Filament"
+            },
+            "filaments": {
+              "additionalProperties": {
+                "$ref": "#/$defs/Filament"
+              },
+              "description": "Optional material and colour per part.",
+              "title": "Filaments",
+              "type": "object"
+            },
+            "infill_pct": {
+              "default": 15,
+              "maximum": 100,
+              "minimum": 0,
+              "title": "Infill Pct",
+              "type": "number"
+            },
+            "shell_mm": {
+              "default": 0.9,
+              "maximum": 10,
+              "minimum": 0.1,
+              "title": "Shell Mm",
+              "type": "number"
+            },
+            "currency": {
+              "default": "EUR",
+              "pattern": "^[A-Za-z]{3}$",
+              "title": "Currency",
+              "type": "string"
+            },
+            "archived": {
+              "default": false,
+              "title": "Archived",
+              "type": "boolean"
+            }
+          },
+          "title": "PrintProfile",
+          "type": "object"
+        },
+        "WorldPatch": {
+          "additionalProperties": false,
+          "properties": {
+            "size_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Longest side of the map itself, without its base.",
+              "title": "Size Mm"
+            },
+            "relief_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Height of the highest ground above the sea; 0 chooses it from the size and the mountains.",
+              "title": "Relief Mm"
+            },
+            "detail_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Size of a terrain cell.",
+              "title": "Detail Mm"
+            },
+            "base_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Solid ground under the sea.",
+              "title": "Base Mm"
+            },
+            "forests": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Woods as small trees.",
+              "title": "Forests"
+            },
+            "tree_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Width of a tree.",
+              "title": "Tree Mm"
+            },
+            "rivers": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Rivers"
+            },
+            "river_detail": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "0 only the great rivers, 1 every stream that fits.",
+              "title": "River Detail"
+            },
+            "roads": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Roads"
+            },
+            "borders": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Borders"
+            },
+            "places": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "auto",
+                    "all",
+                    "towns",
+                    "cities",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Which settlements stand on the model; auto lets villages in where there is room.",
+              "title": "Places"
+            },
+            "names": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "raised",
+                    "engraved",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Names"
+            },
+            "name_size_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Height of the capitals of the names; 0 the smallest that prints well.",
+              "title": "Name Size Mm"
+            },
+            "sea_lines": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Lines that follow the coast on the water.",
+              "title": "Sea Lines"
+            },
+            "compass": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Compass"
+            },
+            "base": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "plinth",
+                    "frame",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "plinth: a stepped base with the title on a slope in front; frame: a border; none: the bare piece.",
+              "title": "Base"
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Empty: the title of the map.",
+              "title": "Title"
+            },
+            "subtitle": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Null: the subtitle of the map or its scale.",
+              "title": "Subtitle"
+            },
+            "scale_bar": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Scale Bar"
+            },
+            "trail": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "cord",
+                    "pins",
+                    "both",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The way travelled so far: a raised cord, holes with flags to stick in, or both.",
+              "title": "Trail"
+            },
+            "fog": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Clouds over what the story has not shown yet.",
+              "title": "Fog"
+            },
+            "color": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "mono",
+                    "color"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "color: one part per filament; mono: a single solid.",
+              "title": "Color"
+            },
+            "theme": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "natural",
+                    "antique",
+                    "winter",
+                    "desert",
+                    "stone"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Theme"
+            },
+            "max_colors": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "At most this many filaments; parts share the nearest colour.",
+              "title": "Max Colors"
+            },
+            "nozzle_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Nozzle Mm"
+            },
+            "layer_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Layer Mm"
+            },
+            "tiles": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "auto",
+                    "one"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "auto: cut into pieces that fit the bed; one: a single piece.",
+              "title": "Tiles"
+            },
+            "joint": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "keys",
+                    "pins",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "How pieces hold together: printed keys pressed in from below, holes for filament pins, or nothing.",
+              "title": "Joint"
+            },
+            "expand": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Hexagons: key pockets on the free sides too, to add more hexagons later.",
+              "title": "Expand"
+            },
+            "fit_mm": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Clearance of keys, pins and flags, per side.",
+              "title": "Fit Mm"
+            },
+            "print_profile": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PrintProfile"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "title": "WorldPatch",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "model_id": {
+          "description": "Model id (model_list).",
+          "maxLength": 32,
+          "minLength": 6,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "path": {
+          "default": "",
+          "description": "A newer export of the map; empty keeps the one it has.",
+          "maxLength": 1000,
+          "title": "Path",
+          "type": "string"
+        },
+        "map": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The newer map inline, instead of path.",
+          "title": "Map"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WorldPatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only the parameters to change."
+        },
+        "build": {
+          "default": true,
+          "description": "Rebuild after the change; the previous build is kept to compare.",
+          "title": "Build",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "model_id"
+      ],
+      "title": "WorldUpdateArgs",
+      "type": "object",
+      "x-timeout-s": 600.0
+    },
+    "x-timeout-s": 600.0
+  },
+  {
+    "module": "gulliver",
+    "native_name": "world_model_options",
+    "name": "gulliver_world_model_options",
+    "description": "Parameters of a model of an invented map, with ranges, defaults and colour themes. Opciones.\nSinónimos: parámetros, colores, temas",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "description": "A tool without arguments.",
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    }
   },
   {
     "name": "gulliver_model_list",
@@ -9566,10 +10852,12 @@
         "model_id"
       ],
       "title": "VulcanArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 300.0
     },
     "module": "gulliver",
-    "native_name": "model_send_to_vulcan"
+    "native_name": "model_send_to_vulcan",
+    "x-timeout-s": 300.0
   },
   {
     "name": "gulliver_jobs_list",
@@ -9919,10 +11207,12 @@
         "lat"
       ],
       "title": "AreaImageryArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 300.0
     },
     "module": "gulliver",
-    "native_name": "area_imagery"
+    "native_name": "area_imagery",
+    "x-timeout-s": 300.0
   },
   {
     "name": "gulliver_model_imagery",
@@ -9992,10 +11282,12 @@
         "model_id"
       ],
       "title": "ModelImageryArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 600.0
     },
     "module": "gulliver",
-    "native_name": "model_imagery"
+    "native_name": "model_imagery",
+    "x-timeout-s": 600.0
   },
   {
     "name": "gulliver_synth_terrain",
@@ -11414,10 +12706,12 @@
         }
       },
       "title": "SynthArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 600.0
     },
     "module": "gulliver",
-    "native_name": "synth_terrain"
+    "native_name": "synth_terrain",
+    "x-timeout-s": 600.0
   },
   {
     "name": "gulliver_area_view",
@@ -11614,10 +12908,12 @@
         }
       },
       "title": "AreaViewArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 300.0
     },
     "module": "gulliver",
-    "native_name": "area_view"
+    "native_name": "area_view",
+    "x-timeout-s": 300.0
   },
   {
     "name": "gulliver_area_view_get",
@@ -11645,10 +12941,12 @@
         }
       },
       "title": "AreaViewGetArgs",
-      "type": "object"
+      "type": "object",
+      "x-timeout-s": 300.0
     },
     "module": "gulliver",
-    "native_name": "area_view_get"
+    "native_name": "area_view_get",
+    "x-timeout-s": 300.0
   },
   {
     "name": "gulliver_area_measure",

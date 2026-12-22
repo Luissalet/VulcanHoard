@@ -63,7 +63,7 @@ license-files = ["LICENSE", "licenses/*", "vulcan/studio_native/*/LICENSE", "vul
 "vulcan.studio_native.daedalus.daedalus.geometry.multiview_model" = ["LICENSE", "PROVENANCE.json", "weights.json", "configs/*.json", "models/vggt/LICENSE*"]
 "vulcan.studio_native.plato" = ["static/**/*", "templates/**/*", "schemas/**/*"]
 "vulcan.studio_native.heron" = ["ui/**/*", "app-icon.png"]
-"vulcan.studio_native.gulliver.gulliver_hoard" = ["static/**/*"]
+"vulcan.studio_native.gulliver.gulliver_hoard" = ["static/**/*", "atlas/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
