@@ -221,6 +221,33 @@ def test_a_photograph_with_a_coin_gives_millimetres(tint, wood):
     assert [p[2] for p in seen["shape"]["outer"]] == [pytest.approx(5, abs=0.6)] * 4
 
 
+def test_files_asked_for_while_they_are_being_made_are_made_once(tmp_path):
+    import threading
+    import time
+
+    from vulcan.studio_native.heron.heron.pieces.service import Pieces
+
+    pieces = Pieces(tmp_path)
+    try:
+        pieces.store.changed.clear()                                     # the timer that makes them on its own: here it is the second thread
+        piece, real, made = pieces.store.create("spacer", {"inner": 5, "outer": 12, "height": 8}), pieces.workers.call, []
+
+        def call(op, job, **more):
+            made.append(op)
+            time.sleep(0.4)
+            return real(op, job, **more)
+
+        pieces.workers.call = call
+        both = [threading.Thread(target=pieces.files, args=(piece,)) for _ in range(2)]
+        for thread in both:
+            thread.start()
+        for thread in both:
+            thread.join()
+        assert made == ["files"] and "whole.stl" in pieces.files(piece)["files"]
+    finally:
+        pieces.close()
+
+
 def test_a_part_on_a_sheet_of_paper_with_its_shadow():
     k, left, top = 4, 150, 120
     x, y = left + 100 * k, top + 80 * k

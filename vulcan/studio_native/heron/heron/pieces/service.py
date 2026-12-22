@@ -83,7 +83,7 @@ class Pieces:
         self.folder = self.store.directory
         self.propose = None                                              # set by the studio: (piece id, changes, request, summary) -> proposal
         self.studio = None                                               # set by the studio: the library, the labels, the queue and the home (studio/pieces_link.py)
-        self._timers, self._lock = {}, threading.Lock()
+        self._timers, self._lock, self._making = {}, threading.Lock(), threading.Lock()
         self.store.changed.append(self._later)
 
     def close(self):
@@ -133,12 +133,16 @@ class Pieces:
         folder = home / piece["digest"]
         kept = folder / "made.json"
         if not kept.is_file():
-            made = self.workers.call("files", {**self._job(piece), "folder": str(folder)})
-            made["bbox_mm"] = _bounds(folder / "whole.stl")
-            kept.write_text(json.dumps({**made, "at": time.time(), "step": piece["step"]}), encoding="utf-8")
-            old = sorted((p for p in home.iterdir() if p.is_dir() and p != folder), key=lambda p: p.stat().st_mtime, reverse=True)
-            for extra in old[4:]:
-                shutil.rmtree(extra, ignore_errors=True)
+            with self._making:                                           # asked for while they are being made on their own: once, or one would write over what the other is sending
+                if not kept.is_file():
+                    made = self.workers.call("files", {**self._job(piece), "folder": str(folder)})
+                    made["bbox_mm"] = _bounds(folder / "whole.stl")
+                    part = kept.with_suffix(".part")
+                    part.write_text(json.dumps({**made, "at": time.time(), "step": piece["step"]}), encoding="utf-8")
+                    part.replace(kept)
+                    old = sorted((p for p in home.iterdir() if p.is_dir() and p != folder), key=lambda p: p.stat().st_mtime, reverse=True)
+                    for extra in old[4:]:
+                        shutil.rmtree(extra, ignore_errors=True)
         return {**json.loads(kept.read_text(encoding="utf-8")), "folder": str(folder)}
 
     def view(self, recipe, params=None, setup=None, orient=None) -> tuple[bytes, dict]:
