@@ -4,8 +4,10 @@ import json
 import os
 import secrets
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from .hoard_link.atomic import write_text_atomic
 from .hoard_link.copilot import install_copilot
@@ -16,21 +18,29 @@ from .assembly import service as assembly_service
 from .assembly.store import AssemblyStore
 from .design import service as design_service
 from .design.store import PartStore
+from .pieces import service as piece_service
 
 ROOT=Path(__file__).resolve().parent.parent
 
 
-def create_app(data=None,port=5204):
+def create_app(data=None,port=5204,chat=None):
     store=Store(data or os.getenv('HERON_DATA_DIR',str(ROOT/'data')))
     token_file=store.directory/'mcp-token'
     if not token_file.exists():write_text_atomic(token_file,secrets.token_urlsafe(40))
     token=token_file.read_text(encoding='utf-8').strip()
-    app=FastAPI(title="Heron's Hoard")
+    @asynccontextmanager
+    async def lifespan(app):
+        yield
+        await run_in_threadpool(app.state.pieces.close)
+
+    app=FastAPI(title="Heron's Hoard",lifespan=lifespan)
     app.state.store=store
     assemblies=AssemblyStore(store.directory,store)
     app.state.assemblies=assemblies
     parts=PartStore(store.directory)
     app.state.parts=parts
+    pieces=piece_service.Pieces(store.directory,chat)
+    app.state.pieces=pieces
     install_copilot(app,'heron',str(store.directory),app_name="Heron's Hoard")
     install_guard(app,port_getter=lambda:port,allowed_env='HERON_ALLOWED_HOSTS',strict_ports=True)
 
@@ -51,6 +61,7 @@ def create_app(data=None,port=5204):
         if name=='cad_get':return result(store.get(args['id']))
         if name=='cad_list':return {'builds':[result(row) for row in store.list()]}
         if name.startswith('assembly_'):return assembly_service.execute(assemblies,name,args)
+        if name.startswith('piece_'):return piece_service.execute(pieces,name,args)
         if name.startswith('part_'):return design_service.execute(parts,name,args)
         raise LookupError('Unknown CAD tool')
 
@@ -59,7 +70,7 @@ def create_app(data=None,port=5204):
       {'name':'cad_build','description':'Build a measured CAD recipe, verify STEP/STL and retain artifacts. Keywords: sÃ³lido, booleanas, fabricaciÃ³n.','inputSchema':{'type':'object','properties':{'request_id':{'type':'string','pattern':'^[a-zA-Z0-9_-]{1,80}$'},'recipe':Recipe.model_json_schema()},'required':['request_id','recipe'],'additionalProperties':False},'annotations':{'readOnlyHint':False,'destructiveHint':False,'idempotentHint':True,'openWorldHint':False}},
       {'name':'cad_get','description':'Read a CAD receipt and verified export links. Keywords: STEP, STL, geometrÃ­a, informe.','inputSchema':{'type':'object','properties':{'id':{'type':'string'}},'required':['id'],'additionalProperties':False},'annotations':{'readOnlyHint':True}},
       {'name':'cad_list','description':'List retained CAD builds and original recipes. Keywords: proyectos, versiones, piezas.','inputSchema':{'type':'object','properties':{},'additionalProperties':False},'annotations':{'readOnlyHint':True}},
-    ]+assembly_service.tools()+design_service.tools()
+    ]+assembly_service.tools()+design_service.tools()+piece_service.TOOLS
 
     @app.get('/api/health')
     def health():return {'status':'ok','service':'herons-hoard','version':'0.2.0'}
@@ -105,9 +116,7 @@ def create_app(data=None,port=5204):
         try:return FileResponse(store.file(id,name),filename=name)
         except (ValueError,LookupError) as exc:raise HTTPException(404,str(exc)) from exc
 
-    @app.get('/')
-    def index(request:Request):
-        response=FileResponse(ROOT/'ui/index.html')
+    def unlock(request,response):
         supplied=request.query_params.get('token','')
         # A guarded loopback navigation from the Hub can unlock the human UI.
         # Foreign origins, frames and cross-site API calls remain blocked by the guard.
@@ -117,6 +126,11 @@ def create_app(data=None,port=5204):
         if (supplied and hmac.compare_digest(supplied,token)) or local_navigation:
             response.set_cookie('heron_token',token,httponly=True,samesite='strict')
         return response
+
+    piece_service.install_routes(app,pieces,unlock)
+
+    @app.get('/')
+    def index(request:Request):return unlock(request,FileResponse(ROOT/'ui/index.html'))
 
     @app.get('/app.js')
     def app_script():return FileResponse(ROOT/'ui/app.js',media_type='text/javascript')

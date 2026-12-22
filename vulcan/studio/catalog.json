@@ -14711,6 +14711,580 @@
     "native_name": "part_drag_point"
   },
   {
+    "name": "heron_piece_catalog",
+    "description": "The library of printable solutions: mounts, hooks, lids, boxes, hinges, clips, inserts, organisers, adapters, feet, grommets, gears. Keywords: piezas, soporte, tapa, gancho.\nWith `recipe`, every dimension it takes with its limits; without it, the names. Dimensions follow each other until they are set.\nSinónimos: qué piezas sabe hacer, catálogo de soluciones.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recipe": {
+          "type": "string"
+        },
+        "q": {
+          "type": "string",
+          "description": "What it is for."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_catalog"
+  },
+  {
+    "name": "heron_piece_from_text",
+    "description": "Design the printable part a sentence asks for, with editable dimensions (write). Keywords: hazme un soporte, tapa del mando, separador de cajón.\n«Soporte para un router de 23 x 15 x 4 cm, sin taladrar». Reads objects of known size (batteries, boards, cables). Returns the piece, what it still would ask (`questions`: answer with piece_set) and what it supposed.\nSinónimos: diseña una pieza, necesito un adaptador, imprime un gancho.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1500
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "origin": {
+          "type": "string",
+          "description": "hoard:// address of what it is for, e.g. the thing that broke."
+        },
+        "model": {
+          "type": "boolean",
+          "default": true,
+          "description": "Let the language model choose when the words are not in the library."
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 180
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_from_text"
+  },
+  {
+    "name": "heron_piece_from_photo",
+    "description": "Copy a flat part from a photograph with a coin, a bank card, an A4 sheet or a ruler next to it, or a sketch drawn by hand (write). Keywords: pieza rota, foto, medir, boceto.\nMeasures the outline, the corners and the holes, and returns an editable part. `complete` mirrors the good side over the one that is missing. A sketch has no scale: say its width.\nSinónimos: copia esta pieza, repuesto desde una foto, mide con la moneda.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Absolute path of the picture."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "part",
+            "sketch"
+          ],
+          "default": "part"
+        },
+        "reference": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "coin_2eur",
+            "coin_1eur",
+            "coin_50c",
+            "coin_20c",
+            "coin_10c",
+            "coin_5c",
+            "card",
+            "a4",
+            "points"
+          ],
+          "default": "auto"
+        },
+        "points": {
+          "type": "array",
+          "description": "For a ruler: two points as shares of the picture, [[x, y], [x, y]].",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "known_mm": {
+          "type": "number",
+          "description": "What the two points are apart, or the width of a sketch."
+        },
+        "thick": {
+          "type": "number",
+          "description": "Thickness in mm: a picture cannot tell."
+        },
+        "complete": {
+          "type": "string",
+          "enum": [
+            "no",
+            "auto",
+            "x",
+            "y"
+          ],
+          "default": "no"
+        },
+        "title": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 120
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_from_photo"
+  },
+  {
+    "name": "heron_piece_create",
+    "description": "Make a part from a recipe of the library and its dimensions (write). Keywords: crear pieza, receta, medidas.\nSinónimos: haz esta pieza con estas medidas.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recipe": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Dimensions in millimetres by the names of heron_piece_catalog; what is left out follows the recipe."
+        },
+        "setup": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How it is printed. What is left out is the person's default.",
+          "properties": {
+            "printer": {
+              "type": "string"
+            },
+            "material": {
+              "type": "string",
+              "enum": [
+                "pla",
+                "petg",
+                "abs",
+                "asa",
+                "tpu",
+                "pa",
+                "pc",
+                "pla-cf",
+                "petg-cf"
+              ]
+            },
+            "nozzle": {
+              "type": "number"
+            },
+            "layer": {
+              "type": "number"
+            },
+            "walls": {
+              "type": "integer"
+            },
+            "infill": {
+              "type": "number",
+              "description": "0 to 1"
+            },
+            "bed": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "pace": {
+              "type": "string",
+              "enum": [
+                "fast",
+                "classic"
+              ]
+            }
+          }
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "origin": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "recipe"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 90
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_create"
+  },
+  {
+    "name": "heron_piece_list",
+    "description": "The pieces made to measure, the latest first. Keywords: mis piezas, soportes hechos.\nSinónimos: qué piezas tengo, busca la tapa del mando.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "q": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 40
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_list"
+  },
+  {
+    "name": "heron_piece_get",
+    "description": "One piece: dimensions, weight, printing time, hardware it needs, fits, files and the last workshop report. Keywords: medidas de la pieza, gramos, STL.\nSinónimos: abre la pieza, dame el STL, el STEP o el 3MF.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}$",
+          "description": "Id of the piece."
+        },
+        "image": {
+          "type": "boolean",
+          "default": false,
+          "description": "Return its picture."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 180
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_get"
+  },
+  {
+    "name": "heron_piece_set",
+    "description": "Change dimensions, plastic, how it lies on the bed or the name of a piece (write). It can be undone. Keywords: más ancho, en PETG, cambia la medida.\nnull takes a dimension back to what the recipe says. `propose: true` leaves the change for the person to keep or discard over the part.\nSinónimos: hazla más alta, ponle dos tornillos, deshaz.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}$",
+          "description": "Id of the piece."
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Dimensions in millimetres by the names of heron_piece_catalog; what is left out follows the recipe."
+        },
+        "setup": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How it is printed. What is left out is the person's default.",
+          "properties": {
+            "printer": {
+              "type": "string"
+            },
+            "material": {
+              "type": "string",
+              "enum": [
+                "pla",
+                "petg",
+                "abs",
+                "asa",
+                "tpu",
+                "pa",
+                "pc",
+                "pla-cf",
+                "petg-cf"
+              ]
+            },
+            "nozzle": {
+              "type": "number"
+            },
+            "layer": {
+              "type": "number"
+            },
+            "walls": {
+              "type": "integer"
+            },
+            "infill": {
+              "type": "number",
+              "description": "0 to 1"
+            },
+            "bed": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "pace": {
+              "type": "string",
+              "enum": [
+                "fast",
+                "classic"
+              ]
+            }
+          }
+        },
+        "orient": {
+          "type": "object",
+          "description": "By body, the direction [x, y, z] that goes on the bed.",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "title": {
+          "type": "string"
+        },
+        "undo": {
+          "type": "boolean"
+        },
+        "redo": {
+          "type": "boolean"
+        },
+        "propose": {
+          "type": "boolean",
+          "default": false
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 90
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_set"
+  },
+  {
+    "name": "heron_piece_check",
+    "description": "What a workshop would say before printing: where it breaks and with how many kilos, how to lay it on the bed, short walls, supports, plastic for the place, grams and hours; with the fixes already computed. Keywords: ¿aguanta?, dónde se rompe, orientación.\nComputes the stress of the real shape with its walls and infill. `apply: \"propose\"` leaves the fixes on the piece for the person to keep or discard.\nSinónimos: revisa la pieza, cuánto peso aguanta, cómo la imprimo.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}$",
+          "description": "Id of the piece."
+        },
+        "apply": {
+          "type": "string",
+          "enum": [
+            "no",
+            "propose"
+          ],
+          "default": "no"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 330
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_check"
+  },
+  {
+    "name": "heron_piece_fit_test",
+    "description": "A ten-minute print of only the zone that has to fit, at several clearances, each with its number (write). Keywords: prueba de encaje, holgura, tolerancia.\nThen tell piece_fit_result which one went in well.\nSinónimos: probar el ajuste antes de imprimir, calibrar holguras.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{12}$",
+          "description": "Id of the piece."
+        },
+        "zone": {
+          "type": "string",
+          "description": "From `critical` of piece_get; the first by default."
+        },
+        "clearances": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "maxItems": 9
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "x-timeout-s": 260
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_fit_test"
+  },
+  {
+    "name": "heron_piece_fit_result",
+    "description": "Keep the clearance that fitted for this printer, plastic and nozzle (write): from then on every piece uses it. Keywords: entró bien, holgura buena.\nGive the test and its mark, or \"tight\" / \"loose\" when none did, to print another one further on.\nSinónimos: la del 20 encaja, todas aprietan.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "test": {
+          "type": "string"
+        },
+        "mark": {
+          "type": "string",
+          "description": "The number on the sample, or tight, or loose."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "press",
+            "snug",
+            "slide",
+            "loose",
+            "hinge"
+          ]
+        },
+        "clearance": {
+          "type": "number"
+        },
+        "setup": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "How it is printed. What is left out is the person's default.",
+          "properties": {
+            "printer": {
+              "type": "string"
+            },
+            "material": {
+              "type": "string",
+              "enum": [
+                "pla",
+                "petg",
+                "abs",
+                "asa",
+                "tpu",
+                "pa",
+                "pc",
+                "pla-cf",
+                "petg-cf"
+              ]
+            },
+            "nozzle": {
+              "type": "number"
+            },
+            "layer": {
+              "type": "number"
+            },
+            "walls": {
+              "type": "integer"
+            },
+            "infill": {
+              "type": "number",
+              "description": "0 to 1"
+            },
+            "bed": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "pace": {
+              "type": "string",
+              "enum": [
+                "fast",
+                "classic"
+              ]
+            }
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "x-timeout-s": 260
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "heron",
+    "native_name": "piece_fit_result"
+  },
+  {
     "name": "gepetto_get_health",
     "description": "Health check.",
     "inputSchema": {

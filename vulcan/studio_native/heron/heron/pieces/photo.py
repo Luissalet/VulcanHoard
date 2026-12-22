@@ -1,0 +1,684 @@
+"""From a photograph to an outline in millimetres: a broken part next to a coin, a card or a sheet, or a sketch drawn by hand.
+
+Plain image measurements, with no model: the background is learnt from the border of the picture, the reference gives the scale and undoes the
+tilt, and the contour becomes straight edges, corners with their radius and round holes. What the camera cannot know (the thickness, what is
+missing) is left for the person to say."""
+from __future__ import annotations
+
+import io
+import math
+
+import numpy as np
+
+#: Things of a known size: a coin by its diameter, a card or a sheet by its sides.
+REFERENCES = {"coin_2eur": ("Moneda de 2 €", "2 € coin", 25.75), "coin_1eur": ("Moneda de 1 €", "1 € coin", 23.25), "coin_50c": ("Moneda de 50 céntimos", "50 cent coin", 24.25), "coin_20c": ("Moneda de 20 céntimos", "20 cent coin", 22.25),
+              "coin_10c": ("Moneda de 10 céntimos", "10 cent coin", 19.75), "coin_5c": ("Moneda de 5 céntimos", "5 cent coin", 21.25), "card": ("Tarjeta de banco", "Bank card", (85.6, 53.98)), "a4": ("Hoja A4 debajo", "A4 sheet underneath", (297.0, 210.0)),
+              "points": ("Una regla: dos puntos", "A ruler: two points", None)}
+WORK = 1400
+
+
+class PhotoError(ValueError):
+    def __init__(self, es, en):
+        super().__init__(es)
+        self.es, self.en = es, en
+
+
+def open_picture(data: bytes):
+    from PIL import Image, ImageOps
+
+    try:
+        picture = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    except Exception as exc:  # noqa: BLE001 - Pillow raises many types for a file that is not a picture
+        raise PhotoError("Ese archivo no es una imagen", "That file is not a picture") from exc
+    if min(picture.size) < 200:
+        raise PhotoError("La foto es demasiado pequeña para medir", "The picture is too small to measure")
+    picture.thumbnail((WORK, WORK))
+    return picture
+
+
+def _grow(mask, r):
+    from scipy import ndimage
+
+    return ndimage.distance_transform_edt(~mask) <= r
+
+
+def _shrink(mask, r):
+    from scipy import ndimage
+
+    return ndimage.distance_transform_edt(np.pad(mask, 1, constant_values=True))[1:-1, 1:-1] > r
+
+
+def _close(mask, r):
+    return _shrink(_grow(mask, r), r)
+
+
+# ---------------------------------------------------------------------------------------------------- what is not background
+def _edges(lab):
+    """How fast the colour changes at every pixel."""
+    from scipy import ndimage
+
+    small = lab.astype(np.float32)
+    return np.sqrt(sum(ndimage.gaussian_gradient_magnitude(small[..., i], 1.4) ** 2 for i in range(3)))
+
+
+def _foreground(lab, level=0.0):
+    """The mask of what lies on the table. ``level`` (-1..1) asks for less or more."""
+    from scipy import ndimage
+    from skimage import filters
+
+    lab = np.stack([ndimage.gaussian_filter(lab[..., i], 1.6) for i in range(3)], axis=-1)
+    h, w = lab.shape[:2]
+    band = max(6, int(min(h, w) * 0.045))
+    edge = np.zeros((h, w), bool)
+    edge[:band], edge[-band:], edge[:, :band], edge[:, -band:] = True, True, True, True
+    # the background may have light that falls off: a smooth surface per channel, fitted to the border and then to all that looks like it
+    yy, xx = np.mgrid[0:h, 0:w]
+    x, y = (xx / w - 0.5), (yy / h - 0.5)
+    basis = np.stack([np.ones_like(x), x, y, x * y, x * x, y * y], axis=-1)
+    known = edge.copy()
+    step = max(1, int(math.sqrt(h * w / 60000)))
+    spread = np.array([6.0, 3.0, 3.0])
+    for _ in range(4):
+        pick = known[::step, ::step]
+        a, b = basis[::step, ::step][pick], lab[::step, ::step][pick]
+        fitted = np.linalg.lstsq(a, b, rcond=None)[0]
+        off = lab - basis @ fitted
+        rest = off[known]
+        middle = np.median(rest, axis=0)
+        spread = np.clip(1.4826 * np.median(np.abs(rest - middle), axis=0), [1.2, 0.8, 0.8], [14, 8, 8])
+        far = np.sqrt((((off - middle) / spread) ** 2).sum(axis=-1))
+        known = far < 4.0
+        if known.mean() < 0.2:
+            known = edge
+    # a shadow is the same colour with less light, and fades: it counts for less than a change of colour
+    dark = (off - middle) / spread
+    chroma = np.sqrt((dark[..., 1:] ** 2).sum(axis=-1))
+    shadow = (dark[..., 0] < 0) & (dark[..., 0] > -26 / spread[0]) & (chroma < 5.0)
+    far = np.where(shadow, far * 0.45, far)
+    top = np.percentile(far, 99.5)
+    limit = max(4.5, min(filters.threshold_otsu(np.clip(far, 0, top)), 0.45 * top))
+    mask = far > limit * (1.0 - 0.6 * level if level > 0 else 1.0 - 1.4 * level)
+    mask = _close(mask, 3)
+    mask = ndimage.binary_fill_holes(mask) & (mask | ~(far < limit * 0.5))
+    mask = _grow(_shrink(mask, 2), 2)
+    return mask
+
+
+def _moments(ring):
+    """Area, centre, half axes and lean of the ellipse with the moments of a polygon."""
+    def cross(q):
+        return q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]
+
+    c = cross(ring)
+    area = c.sum() / 2
+    centre = ((ring + np.roll(ring, -1, axis=0)) * c[:, None]).sum(axis=0) / (6 * area)
+    q = ring - centre
+    n, c = np.roll(q, -1, axis=0), cross(q)
+
+    def moment(i, j):
+        return ((q[:, i] * q[:, j] + n[:, i] * n[:, j] + 0.5 * (q[:, i] * n[:, j] + n[:, i] * q[:, j])) * c).sum() / 12 / area
+
+    values, vectors = np.linalg.eigh([[moment(0, 0), moment(0, 1)], [moment(0, 1), moment(1, 1)]])
+    return abs(area), centre, 2 * math.sqrt(max(values[1], 1e-9)), 2 * math.sqrt(max(values[0], 1e-9)), math.atan2(vectors[0, 1], vectors[1, 1])
+
+
+def _regions(mask):
+    from scipy import ndimage
+    from scipy.spatial import ConvexHull, QhullError
+    from skimage import measure
+
+    h, w = mask.shape
+    out = []
+    for r in measure.regionprops(measure.label(mask)):
+        if r.area < 0.0006 * h * w:
+            continue
+        y0, x0, y1, x1 = r.bbox
+        border = y0 <= 1 or x0 <= 1 or y1 >= h - 1 or x1 >= w - 1
+        # a coin shines and lets the table through in places: what counts is its hull
+        inside = r.image_filled
+        rim = np.argwhere(inside & ~ndimage.binary_erosion(np.pad(inside, 1))[1:-1, 1:-1])[:, ::-1].astype(float)
+        try:
+            hull = rim[ConvexHull(rim).vertices] + [x0, y0]
+        except QhullError:
+            continue
+        area, centre, a, b, lean = _moments(hull)
+        full = area / max(1.0, math.pi * a * b)
+        out.append({"region": r, "border": border, "a": a, "b": b, "centre": centre, "lean": lean, "round": 0.975 < full < 1.025 and b / max(a, 1e-6) > 0.6 and inside.sum() > 0.7 * area, "full": full, "area": float(inside.sum())})
+    return sorted(out, key=lambda q: -q["area"])
+
+
+def _rim(grad, guess):
+    """The ellipse of a coin, from the strongest edge along rays that leave its middle. The guess, when the edge is not clear."""
+    from scipy import ndimage
+
+    turns = np.linspace(0, 2 * math.pi, 240, endpoint=False)
+    circle = np.column_stack([np.cos(turns), np.sin(turns)])
+    along = np.array([math.sin(guess["lean"]), math.cos(guess["lean"])])
+    ellipse = np.outer(np.cos(turns) * guess["a"], along) + np.outer(np.sin(turns) * guess["b"], [-along[1], along[0]])
+    basis = np.column_stack([np.ones_like(turns), np.cos(turns), np.sin(turns), np.cos(2 * turns), np.sin(2 * turns)])
+    reach = np.linspace(0.84, 1.18, 69)
+    limit = 3 * float(np.median(grad)) + 8
+
+    def at(xs, ys):
+        return ndimage.map_coordinates(grad, [ys, xs], order=1, mode="nearest")
+
+    def fitted(ways, width):
+        """Seen from the guess, another ellipse is a radius with a first and a second harmonic; edges that belong to something else weigh little."""
+        lines = at(guess["centre"][0] + np.outer(ways[:, 0], reach), guess["centre"][1] + np.outer(ways[:, 1], reach))
+        r, m, weight = reach[lines.argmax(axis=1)], basis[:, :width], np.ones(len(turns))
+        for _ in range(25):
+            answer = np.linalg.lstsq(m * weight[:, None], r * weight, rcond=None)[0]
+            off = np.abs(r - m @ answer)
+            weight = np.sqrt(1 / (1 + (off / max(0.004, 1.5 * np.median(off))) ** 2))
+        return guess["centre"] + ways * (m @ answer)[:, None]
+
+    def worth(ring):
+        """How much of the ring lies on an edge. A coin seen from above is almost round, so a long ellipse has to earn it."""
+        _area, _centre, a, b, _lean = _moments(ring)
+        return float(np.minimum(at(ring[:, 0], ring[:, 1]), limit).mean()) * (1 - 1.6 * (1 - b / a))
+
+    rings = []
+    for size in (math.sqrt(guess["a"] * guess["b"]), guess["a"]):
+        rings += [fitted(circle * size, 1), fitted(circle * size, 3), fitted(circle * size, 5)]
+    rings += [fitted(ellipse, 3), fitted(ellipse, 5), guess["centre"] + ellipse]
+    _area, centre, a, b, lean = _moments(max(rings, key=worth))
+    return {**guess, "centre": centre, "a": a, "b": b, "lean": lean}
+
+
+def _settle_on_edge(ring, grad, reach=5.0):
+    """A contour moved to where the colour changes fastest, a few pixels at most and together with its neighbours."""
+    from scipy import ndimage
+
+    p = ring[:-1]
+    if len(p) < 24:
+        return ring
+    t = np.roll(p, -3, axis=0) - np.roll(p, 3, axis=0)
+    n = np.column_stack([t[:, 1], -t[:, 0]]) / np.maximum(1e-6, np.linalg.norm(t, axis=1))[:, None]
+    steps = np.linspace(-reach, reach, 41)
+    lines = ndimage.map_coordinates(grad, [p[:, 1][:, None] + n[:, 1][:, None] * steps, p[:, 0][:, None] + n[:, 0][:, None] * steps], order=1, mode="nearest")
+    power = (lines / np.maximum(1e-6, lines.max(axis=1, keepdims=True))) ** 6
+    shift = (power * steps).sum(axis=1) / power.sum(axis=1)
+    shift = ndimage.gaussian_filter1d(ndimage.median_filter(shift, size=15, mode="wrap"), 2.0, mode="wrap")
+    p = p + n * shift[:, None]
+    return np.vstack([p, p[:1]])
+
+
+def _quad(points):
+    """The four corners of the best quadrilateral around some contour points, or None."""
+    from skimage import measure
+
+    hull = measure.approximate_polygon(points, 0.02 * (points.max(axis=0) - points.min(axis=0)).max())
+    hull = hull[:-1] if np.allclose(hull[0], hull[-1]) else hull
+    if len(hull) < 4:
+        return None
+    if len(hull) > 4:                                                    # rounded corners: keep the four longest sides and cross them
+        sides = [(np.linalg.norm(hull[(i + 1) % len(hull)] - hull[i]), i) for i in range(len(hull))]
+        keep = sorted(i for _d, i in sorted(sides, reverse=True)[:4])
+        corners = []
+        for a, b in zip(keep, keep[1:] + keep[:1]):
+            cross = _cross(hull[a], hull[(a + 1) % len(hull)], hull[b], hull[(b + 1) % len(hull)])
+            if cross is None:
+                return None
+            corners.append(cross)
+        hull = np.array(corners)
+    return hull
+
+
+def _cross(p, q, r, s):
+    d1, d2 = q - p, s - r
+    det = d1[0] * d2[1] - d1[1] * d2[0]
+    if abs(det) < 1e-9 * (np.linalg.norm(d1) * np.linalg.norm(d2) + 1e-9):
+        return None
+    t = ((r[0] - p[0]) * d2[1] - (r[1] - p[1]) * d2[0]) / det
+    return p + t * d1
+
+
+def _homography(src, dst):
+    rows = []
+    for (x, y), (u, v) in zip(src, dst):
+        rows += [[x, y, 1, 0, 0, 0, -u * x, -u * y, -u], [0, 0, 0, x, y, 1, -v * x, -v * y, -v]]
+    return np.linalg.svd(np.array(rows, float))[2][-1].reshape(3, 3)
+
+
+def _apply(h, points):
+    q = np.column_stack([points, np.ones(len(points))]) @ h.T
+    return q[:, :2] / q[:, 2:]
+
+
+# ---------------------------------------------------------------------------------------------------- the outline
+def tidy(points, tolerance=0.4, square=True, turn=True):
+    """A contour in millimetres as a drawing: straight edges, corners with a radius. Returns ``[[x, y, r]...]`` and the angle it was turned."""
+    from skimage import measure
+
+    p = np.asarray(points, float)
+    if np.allclose(p[0], p[-1]):
+        p = p[:-1]
+    size = (p.max(axis=0) - p.min(axis=0)).max()
+    # start in the middle of the longest straight run, so that no edge is cut in two
+    rough = measure.approximate_polygon(np.vstack([p, p[:1]]), tolerance * 1.5)[:-1]
+    lengths = np.linalg.norm(np.roll(rough, -1, axis=0) - rough, axis=1)
+    i = int(np.argmax(lengths))
+    start = (rough[i] + rough[(i + 1) % len(rough)]) / 2
+    p = np.roll(p, -int(np.argmin(np.linalg.norm(p - start, axis=1))), axis=0)
+    angle = 0.0
+    if square and turn:                                                  # the way most of the edge length points, modulo 90 degrees
+        d = np.roll(rough, -1, axis=0) - rough
+        theta, weight = np.arctan2(d[:, 1], d[:, 0]) * 4, np.linalg.norm(d, axis=1) ** 2
+        angle = math.atan2((np.sin(theta) * weight).sum(), (np.cos(theta) * weight).sum()) / 4
+        c, s = math.cos(-angle), math.sin(-angle)
+        p = p @ np.array([[c, -s], [s, c]]).T
+    poly = measure.approximate_polygon(np.vstack([p, p[:1]]), tolerance)[:-1]
+    if len(poly) > 3:                                                    # the place where it was cut open is not a corner
+        a, b = poly[0] - poly[-1], poly[1] - poly[0]
+        if abs(math.atan2(a[0] * b[1] - a[1] * b[0], a @ b)) < math.radians(9):
+            poly = poly[1:]
+    n = len(poly)
+    if n < 3:
+        return [[float(a), float(b), 0.0] for a, b in poly], angle
+    d = np.roll(poly, -1, axis=0) - poly
+    length = np.linalg.norm(d, axis=1)
+    long_ = length > max(6 * tolerance, 0.055 * size)
+    if long_.sum() < 2:                                                  # all curve
+        fine = measure.approximate_polygon(np.vstack([p, p[:1]]), tolerance * 0.35)[:-1]
+        return [[float(a), float(b), 0.0] for a, b in fine], angle
+    lines = []                                                           # each long edge, fitted to its own points and squared
+    for i in np.nonzero(long_)[0]:
+        a, b = poly[i], poly[(i + 1) % n]
+        u = (b - a) / length[i]
+        t = (p - a) @ u
+        near = (t > 0.12 * length[i]) & (t < 0.88 * length[i]) & (np.abs((p - a) @ np.array([-u[1], u[0]])) < 2.5 * tolerance)
+        q = p[near]
+        if len(q) >= 5:
+            centre = q.mean(axis=0)
+            u2 = np.linalg.svd(q - centre)[2][0]
+            u = u2 if u2 @ u > 0 else -u2
+        else:
+            centre = (a + b) / 2
+        if square:
+            turn_ = math.degrees(math.atan2(u[1], u[0]))
+            snap = round(turn_ / 90) * 90 if abs(turn_ - round(turn_ / 90) * 90) < 3.0 else round(turn_ / 45) * 45 if abs(turn_ - round(turn_ / 45) * 45) < 1.2 else turn_
+            u = np.array([math.cos(math.radians(snap)), math.sin(math.radians(snap))])
+        lines.append((i, centre, u, a, b))
+    out = []
+    for (i, c1, u1, _a1, b1), (j, c2, u2, a2, _b2) in zip(lines, lines[1:] + lines[:1]):
+        between = [poly[(i + 1 + q) % n] for q in range((j - i - 1) % n + 1)]        # from the end of one edge to the start of the next
+        turn_ = math.atan2(u1[0] * u2[1] - u1[1] * u2[0], u1 @ u2)
+        cross = _cross(c1, c1 + u1, c2, c2 + u2)
+        gap = np.linalg.norm(a2 - b1)
+        bends = _bends(between, u1, u2)
+        if cross is not None and math.radians(12) < abs(turn_) < math.radians(168) and bends and np.linalg.norm(cross - (b1 + a2) / 2) < 1.6 * gap + 4 * tolerance:
+            back = (np.linalg.norm(cross - b1) + np.linalg.norm(cross - a2)) / 2
+            r = back / math.tan(abs(turn_) / 2) if gap > 2.0 * tolerance else 0.0
+            # the chord cuts a little of the arc: the corner that is really there says how much
+            tip = min(np.linalg.norm(p - cross, axis=1))
+            r = max(0.0, tip / max(1e-6, 1 / math.cos(abs(turn_) / 2) - 1)) if tip > 0.35 * tolerance else 0.0
+            r = min(r, 1.25 * back / math.tan(abs(turn_) / 2) if gap > tolerance else r)
+            out.append([float(cross[0]), float(cross[1]), float(r) if r > tolerance else 0.0])
+        else:                                                            # a round end or a curve: its own points, drawn fine
+            start, end = c1 + u1 * ((b1 - c1) @ u1), c2 + u2 * ((a2 - c2) @ u2)
+            k0, k1 = int(np.argmin(np.linalg.norm(p - b1, axis=1))), int(np.argmin(np.linalg.norm(p - a2, axis=1)))
+            run = p[k0:k1 + 1] if k1 >= k0 else np.vstack([p[k0:], p[:k1 + 1]])
+            fine = measure.approximate_polygon(run, tolerance * 0.3) if len(run) > 3 else run
+            out.append([float(start[0]), float(start[1]), 0.0])
+            out += [[float(a), float(b), 0.0] for a, b in fine[1:-1]]
+            out.append([float(end[0]), float(end[1]), 0.0])
+    return _plain_corners([q for i, q in enumerate(out) if math.dist(q[:2], out[i - 1][:2]) > 0.25], square), angle
+
+
+def _plain_corners(pts, square):
+    """Corners that say something: the ones that do not turn go, and radii that are the same to the eye become the same."""
+    kept = []
+    for i, p in enumerate(pts):
+        a, b = np.subtract(p[:2], pts[i - 1][:2]), np.subtract(pts[(i + 1) % len(pts)][:2], p[:2])
+        turned = abs(math.atan2(a[0] * b[1] - a[1] * b[0], a @ b))
+        if p[2] > 0 or turned > math.radians(2.5 if square else 0.5) or len(pts) <= 4:
+            kept.append(list(p))
+    radii = sorted(p[2] for p in kept if p[2] > 0)
+    groups = []
+    for r in radii:
+        if groups and r < 1.16 * groups[-1][0] + 0.1:
+            groups[-1].append(r)
+        else:
+            groups.append([r])
+    for p in kept:
+        own = next((g for g in groups if p[2] in g), None)
+        if own and len(own) > 1:
+            p[2] = round(sum(own) / len(own), 1)
+    return kept
+
+
+def _bends(between, u1, u2):
+    """Whether the points from one edge to the next turn always to the same side."""
+    if len(between) < 3:
+        return True
+    d = [np.asarray(b) - np.asarray(a) for a, b in zip(between, between[1:])]
+    d = [u1, *[q / max(1e-9, np.linalg.norm(q)) for q in d], u2]
+    turns = [a[0] * b[1] - a[1] * b[0] for a, b in zip(d, d[1:])]
+    return all(t > -0.12 for t in turns) or all(t < 0.12 for t in turns)
+
+
+def _ring_of(mask, offset=(0, 0)):
+    """The outer contour and the inner ones of a mask, in pixels ``(x, y)`` with a fraction."""
+    from scipy import ndimage
+    from skimage import measure
+
+    padded = np.pad(mask.astype(float), 3)
+    rings = measure.find_contours(ndimage.gaussian_filter(padded, 1.0), 0.5)
+    rings = [r[:, ::-1] - 3 + np.array(offset) for r in rings if len(r) > 12 and np.allclose(r[0], r[-1])]
+    areas = [0.5 * abs(float(np.sum(r[:-1, 0] * r[1:, 1] - r[1:, 0] * r[:-1, 1]))) for r in rings]
+    order = np.argsort(areas)[::-1]
+    return [rings[i] for i in order], [areas[i] for i in order]
+
+
+def _shape(rings, tolerance, square=True):
+    """The contours in millimetres (y up) as the ``shape`` of the outline recipe, centred."""
+    outer, angle = tidy(rings[0], tolerance, square)
+    c, s = math.cos(-angle), math.sin(-angle)
+    turn_ = np.array([[c, -s], [s, c]])
+    xs, ys = [q[0] for q in outer], [q[1] for q in outer]
+    ox, oy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    shape = {"outer": [[round(q[0] - ox, 2), round(q[1] - oy, 2), round(q[2], 2)] for q in outer], "inner": [], "holes": []}
+    for ring in rings[1:]:
+        q = ring[:-1] @ turn_.T
+        area = 0.5 * abs(float(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1])))
+        if area < 1.2:
+            continue
+        centre = q.mean(axis=0)
+        r = np.linalg.norm(q - centre, axis=1)
+        if r.std() < max(0.075 * r.mean(), 0.24):                             # a small one is as round as the pixels allow
+            shape["holes"].append({"x": round(float(centre[0] - ox), 2), "y": round(float(centre[1] - oy), 2), "d": round(2 * math.sqrt(area / math.pi), 2)})
+        elif area > 6:
+            inner, _ = tidy(q, tolerance, square, turn=False)
+            if len(inner) >= 3:
+                shape["inner"].append([[round(a - ox, 2), round(b - oy, 2), round(e, 2)] for a, b, e in inner])
+    return shape, float(angle)
+
+
+# ---------------------------------------------------------------------------------------------------- the photograph of a part
+def measure_part(data: bytes, reference="auto", points=None, known_mm=None, level=0.0, pick=None) -> dict:
+    """The outline of the part that lies next to a reference. ``points`` and ``known_mm``: two marks of a ruler, as shares of the picture (0..1).
+    ``pick``: a place of the picture that is on the part."""
+    from skimage import color
+
+    picture = open_picture(data)
+    rgb = np.asarray(picture)
+    h, w = rgb.shape[:2]
+    if reference not in REFERENCES and reference != "auto":
+        raise PhotoError("No conozco esa referencia", "That reference is not known")
+    sheet = None
+    if reference == "a4":
+        sheet = _find_sheet(rgb)
+        if sheet is None:
+            raise PhotoError("No encuentro las cuatro esquinas de la hoja", "The four corners of the sheet are not in the picture")
+        side = 5.0                                                       # pixels per millimetre of the flattened sheet
+        size = (297 * side, 210 * side)
+        flat = _homography(sheet, [(0, 0), (size[0], 0), size, (0, size[1])])
+        rgb = _warp(rgb, flat, size)
+        h, w = rgb.shape[:2]
+    lab = color.rgb2lab(rgb)
+    mask, grad = _foreground(lab, level), _edges(lab)
+    found = [r for r in _regions(mask) if not r["border"]]
+    if not found:
+        raise PhotoError("No distingo la pieza del fondo. Ponla sobre un papel liso que contraste", "The part does not stand out. Put it on plain paper that contrasts")
+    ref, to_mm, error = None, None, 0.0
+    if reference == "a4":
+        to_mm = np.diag([1 / side, 1 / side, 1.0])
+        error = 0.3
+    elif reference == "points":
+        if not points or len(points) != 2 or not known_mm:
+            raise PhotoError("Marca dos puntos de la regla y di cuánto hay entre ellos", "Mark two points of the ruler and say how far apart they are")
+        a, b = [np.array([q[0] * w, q[1] * h]) for q in points]
+        scale = float(known_mm) / max(1.0, float(np.linalg.norm(a - b)))
+        to_mm, error = np.diag([scale, scale, 1.0]), 0.01 * float(known_mm)
+    else:
+        ref = _find_reference(grad, found, reference)
+        if ref is None:
+            raise PhotoError("No encuentro la moneda ni la tarjeta. Márcalas en la foto, o usa dos puntos de una regla", "The coin or the card is not there. Mark it, or use two points of a ruler")
+        to_mm, error, reference = ref["matrix"], ref["error"], ref["kind"]
+    parts = [r for r in found if ref is None or r is not ref["found"]]
+    if reference == "points":
+        parts = [r for r in parts if not any(_inside(r["region"], q[0] * w, q[1] * h) for q in points)] or parts
+    if pick is not None:
+        parts = [r for r in parts if _inside(r["region"], pick[0] * w, pick[1] * h)] or parts
+    if not parts:
+        raise PhotoError("Veo la referencia, pero no la pieza", "The reference is there, but not the part")
+    region = parts[0]["region"]
+    y0, x0, _y1, _x1 = region.bbox
+    rings, _areas = _ring_of(region.image, (x0, y0))
+    rings = [_settle_on_edge(r, grad) for r in rings]
+    mm = [_apply(to_mm, r) * [1, -1] for r in rings]
+    span = (mm[0].max(axis=0) - mm[0].min(axis=0)).max()
+    pixel = float(np.linalg.norm(_apply(to_mm, np.array([[w / 2, h / 2], [w / 2 + 1, h / 2]]))[1] - _apply(to_mm, np.array([[w / 2, h / 2]]))[0]))
+    shape, angle = _shape(mm, max(0.3, 1.6 * pixel, 0.004 * span))
+    centre = region.centroid
+    far = 0.0 if ref is None else float(np.linalg.norm(np.array([centre[1], centre[0]]) - ref["centre"]))
+    doubt = max(0.2, pixel) + (error if ref is None else ref["tilt"] * far * pixel * 0.0035 + 0.004 * span)
+    return {"shape": shape, "size_mm": [round(v, 1) for v in _size(shape)], "doubt_mm": round(float(doubt), 1), "reference": reference, "tilt_deg": round(ref["tilt"], 1) if ref else 0.0, "pixel_mm": round(pixel, 3), "turned_deg": round(math.degrees(angle), 1),
+            "picture": {"width": w, "height": h}, "contour": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in rings[0][:: max(1, len(rings[0]) // 240)]],
+            "holes_px": [[[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in r[:: max(1, len(r) // 60)]] for r in rings[1:] if len(r) > 20], "reference_px": ref["outline"] if ref else None, "sheet": sheet is not None}
+
+
+def _inside(region, x, y):
+    y0, x0, y1, x1 = region.bbox
+    return x0 <= x < x1 and y0 <= y < y1 and bool(region.image_filled[int(y) - y0, int(x) - x0])
+
+
+def _find_reference(grad, found, wanted):
+    """The coin or the card among what lies on the table, and the matrix that takes pixels to millimetres."""
+    if wanted in ("auto",) or wanted.startswith("coin"):
+        coins = [r for r in found if r["round"]]
+        if coins:
+            # the roundest and fullest; between two, the smaller one is the coin more often than not
+            found_one = min(coins, key=lambda r: (1 - r["b"] / r["a"]) * 2 + abs(1 - r["full"]) * 8 + r["area"] / found[0]["area"] * 0.05)
+            best = _rim(grad, found_one)
+            kind = wanted if wanted != "auto" else "coin_1eur"
+            size = REFERENCES[kind][2]
+            along = np.array([math.sin(best["lean"]), math.cos(best["lean"])])     # (x, y) of the long axis
+            across = np.array([-along[1], along[0]])
+            stretch = best["a"] / best["b"]
+            scale = size / (2 * best["a"])
+            m = scale * (np.outer(along, along) + stretch * np.outer(across, across))
+            centre = best["centre"]
+            t = np.linspace(0, 2 * math.pi, 49)
+            ring = centre + np.outer(np.cos(t) * best["a"], along) + np.outer(np.sin(t) * best["b"], across)
+            matrix = np.eye(3)
+            matrix[:2, :2] = m
+            matrix[:2, 2] = -m @ centre
+            return {"found": found_one, "matrix": matrix, "centre": centre, "tilt": math.degrees(math.acos(min(1.0, best["b"] / best["a"]))), "error": 0.0, "kind": kind, "outline": ring}
+    if wanted in ("auto", "card"):
+        for r in found:
+            y0, x0, _, _ = r["region"].bbox
+            rings, _ = _ring_of(r["region"].image_filled, (x0, y0))
+            corners = _quad(rings[0]) if rings else None
+            if corners is None or r["region"].solidity < 0.95:
+                continue
+            sides = [np.linalg.norm(corners[(i + 1) % 4] - corners[i]) for i in range(4)]
+            if sides[0] + sides[2] < sides[1] + sides[3]:
+                corners, sides = np.roll(corners, -1, axis=0), sides[1:] + sides[:1]
+            ratio = (sides[0] + sides[2]) / max(1e-6, sides[1] + sides[3])
+            if not 1.35 < ratio < 1.85:
+                continue
+            a, b = REFERENCES["card"][2]
+            target = [(0, 0), (a, 0), (a, b), (0, b)]
+            if _signed(corners) < 0:                                     # keep the hand: no mirror
+                target = [(0, b), (a, b), (a, 0), (0, 0)]
+            matrix = _homography(corners, target)
+            matrix = matrix / matrix[2, 2]
+            tilt = math.degrees(math.acos(min(1.0, min(ratio / (a / b), (a / b) / ratio))))
+            return {"found": r, "matrix": matrix, "centre": corners.mean(axis=0), "tilt": tilt * 0.4, "error": 0.0, "kind": "card", "outline": np.vstack([corners, corners[:1]])}
+    return None
+
+
+def _signed(p):
+    return 0.5 * float(np.sum(p[:, 0] * np.roll(p[:, 1], -1) - np.roll(p[:, 0], -1) * p[:, 1]))
+
+
+def _find_sheet(rgb):
+    """The corners of a white sheet, clockwise from the top left, or None."""
+    from scipy import ndimage
+    from skimage import color, filters, measure
+
+    lab = color.rgb2lab(rgb)
+    light = ndimage.gaussian_filter(lab[..., 0], 3) - 0.8 * np.hypot(ndimage.gaussian_filter(lab[..., 1], 3), ndimage.gaussian_filter(lab[..., 2], 3))
+    mask = light > filters.threshold_otsu(light)
+    regions = sorted(measure.regionprops(measure.label(ndimage.binary_opening(mask, iterations=3))), key=lambda r: -r.area_filled)
+    for r in regions[:2]:
+        if r.area_filled < 0.15 * mask.size:
+            break
+        y0, x0, _, _ = r.bbox
+        rings, _ = _ring_of(r.image_filled, (x0, y0))
+        corners = _quad(rings[0]) if rings else None
+        if corners is None:
+            continue
+        if _signed(corners) < 0:
+            corners = corners[::-1]
+        first = int(np.argmin(corners.sum(axis=1)))
+        corners = np.roll(corners, -first, axis=0)
+        if np.linalg.norm(corners[1] - corners[0]) < np.linalg.norm(corners[2] - corners[1]):    # upright: the long side goes across
+            corners = np.roll(corners, 1, axis=0)
+        return [tuple(c) for c in corners]
+    return None
+
+
+def _warp(rgb, matrix, size):
+    from scipy import ndimage
+
+    w, h = int(round(size[0])), int(round(size[1]))
+    yy, xx = np.mgrid[0:h, 0:w]
+    back = _apply(np.linalg.inv(matrix), np.column_stack([xx.ravel() + 0.0, yy.ravel() + 0.0]))
+    out = np.stack([ndimage.map_coordinates(rgb[..., i].astype(float), [back[:, 1], back[:, 0]], order=1, mode="nearest").reshape(h, w) for i in range(3)], axis=-1)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def _size(shape):
+    xs, ys = [p[0] for p in shape["outer"]], [p[1] for p in shape["outer"]]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+# ---------------------------------------------------------------------------------------------------- a sketch by hand
+def measure_sketch(data: bytes, width_mm=60.0) -> dict:
+    """The largest closed shape of a drawing, with its circles as holes. A drawing has no scale: ``width_mm`` is what it is supposed to measure."""
+    from scipy import ndimage
+    from skimage import color, filters, measure, morphology
+
+    picture = open_picture(data)
+    grey = color.rgb2gray(np.asarray(picture))
+    h, w = grey.shape
+    paper = ndimage.gaussian_filter(ndimage.grey_closing(grey, size=(31, 31)), 12)
+    ink = np.clip(paper - ndimage.gaussian_filter(grey, 1.0), 0, 1)
+    strokes = ink > max(0.09, 0.8 * filters.threshold_otsu(ink))
+    label, many = ndimage.label(strokes)                                 # crumbs of the paper
+    strokes = strokes & (np.bincount(label.ravel(), minlength=many + 1) > 0.00006 * h * w)[label]
+    best = None
+    for close in (2, 5, 9, 15, 22):                                      # hands leave gaps: close them little by little
+        joined = _close(np.pad(strokes, 30), close)[30:-30, 30:-30]
+        filled = ndimage.binary_fill_holes(joined)
+        for r in sorted(measure.regionprops(measure.label(filled)), key=lambda q: -q.area)[:3]:
+            y0, x0, y1, x1 = r.bbox
+            empty = (r.image & ~joined[y0:y1, x0:x1]).sum()
+            if r.area > 0.015 * h * w and empty > 0.45 * r.area and (y0 > 1 and x0 > 1 and y1 < h - 1 and x1 < w - 1):
+                best = (r, joined, close)
+                break
+        if best:
+            break
+    if best is None:
+        raise PhotoError("No encuentro un contorno cerrado en el dibujo", "There is no closed outline in the drawing")
+    r, joined, close = best
+    y0, x0, y1, x1 = r.bbox
+    thin = float(np.median(ndimage.distance_transform_edt(strokes)[morphology.skeletonize(strokes)])) if strokes.any() else 1.0
+    inside = r.image & ~joined[y0:y1, x0:x1]
+    label = measure.label(inside)
+    regions = measure.regionprops(label)
+    body = max(regions, key=lambda q: q.area)
+    solid = _grow(np.pad(body.image_filled, 8), max(1.0, thin))      # up to the middle of the line
+    by, bx = body.bbox[0] + y0 - 8, body.bbox[1] + x0 - 8
+    holes = np.zeros_like(solid)
+    for q in regions:                                                    # closed shapes drawn inside
+        if q is body or q.area < 0.0012 * body.area_filled:
+            continue
+        qy, qx = q.bbox[0] - body.bbox[0] + 8, q.bbox[1] - body.bbox[1] + 8
+        ratio = q.axis_minor_length / max(1e-6, q.axis_major_length)
+        if ratio > 0.78 and q.solidity > 0.9 or q.area > 0.02 * body.area_filled:
+            grown = _grow(np.pad(q.image_filled, 6), max(1.0, thin))
+            sy, sx = qy - 6, qx - 6
+            if sy >= 0 and sx >= 0 and sy + grown.shape[0] <= holes.shape[0] and sx + grown.shape[1] <= holes.shape[1]:
+                holes[sy:sy + grown.shape[0], sx:sx + grown.shape[1]] |= grown
+    rings, _ = _ring_of(solid & ~holes, (bx, by))
+    span = float((rings[0].max(axis=0) - rings[0].min(axis=0))[0])
+    scale = width_mm / span
+    mm = [q * scale * [1, -1] for q in rings]
+    shape, _angle = _shape(mm, 0.022 * width_mm)
+    got = _size(shape)[0]
+    factor = width_mm / got if got else 1.0
+    shape = scaled(shape, factor, factor)
+    return {"shape": shape, "size_mm": [round(v, 1) for v in _size(shape)], "doubt_mm": None, "reference": "none", "picture": {"width": w, "height": h},
+            "contour": [[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in rings[0][:: max(1, len(rings[0]) // 240)]], "holes_px": [[[round(float(a) / w, 4), round(float(b) / h, 4)] for a, b in q[:: max(1, len(q) // 60)]] for q in rings[1:]]}
+
+
+def scaled(shape, fx, fy):
+    f = min(fx, fy)
+    return {"outer": [[round(x * fx, 2), round(y * fy, 2), round(r * f, 2)] for x, y, r in shape["outer"]], "inner": [[[round(x * fx, 2), round(y * fy, 2), round(r * f, 2)] for x, y, r in ring] for ring in shape.get("inner") or []],
+            "holes": [{"x": round(q["x"] * fx, 2), "y": round(q["y"] * fy, 2), "d": round(q["d"] * f, 2)} for q in shape.get("holes") or []]}
+
+
+# ---------------------------------------------------------------------------------------------------- what is missing
+def _polygon(shape):
+    """The outline as a polygon, with its corners drawn round."""
+    from shapely.geometry import Polygon
+
+    from .kit import _corner
+
+    pts, out = shape["outer"], []
+    for i, p in enumerate(pts):
+        arc = _corner(pts[i - 1], p, pts[(i + 1) % len(pts)], p[2] if len(p) > 2 else 0.0)
+        if arc is None:
+            out.append((p[0], p[1]))
+            continue
+        a, m, b = (np.array(q) for q in arc)
+        out += [tuple((1 - t) ** 2 * a + 2 * t * (1 - t) * (2 * m - (a + b) / 2) + t ** 2 * b) for t in np.linspace(0, 1, 9)]
+    return Polygon(out).buffer(0)
+
+
+def complete(shape, axis="auto") -> dict:
+    """The part with its missing side copied from the good one. ``axis``: ``x`` mirrors left and right, ``y`` up and down, ``auto`` takes the one
+    that agrees best with what is there. Returns ``{shape, axis, agrees}``."""
+    from shapely import affinity
+
+    whole = _polygon(shape)
+    best = None
+    for name in ("x", "y") if axis == "auto" else (axis,):
+        low, high = (whole.bounds[0], whole.bounds[2]) if name == "x" else (whole.bounds[1], whole.bounds[3])
+        for at in np.linspace(low + 0.3 * (high - low), high - 0.3 * (high - low), 81):
+            other = affinity.scale(whole, -1, 1, origin=(at, 0)) if name == "x" else affinity.scale(whole, 1, -1, origin=(0, at))
+            both, agree = whole.union(other), whole.intersection(other).area / whole.union(other).area
+            if best is None or agree > best[0]:
+                best = (agree, name, float(at), both)
+    agree, name, at, both = best
+    if both.geom_type != "Polygon":
+        both = max(both.geoms, key=lambda g: g.area)
+    ring = np.array(both.exterior.coords)
+    dense = [ring[0]]
+    for a, b in zip(ring, ring[1:]):
+        n = max(1, int(np.linalg.norm(b - a) / 0.25))
+        dense += [a + (b - a) * (i + 1) / n for i in range(n)]
+    size = max(both.bounds[2] - both.bounds[0], both.bounds[3] - both.bounds[1])
+    outer, _ = tidy(np.array(dense), max(0.25, 0.004 * size), square=False)
+
+    def flipped(q):
+        return {**q, "x": round(2 * at - q["x"], 2)} if name == "x" else {**q, "y": round(2 * at - q["y"], 2)}
+
+    holes = list(shape.get("holes") or [])
+    for q in list(holes):
+        other = flipped(q)
+        if all(math.hypot(other["x"] - p["x"], other["y"] - p["y"]) > 0.4 * (p["d"] + other["d"]) for p in holes):
+            holes.append(other)
+    inner = list(shape.get("inner") or [])
+    for ring_ in list(inner):
+        other = [[2 * at - p[0], p[1], p[2]] if name == "x" else [p[0], 2 * at - p[1], p[2]] for p in ring_][::-1]
+        c = np.mean([p[:2] for p in other], axis=0)
+        if all(np.linalg.norm(np.mean([p[:2] for p in q], axis=0) - c) > 1.5 for q in inner):
+            inner.append(other)
+    xs, ys = [q[0] for q in outer], [q[1] for q in outer]
+    ox, oy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    return {"shape": {"outer": [[round(q[0] - ox, 2), round(q[1] - oy, 2), round(q[2], 2)] for q in outer], "inner": [[[round(p[0] - ox, 2), round(p[1] - oy, 2), round(p[2], 2)] for p in q] for q in inner],
+                      "holes": [{"x": round(q["x"] - ox, 2), "y": round(q["y"] - oy, 2), "d": q["d"]} for q in holes]}, "axis": name, "agrees": round(float(agree), 3)}

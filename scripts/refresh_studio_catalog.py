@@ -1,4 +1,4 @@
-"""Refresh the library and terrain entries and publish the timeout extension in the cold schemas."""
+"""Refresh the library and terrain entries and the tools of the pieces, and publish the timeout extension in the cold schemas."""
 import json
 import sys
 from pathlib import Path
@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT))
 
 from vulcan.agent_tools import tool_catalog  # noqa: E402
 from vulcan.studio_native.gulliver.gulliver_hoard.agent_tools import tool_catalog as terrain_catalog  # noqa: E402
+from vulcan.studio_native.heron.heron.pieces.service import TOOLS as PIECES  # noqa: E402
 
 
 def refresh_terrain(rows):
@@ -18,6 +19,14 @@ def refresh_terrain(rows):
              for tool in terrain_catalog()]
     others = [row for row in rows if row["module"] != "gulliver"]
     return others[:first] + fresh + others[first:]
+
+
+def refresh_pieces(rows):
+    """The tools of the pieces, after the other tools of the CAD module."""
+    rows = [row for row in rows if not (row["module"] == "heron" and row["native_name"].startswith("piece_"))]
+    after = max(index for index, row in enumerate(rows) if row["module"] == "heron") + 1
+    fresh = [{**tool, "name": f"heron_{tool['name']}", "module": "heron", "native_name": tool["name"]} for tool in PIECES]
+    return rows[:after] + fresh + rows[after:]
 
 
 def main():
@@ -36,7 +45,7 @@ def main():
             refreshed.append({**library.get(name, {}), "module": "library", "native_name": name, **tool})
             if name in library and index != last:
                 break
-    rows = refresh_terrain(refreshed)
+    rows = refresh_pieces(refresh_terrain(refreshed))
     for row in rows:
         if "x-timeout-s" in row:
             row["inputSchema"]["x-timeout-s"] = row["x-timeout-s"]
