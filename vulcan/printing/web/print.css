@@ -6,6 +6,7 @@ html,body{margin:0;height:100%;overflow:hidden}
 &{--hoard-izq:264px;--hoard-der:316px;top:40px}
 .h-ic{fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .only-small{display:none!important}
+b,strong{font-weight:600}
 .h-corta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .h-carga{color:var(--hoard-tinta-2);font-size:var(--hoard-f1)}
 .h-carga::before{content:"";display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:1px;background:var(--hoard-acento);animation:beat 1.1s steps(2) infinite}
@@ -130,6 +131,7 @@ html,body{margin:0;height:100%;overflow:hidden}
   &[data-sin~=lateral]{grid-template-rows:48px minmax(0,1fr)}
   .fact{min-height:32px}.faults label,.checks label{min-height:40px}.bench .h-flot kbd{display:none}
   .h-toast{bottom:64px}.wide .h-herr{flex-wrap:wrap;padding:6px 12px}
+  .lane,.weeks .h-fila{height:52px}.block{height:41px;min-width:36px}
   .wide .h-tabla .opt{display:none}.wide .h-tabla td{white-space:normal}.gauge .h-prog{width:56px}
   .wide .h-herr .h-sub,.wide .h-herr>.h-corta{order:3;flex-basis:100%;white-space:normal}.wide .h-herr>b{white-space:nowrap}.h-aviso,.away{flex-wrap:wrap}.away .h-campo{width:auto;flex:1 1 150px;min-width:0}.wide .h-rueda{padding-bottom:72px}
 }

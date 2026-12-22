@@ -158,7 +158,7 @@ function turnBy(deg) {
 function scale() {
   if (S.scale) return S.scale;
   const V = S.view, hours = (Math.max(V.now + 30 * 3600, ...V.beds.map((b) => b.end || b.progress?.ends || 0)) - V.now) / 3600 + 6;
-  return Math.round(Math.max(13, Math.min(44, (innerWidth - (innerWidth > 760 ? 740 : 110)) / hours)));
+  return Math.round(Math.max(innerWidth > 760 ? 13 : 28, Math.min(44, (innerWidth - (innerWidth > 760 ? 740 : 110)) / hours)));
 }
 function middle() {
   const V = S.view, bed = bedNow(), printer = bed && printerOf(bed.printer_id), live = bed && ['printing', 'paused'].includes(bed.status);
