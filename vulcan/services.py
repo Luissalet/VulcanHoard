@@ -21,6 +21,7 @@ from .listings import AlbumStore, ListingStore
 from .mesh_index import mesh_index_status
 from .model_backend import load_link_config
 from .organize import Organizer
+from .product.studio import ProductStudio
 from .scanner import Scanner
 from .search import Search
 from .stats import Stats
@@ -57,6 +58,7 @@ class Services:
         self.worker = ScanWorker(self.scanner, self.roots)
         self.stats = Stats(self.db, busy=lambda: self.worker.status()["busy"])
         self.watcher = Watcher(self.worker.enqueue)
+        self.products = ProductStudio(self)
 
     # ---------- lifecycle ----------
     def start(self) -> None:
@@ -68,7 +70,7 @@ class Services:
 
     def stop(self) -> None:
         if not hasattr(self, '_shutdown_steps'):
-            self._shutdown_steps = [self.watcher.stop, self.worker.stop,
+            self._shutdown_steps = [self.products.stop, self.watcher.stop, self.worker.stop,
                                     self.draft_worker.stop, self.link.sync.close, self.db.close]
         while self._shutdown_steps:
             self._shutdown_steps[0]()

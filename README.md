@@ -30,6 +30,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Folder collections and manual albums. Download an album as a ZIP with its indexed source files and a manifest with model references, dimensions and missing files. Tags and notes survive rescans.
 - Revision comparison of two STL, OBJ or 3MF files in physical units, with optional rigid alignment and a deviation view.
 - LOD variants with maximum deviation measured over samples, multi-view renders, listing photos rendered by Blender, web GLB export, glTF validation with the Khronos validator, and slicer discovery.
+- [Pieces for sale](docs/PRODUCTS.md): product photos rendered with Blender, a turning video, a print check with grams and hours, and a 3MF laid out to print, for one piece or a whole folder with the same look.
 - [Printed labels](docs/LABELS.md) with a QR or Data Matrix code, name and a hole or adhesive recess, several on a plate, as STL and as a 3MF with its filament change.
 - Spare parts linked to the thing in HomeHoard they were made for, and printing them again with the layer, walls, infill and supports of the last time, typed or read from the slicer's own files.
 - [Print queue](docs/PRINTING.md): what is wanted and for when, shared out in beds by plastic, height, colours and the hours somebody is home; pieces moved by hand, sliced without opening the slicer, spools with what is left, progress and camera while it prints, what failed and the change that worked, and the cost of each piece. Klipper, OctoPrint and PrusaLink printers, or none connected.

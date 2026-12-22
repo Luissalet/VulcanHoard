@@ -646,6 +646,10 @@ from .label_agent_tools import LABEL_TOOLS  # noqa: E402 - printed labels, what 
 
 TOOLS += LABEL_TOOLS
 
+from .product.tools import PRODUCT_TOOLS  # noqa: E402 - photos, video, print check and files of a piece for sale
+
+TOOLS += PRODUCT_TOOLS
+
 from .articulation.tools import TOOLS as ARTICULATION_TOOLS  # noqa: E402
 
 TOOLS += ARTICULATION_TOOLS
