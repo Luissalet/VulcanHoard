@@ -229,7 +229,8 @@ class Shop:
             m = engine.measures(v, f)
             laid.append({"name": name, "v": v, "f": f, "places": [], "clearance": value, "closed": m["closed"]})
             sizes.append((m["size_mm"][0], m["size_mm"][1]))
-            parts.append({"volume_mm3": m["volume_mm3"], "surface_mm2": m["surface_mm2"], "height": m["size_mm"][2], "copies": 1, "support_mm3": engine.overhang(v, f, (0, 0, -1), setup["layer"])["support_mm3"]})
+            o = engine.overhang(v, f, (0, 0, -1), setup["layer"])
+            parts.append({"volume_mm3": m["volume_mm3"], "side_mm2": o["side_mm2"], "flat_mm2": o["flat_mm2"], "height": m["size_mm"][2], "copies": 1, "support_mm3": o["support_mm3"]})
         for item, (_plate, x, y) in zip(laid, engine.arrange(sizes, setup["bed"], 4.0)):
             item["places"] = [(x, y)]
         folder = Path(job["folder"])

@@ -18,8 +18,9 @@ MATERIALS = {
     "pla-cf": dict(name="PLA-CF", add=0.03, density=1.29, strong=48.0, layers=24.0, stiff=4500.0, heat=58, creep=0.45, cost=35.0),
     "petg-cf": dict(name="PETG-CF", add=0.05, density=1.30, strong=52.0, layers=26.0, stiff=4000.0, heat=78, creep=0.50, cost=35.0),
 }
-#: How a printer moves: the plastic it really lays per second (mm3/s, walls and turns included), seconds per layer lost, minutes before the first line.
-PACE = {"fast": dict(flow=9.5, layer=3.0, start=7.0, es="Rápida", en="Fast"), "classic": dict(flow=4.2, layer=2.0, start=5.0, es="Clásica", en="Classic")}
+#: How a printer moves: the plastic it really lays per second (mm3/s, walls and turns included), seconds lost in every layer of every body, minutes
+#: before the first line, and the floors and ceilings of its profiles (mm on each face). Adjusted with a dozen parts sliced for one of each kind.
+PACE = {"fast": dict(flow=9.4, layer=1.1, start=4.0, flat=0.53, es="Rápida", en="Fast"), "classic": dict(flow=2.65, layer=0.45, start=6.0, flat=1.0, es="Clásica", en="Classic")}
 DEFAULTS = {"printer": "", "material": "pla", "nozzle": 0.4, "layer": 0.2, "walls": 3, "infill": 0.15, "bed": [220, 220, 250], "pace": "fast"}
 LIMITS = {"nozzle": (0.15, 1.2), "layer": (0.05, 0.8), "walls": (1, 12), "infill": (0.0, 1.0)}
 

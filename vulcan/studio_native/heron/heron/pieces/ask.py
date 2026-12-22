@@ -88,7 +88,8 @@ def _settle(said, scores):
     when(r"\bcaja.*(placa|sensor|raspberry|arduino|esp32|circuito)", "electronics_box", 8)
     when(r"\b(tubos?|mangueras?|aspiradora)\b.*\b(a|y|con|to|and)\b.*\d", "tube_adapter", 3)
     when(r"(de|from) \d+([.,]\d+)?( ?mm)? (a|to) \d+", "tube_adapter", 2)
-    when(r"\bgancho.*(puerta|canto|tablero|mesa)|door hook", "over_hook", 6)
+    when(r"\b(gancho|percha|colgador|toallero)s?\b.*\b(puerta|canto|tablero|mesa)\b|door hook", "over_hook", 6)
+    when(r"\btapa\b.*\btubo\b", "round_cap", 6)
     when(r"\bgancho.*\bbarra|barra.*\bgancho", "s_hook", 5)
     when(r"\bbarra\b.*(armario|cortina|ropero)", "rod_socket", 6)
     when(r"\bcajon\b.*(separador|dividir|divisor)|(separador|dividir|divisor).*\bcajon", "drawer_divider", 6)
@@ -96,20 +97,26 @@ def _settle(said, scores):
     when(r"(bajo|debajo) (de )?(la |el )?(mesa|escritorio)", "under_desk", 7)
     when(r"(elevar|subir|levantar|alzar)", "riser", 5)
     when(r"\bagujero.*(cables?)|cables?.*agujero", "grommet", 5)
-    when(r"(tapar|tapon).*agujero", "hole_plug", 5)
-    when(r"\bpilas?\b", "cell_rack", 2)
+    when(r"\btap(a|ar|on)\b.*\bagujero", "hole_plug", 5)
+    when(r"\btapa\b.*\b(registro|llave de paso|arqueta|trampilla|hueco de la pared|caja de (la|los|empalmes|registro))", "blank_plate", 8)
+    when(r"\bpalo\b|\bmango (de|del) (la |el )?(escoba|fregona|rastrillo|pala|azada)", "pipe_clip", 6)
+    when(r"\b(sujet\w+|sujecion|soporte|clip|fijar|colgar|holder)\b.*\b(tubo|tuberia|manguera|hose|pipe)\b", "pipe_clip", 5)
+    when(r"\b(boligrafos?|lapiz|lapices|rotuladores?|pens?|pencils?)\b", "cell_rack", 5)
+    when(r"\bescuadras?\b", "shelf_bracket", 5)
+    when(r"\bmandos?\b.*\b(xbox|consola|playstation|ps[345]|nintendo|switch|videojuegos)\b|\b(soporte|colgar|guardar|sujetar|holder)\b.*\bmandos?\b(?!.*\b(horno|cocina|vitro|radiador))", "knob", -20)     # to hold it, not to turn it
+    when(r"\b(pilas?|batteries)\b", "cell_rack", 2)
     when(r"\bmando\b.*(horno|cocina|vitro|radiador)", "knob", 7)
     when(r"\bpuerta\b.*(sujet|tope|cierre|no se cierre)", "wedge", 6)
     when(r"\b(hook|gancho).*\b(rail|riel|bar|rod|pole)\b", "s_hook", 5)
     when(r"\b(brocas?|drill bits?)\b", "cell_rack", 5)
     when(r"\b(union|unir|empalm\w+|juntar|join|joining|connect)\b.*\b(tubos?|pipes?|tubes?|mangueras?|hoses?)\b", "tube_adapter", 6)
-    when(r"\b(ruedas?|wheels?)\b.*\b(eje|axle|carr\w+|juguete|mueble|cart|toy)\b|\b(poleas?|roldanas?|pulleys?)\b", "wheel", 4)
+    when(r"\b(ruedas?|wheels?)\b(?! dentada).*\b(eje|axle|carr\w+|juguete|mueble|silla|maleta|cart|toy|chair)\b|\b(poleas?|roldanas?|pulleys?)\b", "wheel", 4)
     when(r"\b(cerrar|cierre|closer|close|seal\w*)\b.*\b(bolsas?|bags?)\b", "bag_clip", 5)
     when(r"\b(cuadros?|fotos?|photos?|pictures?)\b.*\bmarcos?\b|\bmarcos?\b.*\b(cuadros?|fotos?|photos?|laminas?)\b|\b(photo|picture) frame", "photo_frame", 5)
     total = dict(scores)
     for ident, points in boost.items():
         total[ident] = round(total.get(ident, 0) + points, 2)
-    return sorted(total.items(), key=lambda s: -s[1])
+    return sorted(((i, points) for i, points in total.items() if points > 0), key=lambda s: -s[1])
 
 
 # ---------------------------------------------------------------------------------------------------- numbers
@@ -153,7 +160,7 @@ def numbers(said: str) -> list[dict]:
     for m in re.finditer(rf"(?<![a-z\d.,]){NUMBER}\s*{UNIT}?", said):
         if not used(m.start(), m.end()):
             add(m.start(), m.end(), float(m[1].replace(",", ".")) * UNITS.get(m[2] or "mm", 1.0), m[2], "" if m[2] or "." in m[1] or "," in m[1] else "bare")
-    for m in re.finditer(r"\b(" + "|".join(NUMBER_WORDS) + r")\b(?= [a-z]{3,}| \d[\d.,]* ?(?:mm|cm) [a-z]{3,})", said):
+    for m in re.finditer(r"\b(" + "|".join(NUMBER_WORDS) + r")\b(?= aa | [a-z]{3,}| \d[\d.,]* ?(?:mm|cm) [a-z]{3,})", said):
         if not used(m.start(), m.end()):
             add(m.start(), m.end(), float(NUMBER_WORDS[m[1]]), None, "word")
     # «de 32 a 40 mm»: the unit of the last one is of both
@@ -173,6 +180,7 @@ def _near(said, item, params) -> str | None:
     stop = r"[,;](?!\d)"                                                 # a comma ends what is said of a number
     after = re.findall(r"[a-zñ]+", re.split(stop, said[item["end"]:item["end"] + 34])[0])[:4]
     before = re.findall(r"[a-zñ]+|[\d.,]+", re.split(stop, said[max(0, item["at"] - 34):item["at"]])[-1])[::-1][:4]
+    own = not re.match(r"\s*(?:mm|cm|m)?\s*[a-zñ]+ (?:de |del |of )?\d", said[item["end"]:item["end"] + 34])      # «módulo 2 eje 6»: the word after is of the next number
     best, points = None, 0.0
     for param in params:
         words = _aliases(param)
@@ -187,8 +195,8 @@ def _near(said, item, params) -> str | None:
                 continue
             if after[:1] and after[0] in ("de", "of") and len(after) > 1 and after[1] in words and 4.5 > points:
                 best, points = param.name, 4.5
-            elif after[:1] and after[0] in words and 4 > points:
-                best, points = param.name, 4
+            elif after[:1] and after[0] in words and (4 if own else 2.9) > points:
+                best, points = param.name, 4 if own else 2.9
             elif after[1:2] and len(after[0]) == 1 and after[1] in words and 3.9 > points:
                 best, points = param.name, 3.9
             for i, w in enumerate(before):
@@ -254,7 +262,7 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
         names = counts if small and len(members) == 2 and len(counts) == 2 else list(size.params if size and found.param(size.params[0]).kind == "mm" and size.params[0] in found.order[:1] else found.order)
         free = [n for n in names if n not in values]
         pairs = [(item, found.param(name)) for item, name in zip(members, free)]
-        if all(m["unit"] == "mm?" for m in members) and any(p.kind == "mm" and m["value"] < p.low for m, p in pairs) and all(p.kind == "mm" and p.low <= m["value"] * 10 <= p.high for m, p in pairs):
+        if all(m["unit"] == "mm?" for m in members) and any(p.kind == "mm" and m["value"] < (45 if ident == "photo_frame" else p.low) for m, p in pairs) and all(p.kind == "mm" and p.low <= m["value"] * 10 <= p.high for m, p in pairs):
             for m, _p in pairs:                                          # «una foto de 10 x 15» is in centimetres
                 m["value"] *= 10
             notes.append({"es": "Medidas en centímetros", "en": "Sizes in centimetres"})
@@ -267,7 +275,7 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
         if own and put(name, own["value"]):
             left.remove(own)
     if found.param("cols") and found.param("rows"):                      # «12 pilas», «4 compartimentos»: how many in all
-        total = next((i for i in left if not i["unit"] and i["value"] == int(i["value"]) and re.match(r"\s*(?:huecos|compartimentos|divisiones|casillas|celdas|compartments|cells|pilas|botes|tarros|brocas|fresas|puntas|tubos|rotuladores|lapices|baterias|batteries|jars|bits)\b(?! a lo)", said[i["end"]:])), None)
+        total = next((i for i in left if not i["unit"] and i["value"] == int(i["value"]) and re.match(r"\s*(?:aaa? |18650 |cr2032 )?(?:huecos|compartimentos|divisiones|casillas|celdas|compartments|cells|pilas|botes|tarros|brocas|fresas|puntas|tubos|rotuladores|lapices|baterias|batteries|jars|bits)\b(?! a lo)", said[i["end"]:])), None)
         if total and not re.search(r"a lo (ancho|largo)|columnas|filas|columns|rows", said):
             wide = 1.0
             if size and all(p in values for p in size.params[:2]) and size.params[0] in ("length", "width"):
@@ -299,6 +307,8 @@ def read(text: str, ident: str) -> tuple[dict, list[dict]]:
             place = 0 if param.name == "first_way" else 1
             if len(spots) == 2:
                 before = said[spots[0]["end"] if place else 0:spots[place]["at"]]
+                if place:                                                # «35 mm exterior a 32 interior»: what comes before the «a» is of the first
+                    before = re.split(r"\b(?:con|y|a|al|to|and|with)\b", before)[-1]
                 after = re.split(r"\b(?:con|y|a|al|to|and|with)\b", said[spots[place]["end"]:spots[1]["at"]] if place == 0 else said[spots[1]["end"]:])[0]
                 for text_ in (before, after):
                     hits = [(text_.rfind(w), o[0]) for o in param.options for w in ("manguera", "espiga", "hose", "barb", "fuera", "exterior", "outside", "dentro", "interior", "inside") if w in plain(o[3]).split() and w in text_]

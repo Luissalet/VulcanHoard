@@ -171,15 +171,18 @@ class PiecesLink:
         if not kept.get("path") and path.exists():
             path = folder / f"{name} {piece['id'][:4]}.3mf"
         self.on("library")
+        beds = []
         for number, plate in enumerate(n for n in made["files"] if n.startswith("plate") and n.endswith(".3mf")):
             into = path if number == 0 else path.with_name(f"{path.stem} {number + 1}.3mf")
             shutil.copyfile(Path(made["folder"]) / plate, into)
             found = self.tool("model_import_file", {"path": str(into), "source_ref": piece["uri"], **({"variant_of": model["id"]} if number else {})})
             model = found if number == 0 else model
+            beds.append({"id": found["id"], "path": str(into)})
         setup, ident = piece["setup"], model["id"]
-        self.tool("print_recipe", {"id": ident, "set": {"material": pieces.material_name(setup["material"]), "nozzle_mm": setup["nozzle"], "layer_mm": setup["layer"], "walls": setup["walls"],
-                                                        "infill_pct": round(setup["infill"] * 100), **({"printer": setup["printer"]} if setup["printer"] else {})}})
-        out = {"id": ident, "path": str(path), "digest": piece["digest"], "url": f"/library/#/modelo/{ident}",
+        for bed in beds:
+            self.tool("print_recipe", {"id": bed["id"], "set": {"material": pieces.material_name(setup["material"]), "nozzle_mm": setup["nozzle"], "layer_mm": setup["layer"], "walls": setup["walls"],
+                                                                "infill_pct": round(setup["infill"] * 100), **({"printer": setup["printer"]} if setup["printer"] else {})}})
+        out = {"id": ident, "path": str(path), "beds": beds, "digest": piece["digest"], "url": f"/library/#/modelo/{ident}",
                "size_mm": model.get("bbox"), "grams": made["figures"]["grams"], "minutes": made["figures"]["minutes"]}
         origin = piece.get("origin") or {}
         if str(origin.get("uri") or "").startswith(ITEM):
@@ -192,16 +195,21 @@ class PiecesLink:
     def slicer(self, pieces, piece, copies=1) -> dict:
         """Open it in the slicer of this computer."""
         kept = self.keep(pieces, piece)
-        return {"ok": True, **self.tool("print_again", {"id": kept["id"], "copies": copies, **({"for_ref": kept["made_for"]} if kept.get("made_for") else {})}), "url": kept["url"]}
+        opened = [self.tool("print_again", {"id": bed["id"], "copies": copies, **({"for_ref": kept["made_for"]} if kept.get("made_for") else {})}) for bed in kept["beds"]]
+        return {"ok": True, **opened[0], "beds": len(opened), "url": kept["url"]}
 
     def queue(self, pieces, piece, copies=1) -> dict:
-        """In the print queue, when the studio has one."""
+        """In the print queue, when the studio has one: a line for each bed it takes."""
         if not self.has("print_queue_add"):
             raise ValueError("Este estudio no tiene cola de impresión")
         kept, setup = self.keep(pieces, piece), piece["setup"]
-        made = self.tool("print_queue_add", {"path": kept["path"], "uri": piece["uri"], "title": piece["title"], "copies": copies, "material": pieces.material_name(setup["material"]),
-                                             "settings": {"layer_mm": setup["layer"], "walls": setup["walls"], "infill_pct": round(setup["infill"] * 100)}})
-        return {"ok": True, "item": made.get("item"), "url": "/print/"}
+        beds, items = kept["beds"], []
+        for number, bed in enumerate(beds, 1):
+            title = piece["title"] if len(beds) == 1 else f"{piece['title']} ({number}/{len(beds)})"
+            made = self.tool("print_queue_add", {"path": bed["path"], "uri": piece["uri"], "title": title, "copies": copies, "material": pieces.material_name(setup["material"]),
+                                                 "settings": {"layer_mm": setup["layer"], "walls": setup["walls"], "infill_pct": round(setup["infill"] * 100)}})
+            items.append(made.get("item"))
+        return {"ok": True, "item": items[0], **({"items": items} if len(items) > 1 else {}), "url": "/print/"}
 
     def settle(self, pieces, piece, location) -> dict:
         """Its place at home: a thing in that drawer or room, or the same thing moved there."""

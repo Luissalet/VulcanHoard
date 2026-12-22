@@ -75,6 +75,15 @@ def test_a_value_out_of_its_limits_says_which():
     ("soporte de pared para taladro", "tool_fork", {"opening": 48, "load": 2.5}),
     ("rueda de 60 mm con eje de 8", "wheel", {"diameter": 60, "bore": 8}),
     ("hook for a 30 mm rail", "s_hook", {"bar": 30}),
+    ("holder for ten AA batteries", "cell_rack", {"cols": 5, "rows": 2, "diameter": 14.5}),
+    ("battery cover for my remote 62 x 38 mm with two tabs", "battery_cover", {"length": 62, "width": 38, "tabs": 2}),
+    ("piñón de 12 dientes modulo 2 eje 6 mm", "gear", {"teeth": 12, "module": 2, "bore": 6}),
+    ("polea de 40 mm para cordón de 3 mm eje de 5", "wheel", {"diameter": 40, "cord": 3, "bore": 5, "form": "groove"}),
+    ("percha para la puerta del baño, 35 mm de canto", "over_hook", {"edge": 35}),
+    ("una tapa para el agujero de la encimera, 35 mm", "hole_plug", {"diameter": 35}),
+    ("necesito algo para colgar la escoba en la pared, el palo tiene 24 mm", "pipe_clip", {"diameter": 24}),
+    ("tapa para la caja de la llave de paso, 20x25 cm", "blank_plate", {"width": 200, "height": 250}),
+    ("adaptador para el tubo de la aspiradora de 35 mm exterior a 32 mm interior", "tube_adapter", {"first": 35, "second": 32, "first_way": "outside", "second_way": "inside"}),
 ])
 def test_a_sentence_becomes_a_part(text, recipe, values):
     found = ask.understand(text)
@@ -83,7 +92,7 @@ def test_a_sentence_becomes_a_part(text, recipe, values):
     assert len(found["questions"]) <= 3
 
 
-@pytest.mark.parametrize("text", ["soporte para la bici en la pared", "pestillo para una puerta de armario", "llavero con nombre"])
+@pytest.mark.parametrize("text", ["soporte para la bici en la pared", "pestillo para una puerta de armario", "llavero con nombre", "soporte para el mando de la xbox", "soporte para el mando de la tele"])
 def test_what_no_recipe_does_is_not_forced_into_one(text):
     assert ask.understand(text)["recipe"] is None
 

@@ -93,6 +93,17 @@ def test_a_finished_piece_goes_to_the_library_its_place_and_its_label(studio):
     run(studio, story)
 
 
+def test_a_piece_that_takes_two_beds_is_queued_whole(studio):
+    async def story(client, tool):
+        made = await tool("heron_piece_create", recipe="shelf_bracket", params={"depth": 200, "load": 5}, title="Escuadras")
+        done = await tool("heron_piece_finish", id=made["piece"]["id"], send="queue")
+        assert len(done["library"]["beds"]) == 2 and [i["title"] for i in done["sent"]["items"]] == ["Escuadras (1/2)", "Escuadras (2/2)"]
+        assert len((await tool("print_queue"))["queue"]) == 2
+        for bed in done["library"]["beds"]:
+            assert (await tool("print_recipe", id=bed["id"]))["recipe"]["walls"] == 3
+    run(studio, story)
+
+
 def test_without_a_model_the_sentence_that_is_not_in_the_library_says_what_is(studio):
     async def story(client, tool):
         made = await tool("heron_piece_from_text", text="una nave espacial con motores de plasma")

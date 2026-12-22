@@ -141,19 +141,20 @@ def buffers(v, f) -> tuple[bytes, dict]:
 
 # ---------------------------------------------------------------------------------------------------- grams and hours
 def estimate(parts: list[dict], setup: dict) -> dict:
-    """Grams, minutes and cost of a plate. ``parts``: ``{volume_mm3, surface_mm2, height, copies, support_mm3}``."""
+    """Grams, minutes and cost of a plate. ``parts``: ``{volume_mm3, side_mm2, flat_mm2, height, copies, support_mm3}``. Against a real
+    slicer, grams come out within a tenth and minutes within a quarter, more in parts made of many small loops."""
     material, pace = fit.MATERIALS[setup["material"]], fit.PACE[setup["pace"]]
     line = setup["nozzle"] * 1.05
     laid, seconds, tallest = 0.0, 0.0, 0.0
     for part in parts:
         volume = part["volume_mm3"]
-        shell = min(volume, part["surface_mm2"] * setup["walls"] * line * 0.9)
-        plastic = shell + (volume - shell) * setup["infill"] + part.get("support_mm3", 0.0)
+        shell = min(volume, part["side_mm2"] * setup["walls"] * line * 0.87 + part["flat_mm2"] * pace["flat"] * max(1.0, setup["layer"] / 0.2))      # walls, floors and ceilings
+        plastic = shell + (volume - shell) * min(1.0, setup["infill"] + 0.04 * (setup["infill"] < 1)) + part.get("support_mm3", 0.0)
         laid += plastic * part["copies"]
-        seconds += 0.35 * pace["layer"] * part["height"] / setup["layer"] * part["copies"]
+        seconds += pace["layer"] * part["height"] / setup["layer"] * part["copies"]
         tallest = max(tallest, part["height"])
     flow = pace["flow"] * min(2.2, (setup["nozzle"] / 0.4) * (setup["layer"] / 0.2) ** 0.7)
-    seconds += laid / flow + 0.65 * pace["layer"] * tallest / setup["layer"] + pace["start"] * 60
+    seconds += laid / flow + pace["start"] * 60
     grams = laid * material["density"] / 1000
     return {"grams": round(grams, 1), "minutes": int(round(seconds / 60)), "cost": round(grams / 1000 * material["cost"], 2), "height_mm": round(tallest, 1)}
 
@@ -191,7 +192,7 @@ def overhang(v, f, down, layer=0.2, angle=46.0) -> dict:
         centre = np.average((v[f[worst, 0]] + v[f[worst, 1]] + v[f[worst, 2]]) / 3, axis=0, weights=area[worst])
         near = worst[np.argmin(np.linalg.norm((v[f[worst, 0]] + v[f[worst, 1]] + v[f[worst, 2]]) / 3 - centre, axis=1))]
         spot = [round(float(q), 2) for q in v[f[near]].mean(axis=0)]
-    return {"area_mm2": round(float(area[needs].sum()), 1), "support_mm3": round(support, 1), "bed_mm2": round(float(area[bed].sum()), 1), "height_mm": round(float(w[:, 2].max() - low), 2), "spot": spot,
+    return {"side_mm2": round(float((area * np.sqrt(np.maximum(0.0, 1 - nz**2))).sum()), 1), "flat_mm2": round(float((area * np.abs(nz)).sum()), 1), "area_mm2": round(float(area[needs].sum()), 1), "support_mm3": round(support, 1), "bed_mm2": round(float(area[bed].sum()), 1), "height_mm": round(float(w[:, 2].max() - low), 2), "spot": spot,
             "footprint": [round(float(q), 2) for q in (w[:, :2].max(axis=0) - w[:, :2].min(axis=0))]}
 
 

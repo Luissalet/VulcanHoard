@@ -42,7 +42,7 @@ def plate(kit, meshes, down, setup):
         m = engine.measures(v, f)
         o = engine.overhang(v, f, down[body.name], setup["layer"])
         hang[body.name] = o
-        parts.append({"volume_mm3": m["volume_mm3"], "surface_mm2": m["surface_mm2"], "height": o["height_mm"], "copies": body.copies, "support_mm3": o["support_mm3"]})
+        parts.append({"volume_mm3": m["volume_mm3"], "side_mm2": o["side_mm2"], "flat_mm2": o["flat_mm2"], "height": o["height_mm"], "copies": body.copies, "support_mm3": o["support_mm3"]})
     return engine.estimate(parts, setup), hang
 
 

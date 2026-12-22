@@ -173,7 +173,7 @@ def grid_bin(k, v):
 
 
 @recipe("cell_rack", "organizers", "Soporte de pilas, botes o brocas", "Rack for batteries, jars or bits",
-        "soporte de pilas, organizador de pilas, pilas aa, pilas aaa, 18650, soporte de brocas, brocas, fresas, puntas, especias, botes de pintura, pintura, tubos, rotuladores, lápices, tinteros, battery holder, bit holder, paint rack",
+        "soporte de pilas, organizador de pilas, pilas aa, pilas aaa, 18650, soporte de brocas, brocas, fresas, puntas, especias, botes de pintura, pintura, tubos, rotuladores, lápices, tinteros, battery holder, batteries, aa batteries, battery organizer, bit holder, drill bits, spice rack, paint rack",
         [mm("diameter", 14.8, 2, 120, "Diámetro de cada uno", "Diameter of each", "diámetro diametro ø diameter", step=0.1), count("cols", 5, 1, 24, "A lo ancho", "Across", "ancho columnas columns"), count("rows", 2, 1, 16, "A lo largo", "Along", "filas fondo rows"),
          mm("deep", lambda v: min(45, max(12, v.diameter * 1.4)), 3, 160, "Cuánto entra", "How deep they go", "entra profundidad fondo alto deep"), choice("pattern", "honey", [("honey", "Al tresbolillo", "Staggered", "tresbolillo panal"), ("square", "En cuadrícula", "Square", "cuadrícula square")], "Reparto", "Layout", detail=True), mm("wall", 1.6, 0.8, 12, "Entre huecos", "Between holes", step=0.1), mm("floor", 1.6, 0.8, 10, "Suelo", "Floor", step=0.1, detail=True)],
         ask=[("diameter", "¿Qué diámetro tienen?", "What is their diameter?", ("diameter",)), ("cells", "¿Cuántos caben a lo ancho y a lo largo?", "How many across and along?", ("cols", "rows"))],

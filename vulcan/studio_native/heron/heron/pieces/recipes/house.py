@@ -134,7 +134,7 @@ def _vector(x, y, z):
 
 @recipe("photo_frame", "house", "Marco de fotos", "Photo frame",
         "marco, marco de fotos, marco para foto, marco foto, portarretratos, portafotos, marco de cuadro, lámina, photo frame, picture frame",
-        [mm("width", 100, 20, 320, "Ancho de la foto", "Width of the photo", "ancho anchura width"), mm("height", 150, 20, 320, "Alto de la foto", "Height of the photo", "alto altura height"), mm("border", lambda v: 12 if max(v.width, v.height) < 180 else 16, 6, 60, "Marco", "Border", "marco borde border"),
+        [mm("width", 100, 20, 420, "Ancho de la foto", "Width of the photo", "ancho anchura width"), mm("height", 150, 20, 420, "Alto de la foto", "Height of the photo", "alto altura height"), mm("border", lambda v: 12 if max(v.width, v.height) < 180 else 16, 6, 60, "Marco", "Border", "marco borde border"),
          mm("glass", 0, 0, 6, "Grosor del cristal", "Glass thickness", "cristal metacrilato glass", detail=True), choice("use", "wall", [("wall", "Colgado", "On the wall", "pared colgar colgado cuadro wall hang"), ("table", "De pie", "Standing", "mesa pie sobremesa estantería table desk standing")], "Va", "It goes")],
         ask=[("size", "¿Cuánto mide la foto? Ancho y alto", "How big is the photo? Width and height", ("width", "height")), ("use", "¿Colgado o de pie?", "On the wall or standing?", ("use",))],
         order=("width", "height"), sample={"width": 60, "height": 80, "use": "table"})
@@ -209,7 +209,7 @@ def tool_fork(k, v):
 
 
 @recipe("corner_guard", "house", "Protector de esquina", "Corner guard",
-        "protector de esquina, protector esquina, protector de esquinas, cantonera, cantoneras, esquina de la mesa, esquina de mesa, esquinas mesa, bebé, corner guard, corner protector, table corner, baby proof",
+        "esquinera, esquinero, protector de esquina, protector esquina, protector de esquinas, cantonera, cantoneras, esquina de la mesa, esquina de mesa, esquinas mesa, bebé, corner guard, corner protector, table corner, baby proof",
         [mm("edge", 25, 4, 80, "Grosor del tablero", "Thickness of the board", "grosor canto tablero mesa thickness"), mm("reach", 35, 12, 120, "Cuánto cubre", "How much it covers", "largo cubre lado reach"), mm("wall", 4.5, 1.6, 15, "Grosor del protector", "Thickness of the guard", "pared wall", step=0.1, detail=True),
          count("copies", 4, 1, 20, "Unidades", "Units", "unidades esquinas corners")],
         ask=[("edge", "¿Qué grosor tiene el tablero?", "How thick is the board?", ("edge",))], order=("edge", "reach"), material="tpu")
@@ -256,7 +256,7 @@ def cable_winder(k, v):
         "rueda, ruedas, rueda de carrito, rueda de juguete, polea, roldana, polea para cuerda, rueda de cajón, wheel, pulley, caster wheel, roller, toy wheel",
         [mm("diameter", 60, 8, 240, "Diámetro", "Diameter", "diámetro diametro ø diameter"), mm("bore", 8, 1.5, 60, "Eje", "Axle", "eje agujero axle bore"),
          choice("form", "flat", [("flat", "Rueda", "Wheel", "rueda wheel lisa"), ("groove", "Polea con canal", "Pulley with a groove", "polea roldana cuerda canal cordel pulley groove rope")], "Forma", "Shape"),
-         mm("cord", 6, 1, 40, "Diámetro de la cuerda", "Rope diameter", "cuerda cordel cable rope", when=("form", ("groove",))),
+         mm("cord", 6, 1, 40, "Diámetro de la cuerda", "Rope diameter", "cuerda cordel cordon cable rope", when=("form", ("groove",))),
          mm("width", lambda v: max(6, v.diameter * 0.25, v.cord + 4 if v.form == "groove" else 0), 3, 120, "Ancho", "Width", "ancho anchura grueso width"), yes("spokes", True, "Aligerada", "Lightened", "radios spokes", detail=True), count("copies", 1, 1, 20, "Unidades", "Units", "unidades ruedas wheels poleas")],
         ask=[("bore", "¿Qué diámetro tiene el eje?", "What is the diameter of the axle?", ("bore",)), ("form", "¿Rueda lisa o polea para una cuerda?", "A plain wheel or a pulley for a rope?", ("form",))],
         order=("diameter", "bore", "width"), stronger=("width",))

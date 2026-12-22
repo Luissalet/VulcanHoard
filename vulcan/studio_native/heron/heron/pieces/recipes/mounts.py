@@ -225,7 +225,7 @@ def rod_socket(k, v):
 
 
 @recipe("phone_stand", "mounts", "Atril para móvil o tableta", "Phone or tablet stand",
-        "móvil, movil, teléfono, telefono, tableta, tablet, atril, soporte móvil, soporte para el móvil, soporte tablet, libro de cocina, phone stand, tablet stand, book stand",
+        "móvil, movil, teléfono, telefono, tableta, tablet, atril, soporte móvil, soporte para el móvil, soporte tablet, libro de cocina, ipad, phone stand, tablet stand, book stand",
         [mm("thick_device", 11, 4, 45, "Grosor con funda", "Thickness with its case", "grosor grueso funda espesor thick case"), mm("tall", 95, 40, 260, "Alto del respaldo", "Height of the back", "alto altura respaldo height"),
          mm("width", 72, 25, 240, "Ancho del atril", "Width of the stand", "ancho anchura width"), deg("angle", 66, 40, 82, "Inclinación", "Tilt", "ángulo angulo inclinación inclinacion grados angle tilt"),
          yes("cable", True, "Paso para el cable", "Cable slot", "cable cargar carga cargador charge"), mm("lip", 13, 5, 50, "Alto del borde", "Height of the lip", detail=True), mm("thick", 4.4, 2.4, 12, "Grosor", "Thickness", step=0.2, detail=True)],
