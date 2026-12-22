@@ -47,6 +47,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Modelling with code: run a supplied program or ask Faustus's global model to write one. A separate Blender-backed Python environment runs it, and Vulcan checks the resulting mesh against the requested dimensions. See [the engine guide](docs/code-model.md).
 - Inspect models for web configurators, FDM printing or animated delivery. Preparation saves a new file with a receipt. Animation tools check rigs and clips, trim and resample clips, import and export FBX, and retarget animation to another rig.
 - Image-to-3D with background removal and joint multiview reconstruction on one GPU. Single-image generation can split stages across reserved GPUs. Editable figure relief, silhouette extrusion, and terrain and cities with a 3D area preview and STL or 3MF export.
+- Relief models of invented maps: coast, rivers, woods, towns, names, a journey and clouds over the unknown, split into joined tiles and separated by colour ([details](docs/WORLD-MODELS.md)).
 - Spatial analysis: where to place service sites to cover demand within a travel time, and parcel screening by slope, access and restrictions.
 
 The studio shell is in Spanish. The figure workspace and translated parts of the library, including navigation, animation and code modelling, use English when the browser language is English and Spanish otherwise.
@@ -69,7 +70,7 @@ When an agent works in proposal mode its changes wait over the part: keep some, 
 
 ## With the other apps
 
-Vulcan gives and takes materials of the family: models, CAD parts, silhouettes, figures, generations, terrains and projects, each with its preview. Drag them to the tray and open them with `Ctrl K`. It also takes a picture or an SVG to cut its silhouette (`vulcan_silhouette_from_image`), a picture to generate a model (`vulcan_model_from_image`) and a place to raise its terrain (`vulcan_terrain_from_place`). What it declares is in `x-family.materials` of `faustus-plugin.json`.
+Vulcan gives and takes materials of the family: models, CAD parts, silhouettes, figures, generations, terrains and projects, each with its preview. Drag them to the tray and open them with `Ctrl K`. It also takes a picture or an SVG to cut its silhouette (`vulcan_silhouette_from_image`), a picture to generate a model (`vulcan_model_from_image`) a place to raise its terrain (`vulcan_terrain_from_place`) and the relief of an invented map to print it (`vulcan_model_from_map`). What it declares is in `x-family.materials` of `faustus-plugin.json`.
 
 ## Variants of a piece
 

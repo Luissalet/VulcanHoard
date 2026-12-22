@@ -54,7 +54,7 @@ En `materials`, `coverage_pct` incluye `overlap_pct`. Ambos estiman el porcentaj
 
 `piece_edit` corta, añade, recorta o escala cualquier pieza de la biblioteca (`edits=[{op, shape, label, reason}]`) sin tocar su archivo. Propone por defecto: los cambios esperan sobre la pieza con milímetros y gramos hasta que la persona los conserva o los descarta. `apply=true` los hace. `image=true` devuelve la imagen del cambio. `piece_changes_get` lee los hechos y los pendientes. `print_weight_set` elige filamento, relleno y paredes. En modo propuesta también esperan `cad_regenerate`, `model_listing_set`, `model_note` y `model_tag`. Las coordenadas son las del archivo, en milímetros: pide antes `model_info` o la imagen para situar un agujero. Guía en docs/PART-CHANGES.md.
 
-Materiales de la familia: `vulcan_silhouette_from_image` (imagen o SVG a silueta), `vulcan_model_from_image` (imagen a modelo, necesita los pesos de generación) y `vulcan_terrain_from_place` (lugar o coordenadas a terreno). Encienden su mesa al usarse.
+Materiales de la familia: `vulcan_silhouette_from_image` (imagen o SVG a silueta), `vulcan_model_from_image` (imagen a modelo, necesita los pesos de generación), `vulcan_terrain_from_place` (lugar o coordenadas a terreno) y `vulcan_model_from_map` (relieve de un mapa inventado, formato `place/relief`, a maqueta para imprimir; `docs/WORLD-MODELS.md`). Encienden su mesa al usarse.
 
 ## Variantes de una pieza
 

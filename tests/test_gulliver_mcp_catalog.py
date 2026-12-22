@@ -25,7 +25,8 @@ def test_static_catalogue_matches_the_module_catalogue():
     for row, tool in zip(rows, native):
         assert row["name"] == "gulliver_" + tool["name"]
         assert row["description"] == tool["description"]
-        assert row["inputSchema"] == tool["inputSchema"]
+        assert {key: value for key, value in row["inputSchema"].items() if key != "x-timeout-s"} == tool["inputSchema"]
+        assert row["inputSchema"].get("x-timeout-s") == row.get("x-timeout-s") == tool.get("x-timeout-s")
         assert row.get("annotations", {}) == tool.get("annotations", {})
     assert set(NEW) <= {row["name"] for row in rows}
 
