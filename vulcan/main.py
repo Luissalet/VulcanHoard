@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from . import __version__, family_related, piece_proposals
+from . import __version__, family_milestones, family_related, piece_proposals
 from .api import ROUTERS, make_agent_routes
 from .config import Config
 from .hoard_link import fam_proposals, family
@@ -64,6 +64,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     fam_proposals.install_fastapi(app, proposals)
     install_copilot(app, "vulcan", config.data_dir, app_name="Vulcan's Hoard")
     family_related.install(app)         # model addresses: "Related across the family" on the model page
+    family_milestones.install(app)      # what was printed between two dates, for the Hub's yearbook
     # manifest.webmanifest and sw.js are static files of the client build (client/public): the single-page-app server sends them.
     install_spa(app, STATIC_DIR)
     return app

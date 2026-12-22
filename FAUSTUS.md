@@ -140,3 +140,5 @@ techos planos y huecos rectangulares. Muebles compuestos paramétricos, sin
 reconstruir detalle fotográfico. Sin medidas arquitectónicas certificadas,
 dimensiones ocultas recuperadas ni garantía de sólido imprimible. No hay
 generación nueva de imágenes en esta entrega. Guía: docs/ROOM-SKETCH.md.
+
+`GET /api/family/milestones?from=&to=&about=` contesta qué se hizo entre dos fechas, para el anuario del Hub: impresiones enviadas al laminador y la primera y la última forma de cada pieza con variantes.

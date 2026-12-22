@@ -160,6 +160,7 @@
   },
   "notes": "All six modules and automation initially OFF. Explicitly start Vulcan, then vulcan_set_module for a requested function. Discovery uses the complete owned static catalogue without starting any server or native store. Library tool names are preserved; other module tools retain native names/schemas under namespaces. Shared projects retain IDs/revisions/artifact hashes. Text and vision use Faustus global stateless inference only. Native HTTP editors/APIs use /library/, /gepetto/, /daedalus/, /plato/, /heron/, /gulliver/; host control/project/MCP routes remain /api/. Compatibility aliases and real data migration are coordinated separately.",
   "x-family": {
+    "milestones": {"v": 1},
     "hosted": {"ok": false, "why": {"es": "Sus estudios se encienden a mano y se apagarían al cerrarla.", "en": "Its studios are turned on by hand and would go off when it closes."}},
     "materials": {
       "v": 1,
