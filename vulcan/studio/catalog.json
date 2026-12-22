@@ -21078,6 +21078,15 @@
           "title": "Paths",
           "type": "array"
         },
+        "names": {
+          "description": "What each of paths is called, when its file name does not say it.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Names",
+          "type": "array"
+        },
         "ids": {
           "description": "Library models, each a product.",
           "items": {

@@ -221,18 +221,19 @@ class ProductStudio:
         self._thread: threading.Thread | None = None
 
     # ---- what to do
-    def items(self, folder: str = "", files: Iterable[str] = (), ids: Iterable[int] = (), group: str = "auto") -> list[dict[str, Any]]:
+    def items(self, folder: str = "", files: Iterable[str] = (), ids: Iterable[int] = (), group: str = "auto", names: Iterable[str] = ()) -> list[dict[str, Any]]:
+        names = list(names or ())
         found: list[dict[str, Any]] = []
         for model_id in ids or ():
             model = self.services.models.get(int(model_id))
             if model is None:
                 raise LookupError(f"Model {model_id} does not exist.")
             found.append({"name": title_of(model["name"]), "folder": str(Path(model["path"]).parent), "files": [model["path"]], "model_id": int(model_id)})
-        for path in files or ():
+        for n, path in enumerate(files or ()):
             p = Path(paths.clean_user_path(str(path)))
             if not p.is_file() or p.suffix.lower() not in photos.SUFFIXES:
                 raise ValueError(f"Not a mesh file: {path}")
-            found.append({"name": title_of(p.stem), "folder": str(p.parent), "files": [str(p)]})
+            found.append({"name": (names[n].strip()[:160] if n < len(names) else "") or title_of(p.stem), "folder": str(p.parent), "files": [str(p)]})
         if folder:
             found += products_in(Path(paths.clean_user_path(folder)), group)
         if not found:

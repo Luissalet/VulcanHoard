@@ -46,7 +46,7 @@ def jobs(request: Request):
 @router.post("/jobs")
 def start(request: Request, body: PrepareArgs):
     svc = services(request)
-    return _guard(lambda: svc.products.start(svc.products.items(body.folder, body.paths, body.ids, body.group), options_of(body), body.title))
+    return _guard(lambda: svc.products.start(svc.products.items(body.folder, body.paths, body.ids, body.group, body.names), options_of(body), body.title))
 
 
 @router.get("/jobs/{job_id}")

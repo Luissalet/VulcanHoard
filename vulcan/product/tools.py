@@ -21,6 +21,7 @@ class LookArgs(BaseModel):
 class PrepareArgs(BaseModel):
     folder: str = Field("", max_length=2000, description="Absolute folder: each file in it is a product, and each folder inside is one product with its parts.")
     paths: list[str] = Field(default_factory=list, max_length=200, description="Absolute mesh files, each a product.")
+    names: list[str] = Field(default_factory=list, max_length=200, description="What each of paths is called, when its file name does not say it.")
     ids: list[int] = Field(default_factory=list, max_length=200, description="Library models, each a product.")
     group: str = Field("auto", pattern="^(auto|files|folders)$", description="files = every file is its own product; folders = the folder itself is one product too.")
     look: LookArgs = Field(default_factory=LookArgs)
@@ -59,13 +60,13 @@ class CheckArgs(BaseModel):
 def options_of(args: PrepareArgs) -> dict[str, Any]:
     if args.size and not all(120 <= n <= 4096 for n in args.size):
         raise ValueError("size: from 120 to 4096 pixels")
-    out = args.model_dump(exclude={"folder", "paths", "ids", "group", "title"}, exclude_none=True)
+    out = args.model_dump(exclude={"folder", "paths", "names", "ids", "group", "title"}, exclude_none=True)
     out["look"] = {k: v for k, v in out["look"].items() if v not in ("", [])}
     return out
 
 
 def run_prepare(services: Services, args: PrepareArgs) -> dict:
-    items = services.products.items(args.folder, args.paths, args.ids, args.group)
+    items = services.products.items(args.folder, args.paths, args.ids, args.group, args.names)
     return {"ok": True, "job": services.products.start(items, options_of(args), args.title)}
 
 

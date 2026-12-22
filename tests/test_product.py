@@ -3,6 +3,7 @@
 import json
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -45,6 +46,13 @@ def test_the_video_is_as_big_as_the_photos_not_as_the_piece(tmp_path):
     assert spin["size"] == [photos.VIDEO[0]] * 2 or spin["size"] == [1200, 1200]
     small = photos.plan(piece, photos.Look(), ["spin"], 24, (640, 481))[0]["size"]
     assert small == [480, 480] and all(isinstance(n, int) for n in small)
+
+
+def test_a_file_is_called_as_it_is_told(tmp_path):
+    files = [str(box(tmp_path / f"{n}.stl", (20, 20, 10))) for n in ("489cd4801b854cd0", "caja_v2")]
+    queue = studio.ProductStudio(SimpleNamespace(config=SimpleNamespace(data_dir=tmp_path)))
+    assert [i["name"] for i in queue.items(files=files, names=["Clip de mesa"])] == ["Clip de mesa", "Caja"]
+    assert photos.gather([Path(files[0])], "Clip cable de mesa").kind == photos.gather([box(tmp_path / "clip cable.stl", (20, 20, 10))]).kind
 
 
 @pytest.fixture
