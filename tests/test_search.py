@@ -11,6 +11,8 @@ def test_fts_query_builder():
     assert fts_query("the dragons of 3 rings") == '"dragon"* AND "ring"*'  # glue words and one-letter words dropped, light stemming
     assert fts_query('dragon "cubo') == '"dragon"* AND "cubo"*'  # a stray quote cannot break the MATCH expression
     assert fts_query("") == "" and fts_query("--") == ""
+    assert fts_query("maceta_01") == '"maceta"* AND "01"*'  # the first digits of a number
+    assert fts_query('"E:\\3D\\Casa\\maceta_0106.STL"') == fts_query("maceta_0106.stl") == '"maceta"* AND "0106"*'  # a pasted path
 
 
 def ids(result):

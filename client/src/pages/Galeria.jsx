@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../api.js";
 import { tr } from "../components/animationI18n.js";
@@ -52,6 +52,10 @@ function Option({ active, onClick, label, count }) {
 const VIEW = "vulcan.view";
 const keptView = () => { try { return localStorage.getItem(VIEW) === "list" ? "list" : "shelf"; } catch { return "shelf"; } };
 
+/** The shelf as it was left: back from a part, it shows the same pieces at the same height. */
+let left = null;
+const MOST = 500;   // what one request may bring
+
 export default function Galeria({ query }) {
   const { status, filterSlot } = useApp();
   const filters = useMemo(() => readFilters(query), [query]);
@@ -59,7 +63,10 @@ export default function Galeria({ query }) {
   const [range, setRange] = useState({ bbox_min: filters.bbox_min ?? "", bbox_max: filters.bbox_max ?? "" });
   const [facets, setFacets] = useState(null);
   const [roots, setRoots] = useState([]);
-  const [result, setResult] = useState(null);
+  const key = JSON.stringify(filters);
+  const back = useRef(left?.key === key ? left : null);
+  const page = useRef(null);
+  const [result, setResult] = useState(back.current?.result || null);
   const [loading, setLoading] = useState(false);
   const [offset, setOffset] = useState(0);
   const [view, setView] = useState(keptView);
@@ -76,7 +83,6 @@ export default function Galeria({ query }) {
     api.roots().then((r) => setRoots(r.roots)).catch(() => {});
   }, [status?.counts?.models, status?.worker?.busy, revision]);
 
-  const key = JSON.stringify(filters);
   useEffect(() => {
     setOffset(0);
   }, [key]);
@@ -86,14 +92,16 @@ export default function Galeria({ query }) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    const params = { ...filters, limit: PAGE, offset };
+    const again = offset === 0 ? Math.min(MOST, back.current?.result.models.length || 0) : 0;
+    back.current = null;
+    const params = { ...filters, limit: Math.max(PAGE, again), offset };
     if (params.watertight !== undefined) params.watertight = params.watertight === "1" ? "true" : "false";
     if (params.has_listing !== undefined) params.has_listing = params.has_listing === "1" ? "true" : "false";
     if (params.dupes) params.dupes = "true";
     api.models(params)
       .then((r) => {
         if (cancelled) return;
-        setResult((prev) => ({ ...r, key, models: offset > 0 && prev?.key === key ? [...prev.models, ...r.models] : r.models }));
+        setResult((prev) => ({ ...r, key, models: offset > 0 && prev?.key === key ? [...prev.models, ...r.models] : again === MOST ? [...r.models, ...prev.models.slice(MOST)] : r.models }));
       })
       .catch((e) => { if (!cancelled) setError({ key, offset, message: e.message }); })
       .finally(() => !cancelled && setLoading(false));
@@ -104,6 +112,26 @@ export default function Galeria({ query }) {
 
   const shown = result?.key === key ? result : null;
   const shownError = error?.key === key ? error.message : null;
+
+  useLayoutEffect(() => {
+    const box = page.current?.closest(".pagina");
+    if (!box) return undefined;
+    if (left?.key === key && result?.key === key) box.scrollTop = left.top;
+    let top = box.scrollTop;
+    const keep = () => { top = box.scrollTop; };
+    box.addEventListener("scroll", keep, { passive: true });
+    return () => { box.removeEventListener("scroll", keep); if (left) left.top = top; };
+  }, [key]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (result?.key === key) left = { key, result, top: left?.key === key ? left.top : 0 }; }, [key, result]);
+
+  const more = useRef(null);
+  const loaded = shown?.models.length || 0;
+  useEffect(() => {                                          // the shelf goes on by itself as its end comes near; the button stays for the keyboard
+    if (!more.current || loading || shownError) return undefined;
+    const near = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) setOffset(loaded); }, { rootMargin: "900px" });
+    near.observe(more.current);
+    return () => near.disconnect();
+  }, [loaded, loading, shownError]);
 
   const set = (patch) => writeFilters({ ...filters, ...patch });
   const toggle = (key, value) => set({ [key]: filters[key] === String(value) ? undefined : value });
@@ -156,7 +184,7 @@ export default function Galeria({ query }) {
   </div>;
 
   return (
-    <div data-copilot-editor="search">
+    <div ref={page} data-copilot-editor="search">
       {filterSlot && createPortal(panel, filterSlot)}
       <header className="cabecera">
         <form onSubmit={submit} className="flex min-w-0 flex-1 sm:flex-none">
@@ -191,7 +219,7 @@ export default function Galeria({ query }) {
           ? <ModelTable models={shown.models} sort={sort} onSort={(value) => set({ sort: value })} />
           : <div className="balda">{shown.models.map((m) => <ModelCard key={m.id} model={m} largest={largest} />)}</div>)}
         {shown && shown.models.length < shown.total && (
-          <div className="px-5 pb-20">
+          <div className="px-5 pb-20" ref={more}>
             <button type="button" className="btn" disabled={loading} onClick={() => shownError ? setRetry((value) => value + 1) : setOffset(shown.models.length)}>{loading ? tr("Cargando", "Loading") : tr(`Ver ${num(Math.min(PAGE, shown.total - shown.models.length))} más`, `Show ${num(Math.min(PAGE, shown.total - shown.models.length))} more`)}</button>
           </div>
         )}

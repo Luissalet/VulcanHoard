@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from .db import Database
@@ -25,6 +26,7 @@ SORTS = {
     "relevance": "rank ASC, m.id ASC",
 }
 SORT_NAMES = tuple(SORTS)
+FILE_NAME = re.compile(r'([^\\/"]+)\.(?:stl|3mf|obj|glb|gltf|fbx)"?\s*$', re.IGNORECASE)
 
 
 @dataclass
@@ -53,8 +55,11 @@ class Filters:
 
 def fts_query(q: str) -> str:
     """Every content word must match (as a prefix of its stem, from 3 letters on); the shared Hoard Link builder
-    quotes the words, so FTS syntax in the text cannot break the query."""
-    return textsearch.fts_query(q, mode="prefix")
+    quotes the words, so FTS syntax in the text cannot break the query. A file name, or its whole path, finds its part; the
+    first digits of a number do too."""
+    named = FILE_NAME.search(q)
+    query = textsearch.fts_query(named.group(1) if named else q, mode="prefix")
+    return re.sub(r'"(\d+)"(?!\*)', r'"\1"*', query)
 
 
 def _where(filters: Filters, params: list) -> list[str]:
