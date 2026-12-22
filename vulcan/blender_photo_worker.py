@@ -14,6 +14,7 @@ from mathutils import Vector
 DIRECTIONS = {
     "portrait": (0.5, -1.25, 0.3),
     "hero": (0.85, -1.25, 0.62),
+    "table": (0.32, -1.0, 1.08),
     "iso": (1.0, -1.0, 0.9),
     "front": (0.0, -1.0, 0.22),
     "side": (1.0, 0.0, 0.22),

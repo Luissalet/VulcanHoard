@@ -94,6 +94,25 @@ def test_the_picture_and_the_preview_show_the_colours(services, tmp_path):
     assert ((seen[:, 0] > 90) & (seen[:, 0] > seen[:, 1] * 2)).mean() > 0.03
 
 
+def _stand(folder):
+    trimesh.creation.box((30, 30, 120)).export(folder / "pie.stl")
+    return folder / "pie.stl"
+
+
+def test_a_map_is_looked_at_from_above(services, tmp_path):
+    ground = trimesh.creation.box((180, 140, 8))
+    ground.visual.face_colors = (60, 120, 60, 255)
+    ground.export(tmp_path / "mapa.stl")
+
+    def tall(view):
+        made = figure.picture(services, str(tmp_path / "mapa.stl"), view=view, size=320, engine="vulcan")
+        seen = np.asarray(Image.open(made["path"]).convert("L"), dtype=float)
+        assert made["view"] == view
+        return int(((np.abs(seen - np.median(seen, axis=1, keepdims=True)) > 12).sum(axis=1) > 20).sum())
+    assert figure._flat(figure.read(tmp_path / "mapa.stl")) and not figure._flat(figure.read(_stand(tmp_path)))
+    assert tall("portrait") > 2 * tall("front")                                         # at eye level it would be a thin strip
+
+
 def test_what_cannot_be_done_is_said(services, tmp_path):
     for bad in ({}, {"path": str(tmp_path / "no.glb")}, {"id": 999}):
         with pytest.raises(Exception, match="Give the id|does not exist"):

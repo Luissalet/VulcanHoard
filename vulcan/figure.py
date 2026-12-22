@@ -534,20 +534,20 @@ def picture(services, path: str = "", id: int | None = None, title: str = "", vi
     folder = services.config.data_dir / "renders" / "pictures"
     folder.mkdir(parents=True, exist_ok=True)
     made_by = "blender" if blender else "vulcan"
-    target = folder / f"{_slug((title or '').strip() or stem)}-{_key(file, view, background, size, made_by)}.png"
+    target = folder / f"{_slug((title or '').strip() or stem)}-{_key(file, view, background, size, made_by, 2)}.png"
     if not target.is_file():
         skin = read(file)
-        paper = background or _paper(skin)
+        paper, seen = background or _paper(skin), "table" if view == "portrait" and _flat(skin) else view
         if blender:
             try:
-                _by_blender(blender, skin, view, paper, size, target, folder)
+                _by_blender(blender, skin, seen, paper, size, target, folder)
             except (RuntimeError, OSError) as error:
                 if engine == "blender":
                     raise
                 log.warning("Blender could not draw %s: %s", file.name, error)
                 made_by = "vulcan"
         if not target.is_file():
-            _save(draw(skin, view, paper, size), target)
+            _save(draw(skin, seen, paper, size), target)
     return {"ok": True, "path": str(target), "name": (title or "").strip() or stem, "view": view, "size": size, "engine": made_by, "bytes": target.stat().st_size}
 
 
@@ -555,6 +555,12 @@ def _save(image: Image.Image, target: Path) -> None:
     tmp = target.with_name(target.stem + ".tmp.png")
     image.save(tmp, "PNG", optimize=True)
     atomic.replace_with_retry(tmp, target)
+
+
+def _flat(skin: Skin) -> bool:
+    """Something low and wide, like a map: it is looked at from above, not at eye level."""
+    wide, deep, tall = np.ptp(skin.points, axis=0)
+    return bool(tall < 0.3 * max(wide, deep, 1e-9) and min(wide, deep) > 0.4 * max(wide, deep, 1e-9))
 
 
 def _paper(skin: Skin) -> str:
@@ -585,7 +591,7 @@ def _by_blender(blender: str, skin: Skin, view: str, paper: str, size: int, targ
 def _basis(view: str) -> np.ndarray:
     from .thumbnail import camera_basis, view_basis
 
-    turned = {"portrait": (-66.0, 12.0), "hero": (-55.0, 22.0), "front": (-90.0, 6.0), "side": (0.0, 6.0), "left": (180.0, 6.0), "back": (90.0, 6.0)}
+    turned = {"portrait": (-66.0, 12.0), "table": (-77.0, 47.0), "hero": (-55.0, 22.0), "front": (-90.0, 6.0), "side": (0.0, 6.0), "left": (180.0, 6.0), "back": (90.0, 6.0)}
     return camera_basis(*turned[view]) if view in turned else view_basis(view)
 
 
