@@ -1,7 +1,9 @@
 """Small, editable furniture assemblies. Coordinates are fractions of the envelope."""
 import math
 
-import trimesh
+from .lazy import lazy
+
+trimesh = lazy("trimesh")
 
 
 def furniture_parts(block):

@@ -10,7 +10,10 @@ from itertools import permutations, product
 from pathlib import Path
 
 import numpy as np
-import trimesh
+
+from .lazy import lazy
+
+trimesh = lazy("trimesh")          # with scipy and networkx, more than the rest of the app together
 
 GRID = 32
 LONGEST_SIDE = 24.0

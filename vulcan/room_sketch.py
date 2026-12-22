@@ -14,7 +14,10 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import numpy as np
-import trimesh
+
+from .lazy import lazy
+
+trimesh = lazy("trimesh")
 from PIL import Image, ImageDraw, ImageOps
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
