@@ -12,6 +12,7 @@ const ENGLISH = {
   plato: ["Silhouettes", "Outline editor, composition, fit, relief and STL."],
   heron: ["CAD with measures", "Parametric recipes, booleans and checked solids in STEP and STL."],
   gulliver: ["Terrain and cities", "Maps, geographic relief, buildings and printable sets in STL and 3MF."],
+  print: ["Print", "Print queue, sharing out in beds, filament, cost and how each piece came out."],
 };
 const said = (module) => { const [name, description, automation] = (english && ENGLISH[module.id]) || [module.name, module.description, module.automation]; return { name, description, automation }; };
 let dockQuery = "";

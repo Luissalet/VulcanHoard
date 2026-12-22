@@ -6,7 +6,7 @@
   const apply = () => { const kept = theme(); document.documentElement.dataset.theme = kept === "light" || kept === "dark" ? kept : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; };
   apply();
   addEventListener("storage", (event) => { if (event.key === "vulcan.theme") apply(); });
-  const TABLES = [["library", "Biblioteca", "Library"], ["gepetto", "Figuras", "Figures"], ["daedalus", "Generar", "Generate"], ["plato", "Siluetas", "Silhouettes"], ["heron", "CAD", "CAD"], ["gulliver", "Mapas", "Maps"], ["estudio", "Estudio", "Studio"]];
+  const TABLES = [["library", "Biblioteca", "Library"], ["gepetto", "Figuras", "Figures"], ["daedalus", "Generar", "Generate"], ["plato", "Siluetas", "Silhouettes"], ["heron", "CAD", "CAD"], ["gulliver", "Mapas", "Maps"], ["print", "Imprimir", "Print"], ["estudio", "Estudio", "Studio"]];
   const build = () => {
     if (document.querySelector(".fusion-bar")) return;
     const bar = document.createElement("header");

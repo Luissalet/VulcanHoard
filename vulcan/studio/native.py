@@ -28,7 +28,7 @@ def load_engine(package, data_dir, port):
     return name, module
 
 
-def create_native(key, data_dir, *, port, automatic=False):
+def create_native(key, data_dir, *, port, automatic=False, library=None):
     if key == 'library':
         from ..config import Config
         from ..main import create_app
@@ -36,6 +36,9 @@ def create_native(key, data_dir, *, port, automatic=False):
         config.data_dir, config.port, config.data_dir_configured = data_dir, port, True
         config.watch = config.autostart = automatic
         return create_app(config)
+    if key == 'print':
+        from ..printing.app import create_app
+        return create_app(data_dir, port, library=library)
     if key == 'heron':
         from ..studio_native.heron.heron.api import create_app
         return create_app(data_dir, port=port)

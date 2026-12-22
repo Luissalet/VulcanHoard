@@ -80,6 +80,7 @@ const MODULES = [
   { id: "plato", label: tr("Siluetas", "Silhouettes") },
   { id: "heron", label: tr("CAD", "CAD") },
   { id: "gulliver", label: tr("Mapas", "Maps") },
+  { id: "print", label: tr("Imprimir", "Print") },
 ];
 
 /** Which modules of the studio are on; null when the library runs on its own. */
@@ -116,6 +117,9 @@ function useGestures(refresh) {
         { id: "edit", title: { es: "Cortar, añadir o escalar", en: "Cut, add or scale" }, icon: "plus", keywords: "modificar recortar reforzar trim", when: one, run: ([x]) => go(`#/modelo/${x.id}?hacer=cambio`) },
         { id: "slice", title: { es: "Abrir en el laminador", en: "Open in the slicer" }, icon: "open", keywords: "imprimir print slicer", when: (things) => things.length > 0 && things.every((x) => x.app === "vulcan" && x.kind === "model"),
           run: async (things) => { try { await api.openInSlicer({ model_ids: things.map((x) => Number(x.id)) }); } catch (error) { window.hoardGestures.toast?.(error.message); } } },
+        { id: "queue-print", title: { es: "Poner en la cola de impresión", en: "Add to the print queue" }, icon: "plus", keywords: "imprimir print cama bed", when: (things) => Boolean(window.studioFetch) && things.length > 0 && things.every((x) => x.app === "vulcan" && x.kind === "model"),
+          run: async (things) => { let added = 0, error = ""; for (const x of things) { const answer = await window.studioFetch("/print/api/print/items", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uri: x.uri || `hoard://vulcan/model/${x.id}` }) }).then((r) => r.json()).catch((e) => ({ error: e.message })); if (answer.ok) added += 1; else error = answer.error || tr("No se ha podido", "It could not be done"); }
+            window.hoardGestures.toast?.(error || (added > 1 ? tr(`${added} piezas en la cola`, `${added} pieces queued`) : tr("En la cola", "Queued")), { actions: [{ title: tr("Ver", "See"), run: () => window.location.assign("/print/") }] }); } },
         { id: "light", title: { es: "Hacer una copia más ligera", en: "Make a lighter copy" }, icon: "copy", keywords: "simplificar triangulos lod", when: one,
           run: async ([x]) => { const made = await api.simplify(Number(x.id), { ratio: 0.3 }).catch((error) => ({ error })); window.hoardGestures.toast?.(made.error ? made.error.message : tr("Copia guardada", "Copy saved"), made.id ? { actions: [{ title: tr("Abrir", "Open"), run: () => go(`#/modelo/${made.id}`) }] } : undefined); if (made.id) refresh(); } },
         ...pages, ...modules,

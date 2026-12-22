@@ -1,6 +1,6 @@
 # Native 3D studio
 
-Run `python -m vulcan` and open the displayed URL (default port 5186). The shell controls six independently owned native modules. No module or automation is enabled on first use. Switching a module OFF waits for its requests, native jobs and asynchronous cleanup before releasing its resources. Disconnect and simultaneous OFF/close share a single cancellation. The interface keeps the module marked as stopping until cleanup completes.
+Run `python -m vulcan` and open the displayed URL (default port 5186). The shell controls seven independently owned native modules. No module or automation is enabled on first use. Switching a module OFF waits for its requests, native jobs and asynchronous cleanup before releasing its resources. Disconnect and simultaneous OFF/close share a single cancellation. The interface keeps the module marked as stopping until cleanup completes.
 
 | Module | Native editor/API prefix | Preserved capabilities |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ Run `python -m vulcan` and open the displayed URL (default port 5186). The shell
 | plato | /plato/ | Full silhouette editor and legacy view, composition/fitting/frame, native .silhouettes packages and SVG/PNG/STL exports |
 | heron | /heron/ | Measured CadQuery recipes, validated solids and STEP/STL; assemblies with relations and interference; constrained sketches (lines, arcs, circles; drag editing) extruded or revolved, with holes, patterns, fillets, chamfers, shells, pads and pockets on named faces |
 | gulliver | /gulliver/ | Printable geographic terrain/cities and STL/3MF results |
+| print | /print/ | [Print queue](PRINTING.md): beds planned and arranged by hand, slicing, spools, progress, results and cost. Its first use turns it on |
 
 Library API routes start at `/library/api/`. Host control, shared projects and MCP catalogue and calls stay under `/api/`. See the [API guide](API.md). Existing library tool names are unchanged. The static catalogue publishes the other modules' native tools under namespaces and preserves their argument schemas. The native UI and API support multipart uploads.
 
@@ -17,7 +18,7 @@ Shared projects use `studio-projects.json`: native owner/ID/revision/deep link a
 
 Text and vision use Faustus's `/api/global-model` descriptor and `/api/global-model/v1/chat/completions`. Each job pins endpoint, model and connection revision; static/provider credentials never leave Faustus. JSON schema, images, reasoning and SSE completion metadata are preserved. Truncation, filtering, missing completion or selection changes fail explicitly. The synchronous family facade retains the global consumer and the same job pin, including a CAD repair round. No Ollama text-model fallback, load, download or unload is performed. This requires the corresponding Faustus transport to be installed; missing transport is an explicit unavailable state.
 
-Library automation controls initial rescan and folder watching. Generation automation separately controls recovery of historical queued jobs. Neither automation is enabled by merely enabling its module. A cold MCP catalogue contains 296 tools and imports no native engine or SQLite store; it starts no app or worker.
+Library automation controls initial rescan and folder watching. Generation automation separately controls recovery of historical queued jobs. Neither automation is enabled by merely enabling its module. A cold MCP catalogue contains 316 tools and imports no native engine or SQLite store; it starts no app or worker.
 
 The studio catalogue preserves each native tool's top-level `x-timeout-s` in seconds and repeats it inside `inputSchema` so MCP clients can read it. The extension sits alongside the argument schema, outside its `properties`. For example, `anim_prepare` declares 300 seconds, `cad_fit_parameters` declares 45 seconds, and `texture_project` declares 600 seconds. Tools without a declared timeout, such as `texture_project_status`, use the client's default.
 

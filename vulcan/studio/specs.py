@@ -14,4 +14,7 @@ SPECS = [
      'description': 'Recetas paramétricas, booleanas y sólidos verificados STEP y STL.', 'automation': None},
     {'id': 'gulliver', 'name': 'Terrenos y ciudades', 'origin': 'Gulliver',
      'description': 'Mapas, relieve geográfico, edificios y conjuntos imprimibles STL y 3MF.', 'automation': None},
+    # Woken by its first use and on from then on: it follows what is being printed.
+    {'id': 'print', 'name': 'Imprimir', 'origin': 'Vulcan', 'on_demand': True,
+     'description': 'Cola de impresión, reparto en camas, filamento, coste y resultado de cada pieza.', 'automation': None},
 ]

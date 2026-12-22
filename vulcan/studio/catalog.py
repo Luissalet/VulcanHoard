@@ -21,7 +21,8 @@ CONTROLS = [
 
 
 def native_catalog():
-    return json.loads((Path(__file__).parent / 'catalog.json').read_text(encoding='utf-8'))
+    rows = json.loads((Path(__file__).parent / 'catalog.json').read_text(encoding='utf-8'))
+    return rows + json.loads((Path(__file__).parents[1] / 'printing' / 'catalog.json').read_text(encoding='utf-8'))
 
 
 def tool_catalog(catalog=None):

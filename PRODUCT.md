@@ -3,8 +3,8 @@
 Vulcan's Hoard is a modular 3D studio with a model library, native editors and
 shared projects. Its modules cover library management (Vulcan), figure relief and
 Blender projects (Gepetto), image-to-3D generation (Daedalus), silhouette
-composition and extrusion (Plato), measured CAD and assemblies (Heron), and
-terrain and cities (Gulliver). Modules and automation require explicit activation;
+composition and extrusion (Plato), measured CAD and assemblies (Heron),
+terrain and cities (Gulliver), and the print queue (Print). Modules and automation require explicit activation;
 discovering the API/MCP catalogue starts no engine.
 
 The library's **Habitación** workspace adds a local sketch-to-room workflow:

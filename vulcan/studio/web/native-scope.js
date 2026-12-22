@@ -4,7 +4,7 @@
   const prefix = "/" + key;
   // The other tables and the home of the studio are not of this module.
   // Nor is what the studio serves for all of them: the theme, the gestures and the things of the family.
-  const outside = /^\/(library|gepetto|daedalus|plato|heron|gulliver|estudio)(\/|$)|^\/api\/family\/(gestures|theme|fonts|hub|things)/;
+  const outside = /^\/(library|gepetto|daedalus|plato|heron|gulliver|print|estudio)(\/|$)|^\/api\/family\/(gestures|theme|fonts|hub|things)/;
   const scoped = (value) => {
     const url = new URL(value, location.href);
     if (

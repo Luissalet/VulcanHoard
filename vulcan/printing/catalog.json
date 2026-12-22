@@ -1,0 +1,1644 @@
+[
+ {
+  "name": "print_queue",
+  "description": "The print queue, the beds planned and how the printers are. Keywords: cola de impresión, qué se está imprimiendo.\nEach piece with how many are left, when it will be ready and what to watch for; each bed with its printer, hours, grams and cost; what does not fit anywhere and the filament that is missing.\nSinónimos: qué queda por imprimir, cuándo estará, cómo va la impresora, camas, plan de impresión.",
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "q": {
+     "default": "",
+     "description": "Only the pieces whose name has these words.",
+     "maxLength": 120,
+     "title": "Q",
+     "type": "string"
+    },
+    "beds": {
+     "default": true,
+     "description": "Also the beds of the plan.",
+     "title": "Beds",
+     "type": "boolean"
+    }
+   },
+   "title": "QueueArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_queue"
+ },
+ {
+  "name": "print_queue_add",
+  "description": "Put a piece in the print queue: how many and for when (write). Keywords: imprimir, a la cola, para el viernes.\nTakes a file, a library model or a thing of another app. The plan shares it out by itself; nothing starts printing. Returns grams and time of each, what to watch for and the change that worked before on pieces like it.\nSinónimos: quiero imprimir esto, ponlo a imprimir, cuatro copias, añadir a la cola.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "default": "",
+     "description": "Absolute path of an STL, 3MF, OBJ, GLB or a sliced G-code.",
+     "maxLength": 1000,
+     "title": "Path",
+     "type": "string"
+    },
+    "uri": {
+     "default": "",
+     "description": "hoard:// address of the piece: a library model or a thing of another app that gives a mesh.",
+     "maxLength": 300,
+     "title": "Uri",
+     "type": "string"
+    },
+    "model": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Library model id.",
+     "title": "Model"
+    },
+    "title": {
+     "default": "",
+     "maxLength": 160,
+     "title": "Title",
+     "type": "string"
+    },
+    "copies": {
+     "default": 1,
+     "maximum": 500,
+     "minimum": 1,
+     "title": "Copies",
+     "type": "integer"
+    },
+    "due": {
+     "anyOf": [
+      {
+       "maxLength": 40,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "When it is needed: 2026-12-24T18:00, or a day.",
+     "title": "Due"
+    },
+    "priority": {
+     "default": 0,
+     "description": "-1 when there is room, 0 normal, 1 before the rest, 2 now.",
+     "maximum": 2,
+     "minimum": -1,
+     "title": "Priority",
+     "type": "integer"
+    },
+    "material": {
+     "anyOf": [
+      {
+       "maxLength": 30,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "PLA, PETG, ABS, ASA, TPU, PA, PC, PLA-CF, PETG-CF, PVA",
+     "title": "Material"
+    },
+    "colours": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 16,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "#rrggbb or a common name, one per filament of the piece in slot order. Empty: any colour, or the ones the 3MF carries.",
+     "title": "Colours"
+    },
+    "settings": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "layer_mm, walls, infill_pct, top_layers, bottom_layers, supports (true/false), support_type (tree/normal), support_gap_mm, brim_mm, raft_layers, nozzle_c, bed_c, speed_pct, first_layer_speed_pct, fan_pct, retract_mm. Leave out what the printer's own profile should decide.",
+     "title": "Settings"
+    },
+    "printers": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Only on these printers (name or id).",
+     "title": "Printers"
+    },
+    "note": {
+     "default": "",
+     "maxLength": 600,
+     "title": "Note",
+     "type": "string"
+    }
+   },
+   "title": "AddArgs",
+   "type": "object",
+   "x-timeout-s": 180.0
+  },
+  "x-timeout-s": 180.0,
+  "module": "print",
+  "native_name": "print_queue_add"
+ },
+ {
+  "name": "print_queue_change",
+  "description": "Change a piece of the queue: copies, date, colour, plastic, settings; hold or remove it (write). Keywords: cambiar la cola.\nSinónimos: quítalo de la cola, para antes, en negro, más copias, con soportes.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "description": "Id of the line of the queue.",
+     "maxLength": 80,
+     "title": "Item",
+     "type": "string"
+    },
+    "title": {
+     "anyOf": [
+      {
+       "maxLength": 160,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Title"
+    },
+    "copies": {
+     "anyOf": [
+      {
+       "maximum": 500,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Copies in all, counting those already printed.",
+     "title": "Copies"
+    },
+    "due": {
+     "anyOf": [
+      {
+       "maxLength": 40,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Empty text takes the date away.",
+     "title": "Due"
+    },
+    "priority": {
+     "anyOf": [
+      {
+       "maximum": 2,
+       "minimum": -1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Priority"
+    },
+    "material": {
+     "anyOf": [
+      {
+       "maxLength": 30,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Material"
+    },
+    "colours": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 16,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Colours"
+    },
+    "settings": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "layer_mm, walls, infill_pct, top_layers, bottom_layers, supports (true/false), support_type (tree/normal), support_gap_mm, brim_mm, raft_layers, nozzle_c, bed_c, speed_pct, first_layer_speed_pct, fan_pct, retract_mm. Leave out what the printer's own profile should decide. null clears one.",
+     "title": "Settings"
+    },
+    "printers": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Printers"
+    },
+    "note": {
+     "anyOf": [
+      {
+       "maxLength": 600,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    },
+    "status": {
+     "anyOf": [
+      {
+       "enum": [
+        "queued",
+        "held",
+        "removed"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "held keeps it out of the plan; removed takes it off the queue (print_undo brings it back).",
+     "title": "Status"
+    }
+   },
+   "required": [
+    "item"
+   ],
+   "title": "ChangeArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_queue_change"
+ },
+ {
+  "name": "print_plan",
+  "description": "Share the queue out in beds again (write). Keywords: repartir, planificar las camas.\nIt is done by itself when the queue changes; use it to force it. The beds the person arranged stay unless from_scratch.\nSinónimos: replanifica, reorganiza las camas, qué va junto.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "from_scratch": {
+     "default": false,
+     "description": "Also share out again the beds the person arranged or sliced. Only when asked.",
+     "title": "From Scratch",
+     "type": "boolean"
+    }
+   },
+   "title": "PlanArgs",
+   "type": "object",
+   "x-timeout-s": 180.0
+  },
+  "x-timeout-s": 180.0,
+  "module": "print",
+  "native_name": "print_plan"
+ },
+ {
+  "name": "print_bed_get",
+  "description": "One bed: its pieces in their place, hours, filament, cost and what stands in the way of printing it. Keywords: ver la cama.\nWith image, the bed from above.\nSinónimos: enséñame la cama, cabe todo, qué falta para imprimir.",
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "bed": {
+     "maxLength": 80,
+     "title": "Bed",
+     "type": "string"
+    },
+    "image": {
+     "default": true,
+     "description": "Return the bed drawn from above.",
+     "title": "Image",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "bed"
+   ],
+   "title": "BedArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_bed_get"
+ },
+ {
+  "name": "print_bed_change",
+  "description": "Arrange a bed: move or turn pieces, add, take off, new bed, other printer, order, spools (write). Keywords: mover en la cama.\nThe bed is worked out again and the plan respects it from then on.\nSinónimos: gira esta pieza, pásala a la otra impresora, junta estas dos, deja esta cama como está.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "$defs": {
+    "Spot": {
+     "additionalProperties": false,
+     "properties": {
+      "piece": {
+       "description": "Id of the piece on the bed.",
+       "maxLength": 40,
+       "title": "Piece",
+       "type": "string"
+      },
+      "x": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Left edge of its turned box, mm from the left of the bed.",
+       "title": "X"
+      },
+      "y": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Front edge, mm from the front of the bed.",
+       "title": "Y"
+      },
+      "turn": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "description": "Degrees, anticlockwise from above.",
+       "title": "Turn"
+      }
+     },
+     "required": [
+      "piece"
+     ],
+     "title": "Spot",
+     "type": "object"
+    }
+   },
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "description": "move: spots. put: item and copies (or piece, from another bed) onto bed. take_off: pieces back to the queue. new: a bed of its own for item on printer. keep or free: the plan leaves the bed as it is, or may change it. printer: send the bed to printer. before: print it before that bed ('' for last). spools: choose the spool of each filament.",
+     "enum": [
+      "move",
+      "put",
+      "take_off",
+      "new",
+      "keep",
+      "free",
+      "printer",
+      "before",
+      "spools"
+     ],
+     "title": "Action",
+     "type": "string"
+    },
+    "bed": {
+     "default": "",
+     "maxLength": 80,
+     "title": "Bed",
+     "type": "string"
+    },
+    "item": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Item"
+    },
+    "copies": {
+     "default": 1,
+     "maximum": 100,
+     "minimum": 1,
+     "title": "Copies",
+     "type": "integer"
+    },
+    "piece": {
+     "anyOf": [
+      {
+       "maxLength": 40,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Piece"
+    },
+    "pieces": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 200,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Pieces"
+    },
+    "spots": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Spot"
+       },
+       "maxItems": 200,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Spots"
+    },
+    "printer": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Printer"
+    },
+    "before": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Before"
+    },
+    "spools": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "{position of the filament from 0: spool id}",
+     "title": "Spools"
+    }
+   },
+   "required": [
+    "action"
+   ],
+   "title": "BedChangeArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_bed_change"
+ },
+ {
+  "name": "print_bed_slice",
+  "description": "Slice a bed as it is, for its real time and grams and to have its G-code (write). Keywords: laminar la cama.\nUses the slicer of this computer with the presets of the printer, without opening it.\nSinónimos: lamina, genera el gcode, tiempo exacto.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "bed": {
+     "maxLength": 80,
+     "title": "Bed",
+     "type": "string"
+    }
+   },
+   "required": [
+    "bed"
+   ],
+   "title": "SliceArgs",
+   "type": "object",
+   "x-timeout-s": 900.0
+  },
+  "x-timeout-s": 900.0,
+  "module": "print",
+  "native_name": "print_bed_slice"
+ },
+ {
+  "name": "print_start",
+  "description": "Send a bed to its printer and start it (only when the person asks for it; confirm=true). Keywords: empezar a imprimir, lanzar.\nChecks first that the printer is free, the pieces do not touch and the filament reaches; says which spool would do when it does not. For a printer without connection it notes that it has started.\nSinónimos: imprime esta cama, dale, manda a la impresora.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "bed": {
+     "maxLength": 80,
+     "title": "Bed",
+     "type": "string"
+    },
+    "confirm": {
+     "default": false,
+     "description": "true only when the person has asked to print this bed now.",
+     "title": "Confirm",
+     "type": "boolean"
+    },
+    "force": {
+     "default": false,
+     "description": "Start although the filament does not reach. Only when the person says so.",
+     "title": "Force",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "bed"
+   ],
+   "title": "StartArgs",
+   "type": "object",
+   "x-timeout-s": 300.0
+  },
+  "x-timeout-s": 300.0,
+  "module": "print",
+  "native_name": "print_start"
+ },
+ {
+  "name": "print_control",
+  "description": "Pause, resume or cancel what is printing (only when asked). Keywords: pausar, parar la impresora.\nSinónimos: detén la impresión, sigue, cancela, ya ha terminado.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "openWorldHint": true
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "bed": {
+     "maxLength": 80,
+     "title": "Bed",
+     "type": "string"
+    },
+    "action": {
+     "description": "finish: a bed started by hand is over.",
+     "enum": [
+      "pause",
+      "resume",
+      "cancel",
+      "finish"
+     ],
+     "title": "Action",
+     "type": "string"
+    },
+    "confirm": {
+     "default": false,
+     "description": "Needed to cancel: what is printed is lost.",
+     "title": "Confirm",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "bed",
+    "action"
+   ],
+   "title": "ControlArgs",
+   "type": "object",
+   "x-timeout-s": 90.0
+  },
+  "x-timeout-s": 90.0,
+  "module": "print",
+  "native_name": "print_control"
+ },
+ {
+  "name": "print_result",
+  "description": "Write down how a print came out: well, or what failed, whole or piece by piece, with a picture (write). Keywords: ha salido bien, se despegó.\nWhat failed goes back to the queue, and the answer brings the change that worked before. It frees the printer.\nSinónimos: hilos, capa corrida, soporte pegado, se levantó, resultado de la impresión.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "bed": {
+     "maxLength": 80,
+     "title": "Bed",
+     "type": "string"
+    },
+    "result": {
+     "default": "ok",
+     "enum": [
+      "ok",
+      "failed",
+      "partly"
+     ],
+     "title": "Result",
+     "type": "string"
+    },
+    "faults": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 6,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "loose (came loose), warped (lifted corners), strings (strings), shifted (shifted layer), support_stuck (support stuck), sagging (sagged), weak (splits along the layers), under (under-extruded), clogged (clog), tight (too tight), marks (marks on the wall), colour (wrong or mixed colour), ran_out (ran out of filament), power (power cut), other (something else)",
+     "title": "Faults"
+    },
+    "pieces": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "const": "ok",
+          "type": "string"
+         }
+        ]
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Piece by piece: {id of the piece: 'ok' or its faults}. The rest came out well with result=partly.",
+     "title": "Pieces"
+    },
+    "note": {
+     "default": "",
+     "maxLength": 600,
+     "title": "Note",
+     "type": "string"
+    },
+    "photo_path": {
+     "default": "",
+     "description": "Absolute path of a picture of how it came out.",
+     "maxLength": 1000,
+     "title": "Photo Path",
+     "type": "string"
+    }
+   },
+   "required": [
+    "bed"
+   ],
+   "title": "ResultArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_result"
+ },
+ {
+  "name": "print_advice",
+  "description": "What was learnt about a piece: the odds of failing and the setting that worked on it or on others like it. Keywords: qué ajuste usar.\napply takes a change, refuse stops offering it.\nSinónimos: por qué falla, cómo la imprimo mejor, qué funcionó la otra vez.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "item": {
+     "maxLength": 80,
+     "title": "Item",
+     "type": "string"
+    },
+    "apply": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A change of the advice to take: it goes to the settings of the piece.",
+     "title": "Apply"
+    },
+    "refuse": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A change not to offer again for this piece.",
+     "title": "Refuse"
+    }
+   },
+   "required": [
+    "item"
+   ],
+   "title": "AdviceArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_advice"
+ },
+ {
+  "name": "print_estimate",
+  "description": "Time, grams and cost of printing a piece, without queuing it. Keywords: cuánto tarda, cuánto cuesta imprimir.\nCost split in filament, supports, colour changes, electricity, machine, labour and failures. slice=true gives the exact figures with the slicer.\nSinónimos: presupuesto de una pieza, gramos, horas, precio de coste, necesita soportes.",
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "default": "",
+     "description": "Absolute path of the file.",
+     "maxLength": 1000,
+     "title": "Path",
+     "type": "string"
+    },
+    "uri": {
+     "default": "",
+     "description": "hoard:// address of the piece.",
+     "maxLength": 300,
+     "title": "Uri",
+     "type": "string"
+    },
+    "model": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Library model id.",
+     "title": "Model"
+    },
+    "copies": {
+     "default": 1,
+     "maximum": 100,
+     "minimum": 1,
+     "title": "Copies",
+     "type": "integer"
+    },
+    "material": {
+     "anyOf": [
+      {
+       "maxLength": 30,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "PLA, PETG, ABS, ASA, TPU, PA, PC, PLA-CF, PETG-CF, PVA",
+     "title": "Material"
+    },
+    "colours": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 16,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Colours"
+    },
+    "printer": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Printer"
+    },
+    "settings": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "layer_mm, walls, infill_pct, top_layers, bottom_layers, supports (true/false), support_type (tree/normal), support_gap_mm, brim_mm, raft_layers, nozzle_c, bed_c, speed_pct, first_layer_speed_pct, fan_pct, retract_mm. Leave out what the printer's own profile should decide.",
+     "title": "Settings"
+    },
+    "slice": {
+     "default": false,
+     "description": "Slice it for real, when the slicer is installed and the printer has its presets: exact time, grams, supports and purge. It takes from seconds to a few minutes.",
+     "title": "Slice",
+     "type": "boolean"
+    },
+    "matrix": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 16,
+       "minItems": 16,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "An orientation to slice it in, 4×4 by rows.",
+     "title": "Matrix"
+    }
+   },
+   "title": "EstimateArgs",
+   "type": "object",
+   "x-timeout-s": 900.0
+  },
+  "x-timeout-s": 900.0,
+  "module": "print",
+  "native_name": "print_estimate"
+ },
+ {
+  "name": "print_cost",
+  "description": "What the prints of a piece have really cost, failures included. Keywords: coste real de una pieza.\nSinónimos: cuánto me ha costado, gasto de filamento, coste por unidad.",
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "uri": {
+     "default": "",
+     "description": "hoard:// address of the piece it came from.",
+     "maxLength": 300,
+     "title": "Uri",
+     "type": "string"
+    },
+    "item": {
+     "default": "",
+     "description": "Line of the queue.",
+     "maxLength": 80,
+     "title": "Item",
+     "type": "string"
+    },
+    "model": {
+     "anyOf": [
+      {
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Model"
+    }
+   },
+   "title": "CostArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_cost"
+ },
+ {
+  "name": "print_printers",
+  "description": "The printers declared: bed, filaments on them, connection and state. Keywords: impresoras.\nfind=true adds the ones set up in the slicer.\nSinónimos: qué impresoras tengo, qué filamento lleva puesto, tamaño de la cama.",
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "find": {
+     "default": false,
+     "description": "Also the printers set up in the slicer of this computer, ready for print_printer_save.",
+     "title": "Find",
+     "type": "boolean"
+    }
+   },
+   "title": "PrintersArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_printers"
+ },
+ {
+  "name": "print_printer_save",
+  "description": "Declare or change a printer (write). Keywords: añadir impresora.\nIt speaks to nothing until a bed is started or a connection is given.\nSinónimos: nueva impresora, cambiar de filamento, conectar la impresora, horas de silencio.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "An existing one, by id or name; empty makes a new one.",
+     "title": "Id"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "maxLength": 80,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "bed": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "number"
+       },
+       "maxItems": 3,
+       "minItems": 3,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "[width, depth, height] in mm.",
+     "title": "Bed"
+    },
+    "nozzle_mm": {
+     "anyOf": [
+      {
+       "maximum": 2,
+       "minimum": 0.1,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Nozzle Mm"
+    },
+    "slots": {
+     "anyOf": [
+      {
+       "maximum": 32,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Filaments it can hold at once.",
+     "title": "Slots"
+    },
+    "materials": {
+     "anyOf": [
+      {
+       "items": {
+        "type": "string"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "PLA, PETG, ABS, ASA, TPU, PA, PC, PLA-CF, PETG-CF, PVA",
+     "title": "Materials"
+    },
+    "speed": {
+     "anyOf": [
+      {
+       "enum": [
+        "slow",
+        "normal",
+        "fast"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Speed"
+    },
+    "quiet": {
+     "anyOf": [
+      {
+       "items": {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "maxItems": 4,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Hours it must not run: [['23:30','23:59'],['00:00','08:00']].",
+     "title": "Quiet"
+    },
+    "round": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Round"
+    },
+    "enabled": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "false leaves it out of the plan.",
+     "title": "Enabled"
+    },
+    "watts": {
+     "anyOf": [
+      {
+       "maximum": 5000,
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Watts"
+    },
+    "price": {
+     "anyOf": [
+      {
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Price"
+    },
+    "life_h": {
+     "anyOf": [
+      {
+       "minimum": 100,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Life H"
+    },
+    "change_s": {
+     "anyOf": [
+      {
+       "maximum": 1800,
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Seconds of a change of filament, without what it pours away.",
+     "title": "Change S"
+    },
+    "purge_factor": {
+     "anyOf": [
+      {
+       "maximum": 3,
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "1 is what the slicers pour away between colours; 0 for printers with a nozzle per colour.",
+     "title": "Purge Factor"
+    },
+    "link": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "{kind: by_hand|moonraker|octoprint|prusalink|simulated, url, camera?, folder? (by_hand)}. Keys and passwords are typed by the person on the page.",
+     "title": "Link"
+    },
+    "profile": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Presets of the slicer: {slicer: orcaslicer, machine, process, filaments: {PLA: name}}.",
+     "title": "Profile"
+    },
+    "loaded": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "maxItems": 32,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "What is on it: [{slot, spool}] or [{slot, material, colour}].",
+     "title": "Loaded"
+    },
+    "remove": {
+     "default": false,
+     "description": "Take the printer away.",
+     "title": "Remove",
+     "type": "boolean"
+    }
+   },
+   "title": "PrinterArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_printer_save"
+ },
+ {
+  "name": "print_filament",
+  "description": "The spools: what is left, what the plan will use and what is missing; write one down or buy more (write). Keywords: rollos, filamento.\nThe spools are kept in Home Hoard. buy sends to the shopping list what the plan is short of.\nSinónimos: cuánto filamento queda, me llega, he abierto un rollo, apunta filamento en la compra.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "action": {
+     "default": "list",
+     "enum": [
+      "list",
+      "save",
+      "remove",
+      "buy"
+     ],
+     "title": "Action",
+     "type": "string"
+    },
+    "spool": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "save: {id?, material, colour, name?, brand?, left_g? or weighed_g? (the spool on the scales), total_g?, tare_g?, price?, location?}. remove: {id}.",
+     "title": "Spool"
+    },
+    "lines": {
+     "anyOf": [
+      {
+       "items": {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "buy: [{material, colour, grams}] for the shopping list; empty: what the plan is short of.",
+     "title": "Lines"
+    }
+   },
+   "title": "FilamentArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_filament"
+ },
+ {
+  "name": "print_fit",
+  "description": "The gap that makes two parts fit on a printer with a plastic: read it or keep the one that went in well (write). Keywords: holgura, encaje.\nSinónimos: tolerancia de la impresora, entra justo, prueba de encaje.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "printer": {
+     "maxLength": 80,
+     "title": "Printer",
+     "type": "string"
+    },
+    "material": {
+     "maxLength": 30,
+     "title": "Material",
+     "type": "string"
+    },
+    "clearance_mm": {
+     "anyOf": [
+      {
+       "maximum": 2,
+       "minimum": 0,
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The gap that went in well; empty only reads it.",
+     "title": "Clearance Mm"
+    },
+    "note": {
+     "default": "",
+     "maxLength": 200,
+     "title": "Note",
+     "type": "string"
+    }
+   },
+   "required": [
+    "printer",
+    "material"
+   ],
+   "title": "FitArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_fit"
+ },
+ {
+  "name": "print_settings",
+  "description": "When there is somebody to take the beds off, the price of electricity and the usual plastic; read or change (write). Keywords: horario de casa.\nSinónimos: estoy fuera hasta el lunes, no imprimas de noche, precio de la luz.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "presence": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "{week: {mon: [['07:30','09:00'],['18:00','23:30']], ...}, away: [{from, to}], home: [{from, to}]}: when somebody can take a bed off.",
+     "title": "Presence"
+    },
+    "money": {
+     "anyOf": [
+      {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "{currency, kwh (price), labour_h, minutes_bed, minutes_piece}",
+     "title": "Money"
+    },
+    "material": {
+     "anyOf": [
+      {
+       "maxLength": 30,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The usual plastic.",
+     "title": "Material"
+    },
+    "automatic": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Share out by itself when the queue changes.",
+     "title": "Automatic"
+    }
+   },
+   "title": "SettingsArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_settings"
+ },
+ {
+  "name": "print_history",
+  "description": "What has been printed: result, picture, time and cost of each bed, and totals. Keywords: historial de impresiones.\nSinónimos: qué imprimí, cuántas han fallado, gramos del mes, horas de impresora.",
+  "annotations": {
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {
+    "q": {
+     "default": "",
+     "maxLength": 120,
+     "title": "Q",
+     "type": "string"
+    },
+    "limit": {
+     "default": 20,
+     "maximum": 100,
+     "minimum": 1,
+     "title": "Limit",
+     "type": "integer"
+    },
+    "days": {
+     "default": 30,
+     "description": "For the totals.",
+     "maximum": 3650,
+     "minimum": 1,
+     "title": "Days",
+     "type": "integer"
+    }
+   },
+   "title": "HistoryArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_history"
+ },
+ {
+  "name": "print_undo",
+  "description": "Take back the last change of the queue or the beds (write). Keywords: deshacer.\nSinónimos: vuelve atrás, no quería mover eso.",
+  "annotations": {
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  },
+  "inputSchema": {
+   "additionalProperties": false,
+   "properties": {},
+   "title": "NoArgs",
+   "type": "object"
+  },
+  "module": "print",
+  "native_name": "print_undo"
+ }
+]

@@ -38,7 +38,7 @@ def test_cold_catalog_never_instantiates_modules(tmp_path):
         pytest.fail('Catalog activated an engine')
     app = create_app(tmp_path, 64836, factory=forbidden, catalog=[])
     with TestClient(app, base_url='http://127.0.0.1:64836') as client:
-        assert len(client.get('/api/modules').json()['modules']) == 6
+        assert len(client.get('/api/modules').json()['modules']) == 7
         assert all(not row['enabled'] and not row['automatic'] for row in client.get('/api/modules').json()['modules'])
         assert client.get('/api/health').json()['mesh_index'] == {'dependency': 'rtree', 'available': True}
         assert client.get('/api/agent/tools').status_code == 200

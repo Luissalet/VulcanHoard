@@ -160,7 +160,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     paths = saved.get('data_paths', {})
     if factory is None:
         from .native import create_native
-        factory = lambda key, path, automatic: create_native(key, path, port=port, automatic=automatic)
+        factory = lambda key, path, automatic: create_native(key, path, port=port, automatic=automatic, library=Path(paths.get('library', data_dir)))
     modules = {spec['id']: Module(spec, paths.get(spec['id'], data_dir if spec['id'] == 'library' else data_dir / 'native' / spec['id'] / 'data'), factory) for spec in SPECS}
     for key, module in modules.items():
         module.desired = key in saved.get('enabled', [])
@@ -217,6 +217,9 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
         async with module.configuration_lock:
             if module.app is None and not module.stopping:
                 await module.set_enabled(True)
+                if module.spec.get('on_demand'):                # it stays on: what it started has to be followed
+                    module.desired = True
+                    persist()
 
     @app.get('/api/health')
     async def health():
@@ -352,7 +355,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
         apart = str(args.get('_mode') or extra.get('mode') or request.headers.get('x-hoard-mode') or '').lower() == 'propose'
         if apart and spec['module'] != 'library' and not (spec.get('annotations') or {}).get('readOnlyHint'):
             raise HTTPException(409, {'error': f"{module.spec['name']} does not keep proposals yet, so {name} was not run.", 'code': 'proposals_unsupported'})
-        if name in shared_tools:
+        if name in shared_tools or module.spec.get('on_demand'):
             await wake(spec['module'])
         from .dispatch import dispatch
         return await dispatch(module, spec, args, port=port, headers=request.headers, extra=extra if spec['module'] == 'library' else None)
@@ -386,11 +389,13 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
     @app.api_route('/{key}/{path:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])
     async def native_page(key: str, path: str, request: Request):
         module = module_for(key)
-        if module.app is None and not module.stopping and not path and request.method == 'GET':
+        if module.app is None and not module.stopping and (module.spec.get('on_demand') or not path and request.method == 'GET'):
             # Opening a table is asking for it. It is not remembered: the switch of the studio is what makes it stay.
             try:
                 await wake(key)
             except Exception:
+                if path.startswith('api/'):
+                    raise
                 return RedirectResponse('/estudio#' + key, status_code=303)
         return NativeResponse(module, path, name="Vulcan's Hoard", product='vulcan', on_quit=persist)
 

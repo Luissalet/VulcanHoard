@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import print_weight
+from ..printing import family as print_family
 from ..hoard_link import fam_materials as fm
 from ..hoard_link.atomic import write_bytes_atomic
 
@@ -61,7 +62,7 @@ class Things:
     def __init__(self, data_dir, paths, projects):
         self.data_dir, self.paths, self.projects = Path(data_dir), paths, projects
         self.kinds = {"model": Models(self), "figure": Figures(self), "generation": Generations(self), "silhouette": Silhouettes(self),
-                      "part": Parts(self), "terrain": Terrains(self), "project": Shared(self)}
+                      "part": Parts(self), "terrain": Terrains(self), "project": Shared(self), "print": print_family.Beds(self), "print-item": print_family.Pieces(self)}
 
     def folder(self, module: str) -> Path:
         return Path(self.paths(module))

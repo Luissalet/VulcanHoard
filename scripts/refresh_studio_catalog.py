@@ -50,7 +50,20 @@ def main():
         if "x-timeout-s" in row:
             row["inputSchema"]["x-timeout-s"] = row["x-timeout-s"]
     path.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    refresh_print()
+
+
+def refresh_print():
+    """The print bench keeps its entries in a file of its own."""
+    from vulcan.hoard_link.agentkit import tool_catalog as catalogue
+    from vulcan.printing.tools import TOOLS
+
+    rows = [{**tool, "module": "print", "native_name": tool["name"]} for tool in catalogue(TOOLS)]
+    for row in rows:
+        if "x-timeout-s" in row:
+            row["inputSchema"]["x-timeout-s"] = row["x-timeout-s"]
+    (ROOT / "vulcan" / "printing" / "catalog.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    refresh_print() if "--print" in sys.argv else main()

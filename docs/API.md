@@ -23,7 +23,7 @@ For `index-artifact`, send `{"artifact_index": 0}` with the retained file's zero
 
 ## Native modules
 
-The editor prefixes are `/library/`, `/gepetto/`, `/daedalus/`, `/plato/`, `/heron/` and `/gulliver/`. Use the same prefix before a module's native API paths. For example, the library has `GET /library/api/status`, `GET /library/api/roots`, `GET /library/api/models`, `GET /library/api/search`, `POST /library/api/model-comparison` and `GET /library/api/folder-listings/catalog`. Native API requests to a disabled module return HTTP 409. See [the studio guide](STUDIO.md) and [compatibility connections](NATIVE-CONNECTIONS.md).
+The editor prefixes are `/library/`, `/gepetto/`, `/daedalus/`, `/plato/`, `/heron/`, `/gulliver/` and `/print/`. Use the same prefix before a module's native API paths. For example, the library has `GET /library/api/status`, `GET /library/api/roots`, `GET /library/api/models`, `GET /library/api/search`, `POST /library/api/model-comparison` and `GET /library/api/folder-listings/catalog`. Native API requests to a disabled module return HTTP 409. See [the studio guide](STUDIO.md) and [compatibility connections](NATIVE-CONNECTIONS.md).
 
 ## Faustus copilot
 

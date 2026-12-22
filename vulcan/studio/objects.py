@@ -7,7 +7,7 @@ from .retained_file import retained_file, verify_retained
 from .cancellation import join_tasks
 
 
-READ_TOOLS = {'library': ('models_search', {'q':'', 'limit':100}),
+READ_TOOLS = {'library': ('models_search', {'q':'', 'limit':100}), 'print': ('print_queue', {'beds': False}),
               'gulliver': ('model_list', {}), 'daedalus': ('jobs_list', {}), 'heron': ('cad_list', {})}
 
 
@@ -15,7 +15,7 @@ def object_url(module, identity):
     identity = quote(str(identity), safe='')
     return {'library': f'/library/#/modelo/{identity}', 'gepetto': f'/gepetto/?project={identity}',
             'plato': f'/plato/editor?document={identity}', 'heron': f'/heron/?build={identity}',
-            'gulliver': f'/gulliver/#/m/{identity}', 'daedalus': f'/daedalus/?job={identity}'}[module]
+            'gulliver': f'/gulliver/#/m/{identity}', 'daedalus': f'/daedalus/?job={identity}', 'print': f'/print/#/pieza/{identity}'}[module]
 
 
 def unwrap(data):
@@ -40,7 +40,7 @@ async def list_objects(module, port):
     if not response.is_success:
         raise HTTPException(response.status_code, response.text[:500])
     data = unwrap(response.json())
-    rows = data if isinstance(data, list) else next((data[name] for name in ('items','hits','models','builds','jobs','documents','projects') if isinstance(data.get(name), list)), [])
+    rows = data if isinstance(data, list) else next((data[name] for name in ('items','queue','hits','models','builds','jobs','documents','projects') if isinstance(data.get(name), list)), [])
     objects = []
     for row in rows:
         identity = row.get('id') or row.get('model_id')

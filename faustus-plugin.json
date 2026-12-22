@@ -4,6 +4,10 @@
   "name": "Vulcan's Hoard",
   "purpose": "3D studio: model library, physical revision comparison, editable figure relief, image-to-3D generation, silhouette extrusion, measured CAD and terrain/cities. Independent modules initially OFF; shared native projects and retained artifacts.",
   "capabilities": [
+    "print-queue",
+    "print-planning",
+    "filament-stock",
+    "print-cost",
     "3d-models",
     "stl",
     "3mf",
@@ -171,9 +175,15 @@
         {"kind": "figure", "type": "mesh", "label": {"es": "Figura con relieve", "en": "Figure with relief"}, "formats": ["mesh/glb", "image/png"]},
         {"kind": "generation", "type": "mesh", "label": {"es": "Malla generada", "en": "Generated mesh"}, "formats": ["mesh/glb", "mesh/stl", "image/png"]},
         {"kind": "terrain", "type": "mesh", "label": {"es": "Maqueta de un lugar", "en": "Map model"}, "formats": ["mesh/3mf", "mesh/stl", "mesh/glb", "image/png"]},
-        {"kind": "project", "type": "data", "label": {"es": "Proyecto 3D", "en": "3D project"}, "formats": ["data/json"]}
+        {"kind": "project", "type": "data", "label": {"es": "Proyecto 3D", "en": "3D project"}, "formats": ["data/json"]},
+        {"kind": "print", "type": "print", "label": {"es": "Cama de impresión", "en": "Print bed"}, "formats": ["print/gcode", "mesh/3mf", "image/png"]},
+        {"kind": "print-item", "type": "print", "label": {"es": "Pieza en la cola", "en": "Queued piece"}, "formats": ["mesh/3mf", "mesh/stl", "mesh/obj", "mesh/glb", "print/gcode"]}
       ],
       "accepts": [
+        {"type": ["mesh/3mf", "mesh/stl", "mesh/obj", "mesh/glb", "print/gcode"], "tool": "print_queue_add", "args": {"path": "$path", "uri": "$uri?", "title": "$title?"},
+          "gives": {"kind": "print-item", "id": "item.id", "title": "item.title"},
+          "asks": [{"arg": "copies", "label": {"es": "Cuántas", "en": "How many"}, "required": false}, {"arg": "due", "label": {"es": "Para cuándo", "en": "For when"}, "required": false}],
+          "does": {"es": "La pone en la cola de impresión", "en": "Puts it in the print queue"}, "time": "seconds"},
         {"type": ["mesh/stl", "mesh/3mf", "mesh/obj", "mesh/glb"], "tool": "model_import_file", "args": {"path": "$path", "source_ref": "$uri?"},
           "gives": {"kind": "model", "id": "id", "title": "name", "revision": "sha256"},
           "does": {"es": "Guarda la pieza en la biblioteca con sus medidas y su peso", "en": "Keeps the part in the library with its size and weight"}, "time": "seconds"},
@@ -230,6 +240,8 @@
       }
     ],
     "open": [
+      {"uri": "hoard://vulcan/print/{id}", "path": "/print/#/cama/{id}"},
+      {"uri": "hoard://vulcan/print-item/{id}", "path": "/print/#/pieza/{id}"},
       {"uri": "hoard://vulcan/model/{id}", "path": "/library/#/modelo/{id}?family=1"},
       {"uri": "hoard://vulcan/model-listing/{id}", "path": "/library/#/modelo/{id}?family=1&focus=listing"},
       {"uri": "hoard://vulcan/note/{id}", "path": "/library/#/modelo/{id}?family=1&focus=notes"},
@@ -277,7 +289,8 @@
       "daedalus",
       "plato",
       "heron",
-      "gulliver"
+      "gulliver",
+      "print"
     ]
   },
   "skills": {"slugs": ["print-ready-3d-model", "web-3d-asset-pipeline", "blender-asset-production", "verification-loop", "studio-vulcan-image-to-3d", "studio-figure-print-and-slice"], "limit": 6},
@@ -319,7 +332,9 @@
       "gepetto.export.done",
       "plato.export.done",
       "gulliver.model.ready",
-      "gulliver.export.done"
+      "gulliver.export.done",
+      "vulcan.print.finished",
+      "vulcan.print.result"
     ]
   }
 }
