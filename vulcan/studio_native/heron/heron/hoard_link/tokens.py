@@ -26,7 +26,11 @@ from .atomic import read_json, tmp_path_for, update_json, write_bytes_atomic, wr
 
 __all__ = ["read_or_create_token", "read_token", "write_url", "read_url", "check_bearer", "new_token", "bearer_of",
            "AGENT_TOKENS_FILE", "PROFILES", "hash_token", "mint_agent_token", "revoke_agent_tokens", "list_agent_tokens",
-           "lookup_agent_token"]
+           "lookup_agent_token", "IN_PROCESS"]
+
+#: What the app's own bridge puts in the ASGI scope when it asks the app's route inside its own process: the same person's own
+#: program, with no request in between. A server never takes a scope key from a request.
+IN_PROCESS = "hoard.in_process"
 
 PathLike = Union[str, "os.PathLike[str]"]
 
@@ -65,7 +69,7 @@ def read_or_create_token(path: PathLike, *, min_len: int = 32) -> str:
         # first wins; the loser adopts the winner's token instead of overwriting it.
         tmp = tmp_path_for(target)
         try:
-            write_bytes_atomic(tmp, token.encode("ascii"), mode=0o600)
+            write_bytes_atomic(tmp, token.encode("ascii"), mode=0o600, private_fallback=True)
             try:
                 os.link(tmp, target)
                 return token
@@ -80,7 +84,7 @@ def read_or_create_token(path: PathLike, *, min_len: int = 32) -> str:
                 os.unlink(tmp)
             except OSError:
                 pass
-    write_bytes_atomic(target, token.encode("ascii"), mode=0o600)
+    write_bytes_atomic(target, token.encode("ascii"), mode=0o600, private_fallback=True)
     return token
 
 
