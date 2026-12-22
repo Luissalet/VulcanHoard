@@ -268,7 +268,7 @@
         "route": "/library/",
         "asset_base": "/library/",
         "html_inserts": {
-          "head_start": {"bytes": 106, "sha256": "b8e11aa312fa66cbf41bb0daf475a566c428db91aa3c39fee627be3458cadc51"},
+          "head_start": {"bytes": 165, "sha256": "c39b0285f152b83c33193b92b393bbd44b24c34a2c8f0ed44e57ab88e2d46905"},
           "body_end": {"bytes": 139, "sha256": "5c868c4d6f555557b6abf3662b166ee569bb549ff2d485dc710eed6eb98ca7f1"}
         }
       }
