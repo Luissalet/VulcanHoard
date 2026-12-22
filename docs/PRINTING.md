@@ -16,7 +16,7 @@ The queue is shared out in beds for every printer that is in the plan:
 
 Pieces are placed by their real shadow, holes and concave corners included. Drag them, turn them with the handle or `R`, move them with the arrows, send them back with `Del`, or drop them on another bed of the week; the hours, grams and cost are worked out again and the plan leaves that bed as it is. `Ctrl Z` takes the last change back.
 
-Until a bed is sliced, its time and grams come from a model fitted against OrcaSlicer. **Laminar** slices it with OrcaSlicer or Bambu Studio without opening them, with the presets chosen for the printer, and the plan uses the exact figures. A printer learns from its own prints how far it strays from them.
+Until a bed is sliced, its time and grams come from a model fitted against OrcaSlicer. **Laminar** slices it with OrcaSlicer or Bambu Studio without opening them, with the presets chosen for the printer, and the plan uses the exact figures. A printer learns from its own prints how far it strays from them. When the supports of two pieces run into each other, a bed made by the plan is spread out and sliced again; one arranged by hand says so and stays as it is.
 
 ## Filament
 
