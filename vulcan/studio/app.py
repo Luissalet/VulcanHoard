@@ -355,7 +355,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
         apart = str(args.get('_mode') or extra.get('mode') or request.headers.get('x-hoard-mode') or '').lower() == 'propose'
         if apart and spec['module'] != 'library' and not (spec.get('annotations') or {}).get('readOnlyHint'):
             raise HTTPException(409, {'error': f"{module.spec['name']} does not keep proposals yet, so {name} was not run.", 'code': 'proposals_unsupported'})
-        if name in shared_tools or module.spec.get('on_demand'):
+        if name in shared_tools or name.startswith('product_') or module.spec.get('on_demand'):     # another app prepares a sale with the library closed
             await wake(spec['module'])
         from .dispatch import dispatch
         return await dispatch(module, spec, args, port=port, headers=request.headers, extra=extra if spec['module'] == 'library' else None)

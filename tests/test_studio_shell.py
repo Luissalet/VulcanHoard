@@ -154,3 +154,17 @@ def test_reject_duplicate_catalog_names_and_non_boolean_toggles(tmp_path):
         create_app(tmp_path,64836,factory=factory([]),catalog=[{'name':'same'},{'name':'same'}])
     with TestClient(create_app(tmp_path,64836,factory=factory([]),catalog=[]),base_url='http://127.0.0.1:64836') as client:
         assert client.put('/api/modules/library',json={'enabled':'false'}).status_code==422
+
+
+def test_another_app_prepares_a_sale_with_the_library_closed(tmp_path):
+    """The tools of a sale open the library themselves; the others still say that it is closed."""
+    events = []
+    schema = {'type': 'object', 'properties': {}}
+    catalog = [{'name': name, 'native_name': name, 'module': 'library', 'description': 'Library', 'inputSchema': schema} for name in ('product_scan', 'models_search')]
+    app = create_app(tmp_path, 64836, factory=factory(events), catalog=catalog)
+    with TestClient(app, base_url='http://127.0.0.1:64836') as client:
+        ask = lambda name: client.post('/api/agent/call', json={'name': name, 'arguments': {}}, headers={'Authorization': 'Bearer ' + app.state.token})
+        assert ask('models_search').status_code == 409
+        assert ask('product_scan').status_code == 200
+        assert not client.get('/api/modules').json()['modules'][0].get('desired')
+    assert events[0] == ('on', 'library', False)
