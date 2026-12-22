@@ -20934,6 +20934,439 @@
   },
   {
     "module": "library",
+    "native_name": "product_prepare",
+    "name": "product_prepare",
+    "description": "Photos, video, print check and files of a piece or a folder, to sell it (write, minutes). Keywords: vender.\nQueues one product per file or per folder with parts and returns a job at once: each product gets rendered product photos (cover, in use, close-ups, next to something of a known size, other colours, measures, parts), a turning video, a printability check, grams and hours, and a 3MF laid out to print. The same look for all of them. Nothing is published.\nSinónimos: preparar para vender, fotos de producto, fotos para la tienda, vídeo girando, preparar una carpeta de piezas, ficha de venta, sacar fotos realistas del modelo.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "LookArgs": {
+          "properties": {
+            "style": {
+              "default": "studio",
+              "description": "What the pieces stand on: studio paper, light table, walnut, stone or a dark set.",
+              "pattern": "^(studio|oak|walnut|stone|night)$",
+              "title": "Style",
+              "type": "string"
+            },
+            "colors": {
+              "description": "Filament of each part: names of product_looks or #rrggbb. One colour paints everything.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 12,
+              "title": "Colors",
+              "type": "array"
+            },
+            "palette": {
+              "description": "Filaments of the photo that shows other colours.",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 6,
+              "title": "Palette",
+              "type": "array"
+            },
+            "finish": {
+              "default": "matte",
+              "pattern": "^(matte|satin|silk)$",
+              "title": "Finish",
+              "type": "string"
+            },
+            "backdrop": {
+              "default": "",
+              "description": "Colour of the studio paper; empty = one that sets the piece off.",
+              "maxLength": 12,
+              "title": "Backdrop",
+              "type": "string"
+            }
+          },
+          "title": "LookArgs",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "folder": {
+          "default": "",
+          "description": "Absolute folder: each file in it is a product, and each folder inside is one product with its parts.",
+          "maxLength": 2000,
+          "title": "Folder",
+          "type": "string"
+        },
+        "paths": {
+          "description": "Absolute mesh files, each a product.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Paths",
+          "type": "array"
+        },
+        "ids": {
+          "description": "Library models, each a product.",
+          "items": {
+            "type": "integer"
+          },
+          "maxItems": 200,
+          "title": "Ids",
+          "type": "array"
+        },
+        "group": {
+          "default": "auto",
+          "description": "files = every file is its own product; folders = the folder itself is one product too.",
+          "pattern": "^(auto|files|folders)$",
+          "title": "Group",
+          "type": "string"
+        },
+        "look": {
+          "$ref": "#/$defs/LookArgs"
+        },
+        "photos": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 10,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Any of hero, side, back, detail, use, scale, colors, measures, parts. Omit for all that say something; [] for none.",
+          "title": "Photos"
+        },
+        "video_seconds": {
+          "default": 5,
+          "description": "Length of the turning video; 0 = none.",
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Video Seconds",
+          "type": "integer"
+        },
+        "material": {
+          "default": "PLA",
+          "maxLength": 12,
+          "title": "Material",
+          "type": "string"
+        },
+        "layer_mm": {
+          "default": 0.2,
+          "maximum": 0.6,
+          "minimum": 0.04,
+          "title": "Layer Mm",
+          "type": "number"
+        },
+        "infill_pct": {
+          "default": 15,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Infill Pct",
+          "type": "integer"
+        },
+        "walls": {
+          "default": 3,
+          "maximum": 12,
+          "minimum": 1,
+          "title": "Walls",
+          "type": "integer"
+        },
+        "nozzle_mm": {
+          "default": 0.4,
+          "maximum": 1.2,
+          "minimum": 0.1,
+          "title": "Nozzle Mm",
+          "type": "number"
+        },
+        "kind": {
+          "default": "",
+          "description": "What the pieces are (a kind of product_looks) when their names do not say it.",
+          "maxLength": 30,
+          "title": "Kind",
+          "type": "string"
+        },
+        "device": {
+          "default": "cpu",
+          "description": "Render on the processor, or on the graphics card when nothing else needs it.",
+          "pattern": "^(cpu|gpu)$",
+          "title": "Device",
+          "type": "string"
+        },
+        "samples": {
+          "default": 64,
+          "maximum": 512,
+          "minimum": 8,
+          "title": "Samples",
+          "type": "integer"
+        },
+        "size": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width and height of the photos in pixels. Default 1600 x 1200.",
+          "title": "Size"
+        },
+        "threads": {
+          "default": 0,
+          "description": "Processor threads for the renders; 0 = all.",
+          "maximum": 256,
+          "minimum": 0,
+          "title": "Threads",
+          "type": "integer"
+        },
+        "slice": {
+          "default": true,
+          "description": "Grams and hours from the slicer, when there is one; false = from the mesh, at once.",
+          "title": "Slice",
+          "type": "boolean"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 160,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "title": "PrepareArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "product_scan",
+    "name": "product_scan",
+    "description": "The products a folder would give, before preparing them. Keywords: qué hay en la carpeta.\nName and files of each one, with the same grouping as product_prepare.\nSinónimos: ver las piezas de la carpeta, cuántas piezas hay.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "folder": {
+          "description": "Absolute folder.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Folder",
+          "type": "string"
+        },
+        "group": {
+          "default": "auto",
+          "description": "As in product_prepare.",
+          "pattern": "^(auto|files|folders)$",
+          "title": "Group",
+          "type": "string"
+        }
+      },
+      "required": [
+        "folder"
+      ],
+      "title": "ScanArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "product_job",
+    "name": "product_job",
+    "description": "How a job of product_prepare goes, with what each finished product has. Keywords: cómo va.\nState, products done and left, time left, and for the finished ones the photos, the video, sizes, grams, hours, findings and files.\nSinónimos: estado de las fotos, progreso, resultados de la preparación.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "Job id of product_prepare.",
+          "maxLength": 40,
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "JobArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "product_jobs",
+    "name": "product_jobs",
+    "description": "The latest jobs of product_prepare. Keywords: trabajos de fotos.\nTheir state and how many products are done.\nSinónimos: lista de preparaciones, trabajos en marcha.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "description": "A tool without arguments.",
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "product_cancel",
+    "name": "product_cancel",
+    "description": "Stop a job of product_prepare; what is finished stays. Keywords: parar.\nSinónimos: cancelar las fotos, detener la preparación.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "Job id of product_prepare.",
+          "maxLength": 40,
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "JobArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "product_resume",
+    "name": "product_resume",
+    "description": "Go on with a job of product_prepare that stopped or had failures. Keywords: reanudar.\nOnly what is missing is done again.\nSinónimos: seguir, reintentar las que fallaron.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "description": "Job id of product_prepare.",
+          "maxLength": 40,
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "JobArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "product_check",
+    "name": "product_check",
+    "description": "Whether a file prints well and how to lay it on the bed. Keywords: se imprime.\nWalls thinner than the nozzle, overhangs and supports, the best side to lay it on and what that saves, grip on the bed, open mesh, loose bodies and whether it fits the printer; verdict ready, care or no, with findings in Spanish and English.\nSinónimos: comprobar impresión, imprimible, voladizos, orientación, paredes finas, necesita soportes.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Library model id.",
+          "title": "Id"
+        },
+        "path": {
+          "default": "",
+          "description": "Or an absolute STL, 3MF, OBJ or GLB file.",
+          "maxLength": 2000,
+          "title": "Path",
+          "type": "string"
+        },
+        "nozzle_mm": {
+          "default": 0.4,
+          "maximum": 1.2,
+          "minimum": 0.1,
+          "title": "Nozzle Mm",
+          "type": "number"
+        },
+        "bed_mm": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Width, depth and height of the printer. Default 256 x 256 x 256.",
+          "title": "Bed Mm"
+        }
+      },
+      "title": "CheckArgs",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
+    "native_name": "product_looks",
+    "name": "product_looks",
+    "description": "The sets, filaments, photos and kinds product_prepare takes. Keywords: estilos de foto.\nSinónimos: fondos, colores de filamento, tipos de foto.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "description": "A tool without arguments.",
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    }
+  },
+  {
+    "module": "library",
     "native_name": "articulation_build",
     "name": "articulation_build",
     "description": "Split and rig an inferred mesh. Selección, corte, reparación y articulación.\nSinónimos: separar y articular una malla, preparar piezas móviles, cortar y reparar encastres.\nSelect by region, plane, colour or seed; cap boundaries, repair named seams, discard debris and rig separate pieces. Creates a new editable package with source face provenance, GLB, frozen poses and optional same-camera previews. Build a clipped panel from a pinned dossier. Use articulation_undo to revert. Selecciona por región, plano, color, semilla o caras de origen. Repara encastres, articula piezas y construye paneles desde un expediente fijado.",
