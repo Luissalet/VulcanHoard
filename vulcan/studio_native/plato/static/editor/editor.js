@@ -219,7 +219,7 @@ async function saveProject(saveAs = false) {
   flash(result.downloaded
     ? 'Descarga iniciada. Este navegador no permite actualizar directamente el archivo original.'
     : result.previewSaved
-      ? `Guardado: ${result.name} · vista-plato.png actualizada.`
+      ? `Guardado: ${result.name}, con vista-plato.png al día.`
       : `Proyecto guardado: ${result.name}. Vista pendiente: ${result.previewError}`);
 }
 
@@ -252,8 +252,8 @@ async function openProject(selected = null) {
     requestAnimationFrame(() => viewport.fitToCanvas());
     const updated = Number(res.headers.get('X-Plato-Images-Updated') || 0);
     const warnings = JSON.parse(res.headers.get('X-Plato-Images-Warnings') || '[]');
-    flash(`Proyecto abierto: ${f.name}` + (updated ? ` · ${updated} PNG actualizados desde los originales.` : '')
-      + (warnings.length ? ` · ${warnings.join(' ')}` : ''));
+    flash(`Proyecto abierto: ${f.name}` + (updated ? `, con ${updated} PNG al día desde los originales.` : '')
+      + (warnings.length ? `. ${warnings.join(' ')}` : ''));
   } catch (err) {
     flash(`No se pudo abrir: ${err.message}`);
   }
@@ -489,7 +489,7 @@ async function applyMatrioskaFitAll({ silent = false, rootId = null } = {}) {
   if (!silent) {
     flash(n
       ? `Matrioska: ${n} hijo(s) encajado(s) por contorno.`
-      : `Matrioska: no hay hijos anidados${errors[0] ? ` — ${errors[0]}` : ''}`);
+      : `Matrioska: no hay hijos anidados${errors[0] ? `: ${errors[0]}` : ''}`);
   }
 }
 
@@ -558,9 +558,9 @@ async function stackMatrioska() {
     refreshAll();
     if (errors.length) throw new Error(errors.join('; '));
     if (n) {
-      flash(`Matrioska OK: ${n + 1} niveles — último hijo escala ${lastScale?.toFixed?.(2) ?? '?'}.`);
+      flash(`Matrioska: ${n + 1} niveles, el último a escala ${lastScale?.toFixed?.(2) ?? '?'}.`);
     } else {
-      flash(`Matrioska: no cupo en el contorno${errors[0] ? ` — ${errors[0]}` : ''}.`);
+      flash(`Matrioska: no cupo en el contorno${errors[0] ? `: ${errors[0]}` : ''}.`);
     }
   } catch (err) {
     throw err;

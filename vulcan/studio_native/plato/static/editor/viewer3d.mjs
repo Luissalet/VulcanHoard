@@ -185,6 +185,21 @@ function _allLayerIds() {
   return Object.keys(store.doc?.layers || {});
 }
 
+/** A colour of the family theme as rgb(): the 3D library does not read the newer CSS notations. */
+export function themeColour(name, fallback) {
+  const probe = document.createElement('i');
+  document.documentElement.append(probe);
+  const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+  for (const colour of ['var(--hoard-base, #1e1e1c)', `var(${name}, ${fallback})`]) {   // a line may be see-through: it is read over the page
+    probe.style.color = colour;
+    ctx.fillStyle = getComputedStyle(probe).color;
+    ctx.fillRect(0, 0, 1, 1);
+  }
+  probe.remove();
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 /**
  * @param {HTMLElement} container
  * @param {{ mode?: 'normal'|'inverse' }} [opts]  Fixed view: the editor mounts
@@ -201,7 +216,7 @@ export function mountViewer3D(container, { mode = 'normal' } = {}) {
   container.classList.add('viewer-3d-host');
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x1f2937);
+  scene.background = new THREE.Color(themeColour('--hoard-pozo', '#191918'));
 
   // Z-up: canvas lies on XY, thickness along +Z
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100000);
@@ -209,7 +224,6 @@ export function mountViewer3D(container, { mode = 'normal' } = {}) {
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setClearColor(0x1f2937, 1);
   const canvas = renderer.domElement;
   canvas.className = 'viewer-3d-canvas';
   canvas.style.display = 'block';
@@ -221,14 +235,28 @@ export function mountViewer3D(container, { mode = 'normal' } = {}) {
   const dir = new THREE.DirectionalLight(0xffffff, 0.85);
   dir.position.set(1, -1.2, 2);
   scene.add(dir);
-  const fill = new THREE.DirectionalLight(0xb0c4de, 0.35);
+  const fill = new THREE.DirectionalLight(0xe8e4da, 0.35);
   fill.position.set(-1, 0.5, 1);
   scene.add(fill);
 
   // Grid in XY (rotate default XZ grid)
-  let grid = new THREE.GridHelper(200, 20, 0x6b7280, 0x374151);
-  grid.rotation.x = Math.PI / 2;
+  const makeGrid = (size) => {
+    const made = new THREE.GridHelper(size, 20, themeColour('--hoard-tinta-off', '#6b6b66'), themeColour('--hoard-linea', '#3a3a37'));
+    made.rotation.x = Math.PI / 2;
+    return made;
+  };
+  let gridSize = 200;
+  let grid = makeGrid(gridSize);
   scene.add(grid);
+  const dress = new MutationObserver(() => {
+    scene.background.set(themeColour('--hoard-pozo', '#191918'));
+    const place = grid.position.clone();
+    scene.remove(grid);
+    grid = makeGrid(gridSize);
+    grid.position.copy(place);
+    scene.add(grid);
+  });
+  dress.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   // Canvas outline (physical sheet)
   const sheetMat = new THREE.LineBasicMaterial({ color: 0x9ca3af });
@@ -294,10 +322,8 @@ export function mountViewer3D(container, { mode = 'normal' } = {}) {
     scene.add(sheet);
 
     scene.remove(grid);
-    const gSize = Math.max(W, H) * 1.15;
-    const divs = 20;
-    grid = new THREE.GridHelper(gSize, divs, 0x6b7280, 0x374151);
-    grid.rotation.x = Math.PI / 2;
+    gridSize = Math.max(W, H) * 1.15;
+    grid = makeGrid(gridSize);
     grid.position.set(W / 2, H / 2, -0.05);
     scene.add(grid);
   }
@@ -311,14 +337,17 @@ export function mountViewer3D(container, { mode = 'normal' } = {}) {
     for (const l of Object.values(store.doc?.layers || {})) {
       if (_effectiveVisible(l)) maxZ = Math.max(maxZ, _stackZ(l.id, viewMode) + _extrusionOf(l));
     }
-    const cx = W / 2;
-    const cy = H / 2;
-    const span = Math.max(W, H, maxZ * 4);
-    const dist = span * 1.6;
-    camera.position.set(cx + dist * 0.55, cy - dist * 0.7, maxZ + dist * 0.65);
-    camera.lookAt(cx, cy, maxZ * 0.35);
+    // everything that is drawn, the tray included, fits the smaller side of the panel
+    const box = new THREE.Box3();
+    scene.traverse((o) => { if (o.isMesh && o.visible) box.expandByObject(o); });
+    if (box.isEmpty()) box.set(new THREE.Vector3(0, 0, 0), new THREE.Vector3(W, H, maxZ));
+    const ball = box.getBoundingSphere(new THREE.Sphere());
+    const half = THREE.MathUtils.degToRad(camera.fov / 2);
+    const dist = ball.radius * 0.94 / Math.sin(Math.min(half, Math.atan(Math.tan(half) * camera.aspect)));
+    camera.position.copy(ball.center).addScaledVector(new THREE.Vector3(0.5, -0.64, 0.6).normalize(), dist);
+    camera.lookAt(ball.center);
     if (controls) {
-      controls.target.set(cx, cy, maxZ * 0.35);
+      controls.target.copy(ball.center);
       controls.update();
     }
   }
@@ -721,7 +750,7 @@ export function mountViewer3D(container, { mode = 'normal' } = {}) {
 
     // Flat shading: the tray is a box — hard edges, no smoothed corners.
     const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-      color: 0x9aa3b2, roughness: 0.8, metalness: 0.05, side: THREE.FrontSide,
+      color: 0xa5a29a, roughness: 0.8, metalness: 0.05, side: THREE.FrontSide,
       flatShading: true,
     }));
     mesh.name = layerId;
@@ -1108,6 +1137,7 @@ export function mountViewer3D(container, { mode = 'normal' } = {}) {
     update: scheduleRebuild,
     resize,
     dispose() {
+      dress.disconnect();
       disposed = true;
       ++_inverseSeq;
       inverseAbort?.abort?.();

@@ -671,3 +671,71 @@ body.editor-shell { display: flex; flex-direction: column; }
 .editor-toolbar .toolbar-group { gap: 6px; }
 .editor-toolbar .btn-ghost { padding: 6px 8px; font-size: 0.9rem; }
 .brand { font-size: 18px; }
+
+/* ---- On the family theme: three columns with no boxes, the drawing in the middle ---- */
+:root {
+  --bg: var(--hoard-base); --panel: var(--hoard-alza); --panel-2: var(--hoard-campo); --border: var(--hoard-linea); --text: var(--hoard-tinta); --muted: var(--hoard-tinta-3);
+  --accent: var(--hoard-acento); --danger: var(--hoard-peligro-tinta); --hoard-accent-ink: var(--hoard-sobre-acento); --hoard-accent-soft: var(--hoard-elegido);
+}
+body.editor-shell { font: 400 13px/20px var(--hoard-sans); }
+.editor-toolbar { min-height: 44px; padding: 7px 10px; gap: 4px 14px; justify-content: flex-start; background: var(--bg); }
+.editor-toolbar .toolbar-group:last-child { margin-left: auto; }
+:root:has(.fusion-bar) .editor-toolbar .brand { display: none; }
+.brand { font: 600 15px/22px var(--hoard-sans); letter-spacing: 0; color: var(--text); }
+.toolbar-label, .canvas-controls label { font-size: 12.5px; text-transform: none; letter-spacing: 0; }
+.canvas-controls input[type="number"] { width: 58px; }
+.toolbar-sep { height: 18px; }
+button, .editor-toolbar .btn-ghost, .btn-secondary, .tree-selection-controls button { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 0 11px; border: 0; border-radius: 5px; font: 500 13px/18px var(--hoard-sans); color: var(--text); background: linear-gradient(var(--hoard-tecla-alta), var(--hoard-tecla)); box-shadow: inset 0 1px 0 var(--hoard-filo), 0 0 0 1px var(--hoard-borde), var(--hoard-s1); }
+button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--hoard-filo), inset 0 1px 0 var(--hoard-filo-vivo), 0 0 0 1px var(--hoard-borde), var(--hoard-s1); }
+.editor-toolbar .btn-ghost { padding: 0 9px; color: var(--hoard-tinta-2); background: none; box-shadow: none; }
+.editor-toolbar .btn-ghost:hover:not(:disabled) { color: var(--text); background: var(--hoard-pasar); box-shadow: none; }
+button:disabled, .editor-toolbar .btn-ghost:disabled { opacity: 1; color: var(--hoard-tinta-off); }
+button:disabled { background: none; box-shadow: 0 0 0 1px var(--border); } .editor-toolbar .btn-ghost:disabled { box-shadow: none; }
+.btn-primary, .btn-big { width: 100%; padding: 0 11px; border-radius: 5px; font: 600 13px/18px var(--hoard-sans); color: var(--hoard-sobre-acento); background: var(--hoard-acento); box-shadow: inset 0 1px 0 var(--hoard-filo-vivo), 0 0 0 1px var(--hoard-borde); }
+.btn-primary:hover:not(:disabled) { filter: none; background: var(--hoard-acento-alto); }
+.link { padding: 0 9px; font-size: 12.5px; color: var(--muted); } .link:hover { color: var(--text); }
+input, select { min-height: 28px; border: 0; border-radius: 5px; padding: 3px 9px; font-size: 13px; background: var(--hoard-campo); box-shadow: inset 0 0 0 1px var(--border), 0 1px 0 var(--hoard-linea-suave); }
+input[type="number"] { padding: 3px 6px 3px 9px; }
+select option { background: var(--panel); color: var(--text); }
+input[type="checkbox"] { appearance: none; min-height: 0; width: 15px; height: 15px; margin: 0; padding: 0; border-radius: 3px; flex: none; cursor: pointer; background: var(--hoard-pozo); box-shadow: inset 0 0 0 1px var(--hoard-tinta-off); }
+input[type="checkbox"]:checked { background: var(--hoard-acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15' fill='none' stroke='%231d1503' stroke-width='2'%3E%3Cpath d='m3.6 7.8 2.6 2.6 5.2-5.8'/%3E%3C/svg%3E"); box-shadow: none; }
+:focus-visible { outline: 2px solid var(--hoard-acento); outline-offset: 0; }
+
+.editor-main { gap: 0; padding: 0; }
+.editor-left, .editor-right { gap: 0; background: var(--panel); }
+.editor-left { border-right: 1px solid var(--border); } .editor-right { border-left: 1px solid var(--border); padding-bottom: 72px; }
+.panel-resizer:hover, .panel-resizer:active { background: var(--hoard-elegido); opacity: 1; }
+.panel { padding: 12px 14px 14px; border: 0; border-radius: 0; background: none; } .panel + .panel { border-top: 1px solid var(--border); }
+.panel h2 { margin: 0 0 8px; font: 600 13px/20px var(--hoard-sans); text-transform: none; letter-spacing: 0; color: var(--text); }
+#inspector h3 { font: 600 12.5px/18px var(--hoard-sans); text-transform: none; letter-spacing: 0; }
+.editor-center { border: 0; border-radius: 0; background: var(--bg); }
+.hint, .empty-state, .fit-status, .field, .field-input .unit, .insp-row, .panel > .checkbox-row, .export-options .checkbox-row, .dz-sub, .tree-row .tree-name, .insp-error { font-size: 12.5px; line-height: 18px; }
+.panel > .checkbox-row, .export-options .checkbox-row, .insp-row.checkbox-row { color: var(--hoard-tinta-2); gap: 8px; margin-top: 0; min-height: 28px; }
+.fit-status { min-height: 0; margin-top: 8px; } .fit-status:empty { display: none; }
+.dropzone { flex-direction: row; flex-wrap: wrap; gap: 0 6px; padding: 10px; margin: 6px 0 8px; border: 1.5px dashed var(--border); border-radius: 5px; background: var(--hoard-pozo); }
+.dropzone:hover, .editor-main.drop-active .dropzone { border-color: var(--hoard-acento); background: var(--hoard-pasar); }
+.dropzone input[type="file"] { min-height: 0; box-shadow: none; } .dz-title { font: 600 13px/20px var(--hoard-sans); } .dz-sub { color: var(--muted); }
+.step-panel:first-of-type { display: flex; flex-direction: column; } .step-panel:first-of-type > #layer-tree { order: 1; } .step-panel:first-of-type > .dropzone { order: 2; margin: 10px 0 4px; } .step-panel:first-of-type > .checkbox-row { order: 3; } .step-panel:first-of-type > .hint { order: 4; margin: 0; }
+.layer-tree { min-height: 28px; margin: 0 -8px; }
+.layer-tree > .empty-state { padding: 0 8px; }
+.tree-row { min-height: 34px; gap: 7px; border-radius: 5px; } .tree-row:hover { background: var(--hoard-pasar); } .tree-row.selected { background: var(--hoard-elegido); }
+.tree-row .tree-name { font-size: 13px; color: var(--text); }
+.eye-btn, .del-btn, .eye-btn:hover:not(:disabled), .del-btn:hover:not(:disabled) { width: 24px; min-height: 24px; padding: 0; border: 0; border-radius: 3px; color: var(--muted); background: none; box-shadow: none; }
+.eye-btn:hover, .del-btn:hover { color: var(--text) !important; background: var(--hoard-elegido) !important; }
+.eye-btn svg, .del-btn svg, .lock-icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; } .lock-icon { display: inline-flex; color: var(--muted); }
+.tree-thumb { width: 26px; height: 26px; border: 0; border-radius: 2px; } .tree-swatch { border: 0; width: 3px; height: 14px; border-radius: 1px; }
+.tree-root-zone { border: 0; padding: 4px 8px; text-align: left; font-size: 12.5px; display: none; } .tree-dragging .tree-root-zone { display: block; }
+.tree-selection-controls { margin: 8px 8px 0; }
+.tree-drag-ghost { border-radius: 5px; font: 500 13px/20px var(--hoard-sans); color: var(--text); background: var(--panel); box-shadow: 0 0 0 1px var(--hoard-borde), var(--hoard-s3); }
+.export-options { gap: 6px 14px; } .export-options select { flex: 1 1 100%; } .export-options .btn-ghost { flex: 1; padding: 0 11px; font-size: 13px; }
+.canvas-tools { top: 8px; left: 10px; } .canvas-tools span { padding: 1px 7px; border-radius: 3px; color: var(--hoard-tinta-2); background: var(--panel); font-size: 11.5px; } .canvas-tools button { background: linear-gradient(var(--hoard-tecla-alta), var(--hoard-tecla)); }
+.viewer-panel { padding: 0 0 0; } .viewer-panel h2 { padding: 9px 14px 0; margin: 0 0 6px; }
+.viewer-3d, .viewer-3d-host { border: 0; border-radius: 0; background: var(--hoard-pozo); }
+#canvas-guides .canvas-outer { fill: #f4f3ef; stroke: var(--hoard-borde); }
+.modal, dialog { border-radius: 11px; }
+@media (max-width: 1100px) { .editor-right { border-left: 0; border-top: 1px solid var(--border); padding-bottom: 0; } .editor-right .panel + .panel { border-top: 0; border-left: 1px solid var(--border); } }
+@media (max-width: 650px) {
+  .editor-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .editor-toolbar .toolbar-group { flex-wrap: nowrap; flex: none; } .editor-toolbar .toolbar-group:last-child { margin: 0; }
+  .editor-left { border-right: 0; } button, .btn-secondary, input:not([type="checkbox"]), select, .editor-toolbar .btn-ghost { min-height: 40px; } .eye-btn, .del-btn { width: 40px; min-height: 40px !important; }
+  .editor-right { flex-direction: column; padding-bottom: 90px; } .editor-right .panel + .panel { border-left: 0; border-top: 1px solid var(--border); } .editor-center { height: 56vh; }
+}

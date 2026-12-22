@@ -1,6 +1,6 @@
 /* The bar of the studio over each table, in the family theme. */
 .fusion-bar { display: flex; align-items: center; gap: 2px; box-sizing: border-box; height: 40px; padding: 0 8px 0 10px; font: 400 13px/20px var(--hoard-sans); color: var(--hoard-tinta-2); background: var(--hoard-alza); border-bottom: 1px solid var(--hoard-linea); position: relative; z-index: 40; }
-.fusion-bar .h-btn { flex: none; font-family: var(--hoard-sans); }
+.fusion-bar .h-btn { flex: none; font: 500 13px/20px var(--hoard-sans); }
 .fusion-bar .marca { color: var(--hoard-tinta); text-decoration: none; margin: 0 8px 0 6px; }
 .fusion-bar .marca b { font-weight: 600; }
 .fusion-bar nav { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }

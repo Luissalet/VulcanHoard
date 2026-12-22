@@ -20,7 +20,6 @@ export default function Biblioteca() {
       <div className="page-head">
         <div className="min-w-0 flex-1">
           <h1>{t("library_title")}</h1>
-          <p className="help">{t("library_help")}</p>
         </div>
         <a className="btn btn-primary" href="#/nueva"><Icon d={ICONS.plus} size={15} /> {t("new_model")}</a>
       </div>
@@ -45,7 +44,7 @@ export default function Biblioteca() {
               <div className="model-body">
                 <div className="flex items-start gap-2">
                   <b className="trunc flex-1">{m.name}</b>
-                  <StatusChip status={m.status} t={t} />
+                  {m.status !== "ready" && <StatusChip status={m.status} t={t} />}
                 </div>
                 {m.place && <div className="help trunc">{m.place}</div>}
                 {active && job && (
@@ -61,7 +60,7 @@ export default function Biblioteca() {
                     {r.weight_g_pla && <span>≈{num(r.weight_g_pla, 0, lang)} g</span>}
                   </div>
                 )}
-                {m.status === "failed" && m.error && <div className="help clamp-2" style={{ color: "#ff9a8e" }}>{m.error}</div>}
+                {m.status === "failed" && m.error && <div className="help clamp-2" style={{ color: "var(--danger)" }}>{m.error}</div>}
                 <div className="help"><Rel ts={m.updated} /></div>
               </div>
             </a>

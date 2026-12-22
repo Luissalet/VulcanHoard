@@ -388,8 +388,8 @@ HTML_TEMPLATE = """
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+  <script src="/static/vendor/three.min.js"></script>
+  <script src="/static/vendor/STLLoader.js"></script>
   <script>
     const uploadArea = document.getElementById('upload-area');
     const fileInput = document.getElementById('file-input');

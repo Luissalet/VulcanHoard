@@ -4,11 +4,12 @@ import json
 
 import httpx
 import pytest
+from fastapi import HTTPException
 import trimesh
 
 from vulcan import print_weight
 from vulcan.studio.app import create_app
-from vulcan.studio.family_tools import read_place
+from vulcan.studio.family_tools import read_place, read_route
 
 
 def ask(app, method, path, **kw):
@@ -77,3 +78,23 @@ def test_places_come_in_several_shapes():
     assert found["name"] == "Ruta" and found["lat"] == pytest.approx(40.85) and 2000 < found["span_m"] < 2400
     assert read_place({"title": "Peñalara", "lat": 40.85, "lon": -3.95})["lon"] == -3.95
     assert read_place("Madrid") == {"name": "Madrid", "lon": None, "lat": None, "span_m": 0.0}
+
+
+def test_a_route_file_frames_the_model_and_a_marked_point_is_a_place(tmp_path):
+    gpx = tmp_path / "salida.gpx"
+    gpx.write_text('<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="40.8" lon="-3.9"><name>Fuente</name></wpt><trk><name>Ruta del pico</name>'
+                   '<trkseg><trkpt lat="40.84" lon="-3.96"/><trkpt lat="40.86" lon="-3.94"/></trkseg></trk></gpx>', encoding="utf-8")
+    found, route = read_route(gpx)
+    assert found["name"] == "Ruta del pico" and found["lat"] == pytest.approx(40.83) and route.startswith("<?xml")
+    kml = tmp_path / "sitio.kml"
+    kml.write_text('<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>Mirador</name><Point><coordinates>-3.95,40.85,0</coordinates></Point></Placemark></Document></kml>',
+                   encoding="utf-8")
+    found, route = read_route(kml)
+    assert found["name"] == "sitio" and found["lon"] == -3.95 and not route
+    line = tmp_path / "linea.geojson"
+    line.write_text('{"type": "LineString", "coordinates": [[-3.96, 40.84], [-3.94, 40.86]]}', encoding="utf-8")
+    assert read_route(line)[1] and read_route(line)[0]["name"] == "linea"
+    broken = tmp_path / "roto.gpx"
+    broken.write_text("no es nada", encoding="utf-8")
+    with pytest.raises(HTTPException):
+        read_route(broken)

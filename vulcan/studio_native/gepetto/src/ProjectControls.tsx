@@ -96,7 +96,7 @@ export default function ProjectControls({
         <button
           className="icon-button"
           aria-label={tr('Deshacer', 'Undo')}
-          title={tr('Deshacer · Ctrl Z', 'Undo · Ctrl Z')}
+          title={tr('Deshacer, Ctrl Z', 'Undo, Ctrl Z')}
           disabled={disabled || busy || !state.canUndo}
           onClick={() => void action('restore', { direction: 'undo' })}
         >
@@ -105,7 +105,7 @@ export default function ProjectControls({
         <button
           className="icon-button"
           aria-label={tr('Rehacer', 'Redo')}
-          title={tr('Rehacer · Ctrl Y', 'Redo · Ctrl Y')}
+          title={tr('Rehacer, Ctrl Y', 'Redo, Ctrl Y')}
           disabled={disabled || busy || !state.canRedo}
           onClick={() => void action('restore', { direction: 'redo' })}
         >
@@ -158,7 +158,7 @@ export default function ProjectControls({
               )}
             </p>
             <label className="field-select">
-              {tr('Contraste', 'Contrast')} · {factor.toFixed(2)}×
+              {tr('Contraste', 'Contrast')}, {factor.toFixed(2)}×
               <input
                 aria-label={tr('Contraste del relieve', 'Relief contrast')}
                 type="range"

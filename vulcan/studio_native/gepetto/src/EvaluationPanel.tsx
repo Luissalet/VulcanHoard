@@ -123,8 +123,8 @@ export default function EvaluationPanel({
             {evaluation.revision !== project.revision
               ? tr('Hay cambios pendientes de calcular.', 'Changes are waiting to be calculated.')
               : tr(
-                  'Resultado calculado · pendiente de tu revisión.',
-                  'Result calculated · ready for your review.',
+                  'Resultado calculado, pendiente de tu revisión.',
+                  'Result calculated, ready for your review.',
                 )}
           </p>
           <details className="evaluation-details">

@@ -220,7 +220,7 @@ export default function ReferencePosePanel({
                   }}
                 >
                   <option value="project">
-                    {tr('Proyecto actual', 'Current project')} · {project.name}
+                    {tr('Proyecto actual', 'Current project')}, {project.name}
                   </option>
                   <option value="path">{tr('Otro archivo de Blender', 'Another Blender file')}</option>
                 </select>
@@ -394,7 +394,7 @@ export default function ReferencePosePanel({
                   <option value="">{tr('Nueva propuesta', 'New proposal')}</option>
                   {runs.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.character || tr('Personaje', 'Character')} · {labels[item.status]}
+                      {item.character || tr('Personaje', 'Character')}, {labels[item.status]}
                     </option>
                   ))}
                 </select>
@@ -492,7 +492,7 @@ export default function ReferencePosePanel({
                     {run.textures.packed} {tr('texturas incluidas', 'textures packed')} ·{' '}
                     {run.textures.restored} {tr('recuperadas', 'recovered')}
                     {run.textures.missing.length > 0 && (
-                      <strong> · {tr('Faltan', 'Missing')} {run.textures.missing.join(', ')}</strong>
+                      <strong>. {tr('Faltan', 'Missing')} {run.textures.missing.join(', ')}</strong>
                     )}
                   </p>
                 )}

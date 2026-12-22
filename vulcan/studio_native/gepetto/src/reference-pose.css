@@ -295,3 +295,7 @@
     animation: none;
   }
 }
+
+/* On the family theme */
+.reference-pose, .reference-pose p, .reference-pose label, .reference-pose small { font-size: 12.5px; line-height: 18px; }
+.pose-review-heading h2, .reference-pose h2 { font-size: 13px; line-height: 20px; font-weight: 600; }

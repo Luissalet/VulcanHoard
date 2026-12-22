@@ -114,7 +114,7 @@ function updateGenerator(){
   $('where-field').hidden=draft||multiview||!state.status?.workshop;
   const away=!$('where-field').hidden&&$('where').value==='workshop';
   document.querySelector('.intro').textContent=multiview?'Reconstruye una pieza a partir de varias vistas.':'Parte de una imagen de referencia.';
-  document.querySelector('#empty-viewer p').textContent=multiview?'Añade las vistas del objeto y pulsa «Generar modelo».':'Elige una imagen y pulsa «Generar modelo».';
+  document.querySelector('#empty-viewer p').textContent=multiview?'Añade las vistas del objeto.':'Elige una imagen para empezar.';
   const ready=state.status?.models?.draft?.ready&&state.status?.draft_runtime_configured;
   const multiReady=state.status?.models?.multiview?.ready&&state.status?.multiview_runtime_configured;
   $('generation-hint').textContent=multiview?(multiReady?'Se reservará solo la gráfica elegida. Las vistas se procesan juntas en este equipo.':'Faltan pesos o el entorno multivista. Configúralos en Motores locales.'):draft?(ready?'El borrador reservará solo la gráfica elegida. Su forma y colores pueden diferir de TRELLIS.':'Faltan pesos o el entorno del borrador. Configúralos en Motores locales.'):away?'Lo hace una Spark y no usa las gráficas de este equipo. El resultado llega aquí como los demás.':'El trabajo usará las cuatro gráficas. Puedes seguir utilizando la aplicación.';

@@ -259,6 +259,7 @@ hoard-links { display: block; min-width: 0; }
 
 @media (max-width: 1080px) { .modulos a:not([aria-current]) { display: none; } .modulos a.todos { display: inline-flex; } }
 @media (max-width: 760px) {
+  .album-nombre { min-width: 40px; min-height: 40px; display: inline-flex; align-items: center; }
   .btn, .field { min-height: 40px; } .btn-sm { min-height: 40px; padding: 0 12px; } .tag { height: 32px; } .tag button { width: 28px; height: 28px; }
   .modulos a, .h-arriba > a { height: 40px; display: inline-flex; align-items: center; min-width: 40px; }
   .modulos a:not([aria-current]):not(.todos) { display: none; }

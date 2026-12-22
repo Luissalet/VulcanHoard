@@ -228,10 +228,14 @@
           "gives": {"kind": "terrain", "id": "id", "title": "title"},
           "wait": {"job": "job", "tool": "gulliver_job_get", "args": {"job_id": "$job"}, "state": "state", "done": ["done"], "failed": ["failed", "error", "cancelled", "lost"], "every_s": 5},
           "does": {"es": "Hace una maqueta del mapa para imprimir, con su relieve, sus ciudades y sus nombres", "en": "Makes a printable model of the map, with its relief, its towns and its names"}, "time": "minutes"},
-        {"type": ["place/geojson", "place/json", "place/gpx"], "tool": "vulcan_terrain_from_place", "args": {"place": "$json", "title": "$title?"},
+        {"type": ["place/geojson", "place/json"], "tool": "vulcan_terrain_from_place", "args": {"place": "$json", "title": "$title?"},
           "gives": {"kind": "terrain", "id": "id", "title": "title"},
           "wait": {"job": "job", "tool": "gulliver_job_get", "args": {"job_id": "$job"}, "state": "state", "done": ["done"], "failed": ["failed", "error", "cancelled"], "every_s": 5},
-          "does": {"es": "Hace una maqueta del lugar para imprimir", "en": "Makes a printable model of the place"}, "time": "minutes", "needs": ["internet"], "quality": "good"}
+          "does": {"es": "Hace una maqueta del lugar para imprimir", "en": "Makes a printable model of the place"}, "time": "minutes", "needs": ["internet"], "quality": "good"},
+        {"type": ["place/gpx", "place/kml"], "tool": "vulcan_terrain_from_place", "args": {"path": "$path", "title": "$title?"},
+          "gives": {"kind": "terrain", "id": "id", "title": "title"},
+          "wait": {"job": "job", "tool": "gulliver_job_get", "args": {"job_id": "$job"}, "state": "state", "done": ["done"], "failed": ["failed", "error", "cancelled"], "every_s": 5},
+          "does": {"es": "Hace una maqueta de la ruta para imprimir, con el recorrido en relieve", "en": "Makes a printable model of the route, with its path raised"}, "time": "minutes", "needs": ["internet"], "quality": "good"}
       ],
       "delivers": [
         {"kind": "model", "tool": "model_simplify", "args": {"id": "$id", "ratio": 0.3}, "gives": {"kind": "model", "id": "id", "title": "name"},

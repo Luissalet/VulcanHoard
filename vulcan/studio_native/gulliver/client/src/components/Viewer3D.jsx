@@ -3,6 +3,21 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
+/** A colour of the family theme as rgb(): the 3D library does not read the newer CSS notations. */
+function themeColour(name, fallback) {
+  const probe = document.createElement("i");
+  document.documentElement.append(probe);
+  const ctx = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d");
+  for (const colour of ["var(--hoard-base, #1e1e1c)", `var(${name}, ${fallback})`]) {   // a line may be see-through: it is read over the page
+    probe.style.color = colour;
+    ctx.fillStyle = getComputedStyle(probe).color;
+    ctx.fillRect(0, 0, 1, 1);
+  }
+  probe.remove();
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 /**
  * The 3D preview of a build (preview.glb). Nodes are named "<group>__<part>": the group is a tile id (or "model"), the part
  * terrain / buildings / water / roads / green / frame). `hidden` is a set of part names to hide; `explode` (0..1) pulls the
@@ -66,7 +81,9 @@ const Viewer3D = forwardRef(function Viewer3D({ url, hidden, explode = 0, view =
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x10140f);
+    scene.background = new THREE.Color(themeColour("--hoard-base", "#1e1e1c"));
+    const dress = new MutationObserver(() => scene.background?.set(themeColour("--hoard-base", "#1e1e1c")));
+    dress.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const camera = new THREE.PerspectiveCamera(35, 1, 0.5, 8000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -116,6 +133,7 @@ const Viewer3D = forwardRef(function Viewer3D({ url, hidden, explode = 0, view =
       s.current.dead = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      dress.disconnect();
       controls.dispose();
       root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose?.(); });
       renderer.dispose();

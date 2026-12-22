@@ -123,36 +123,21 @@ export default function App() {
   return (
     <AppContext.Provider value={value}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
-      <div className="min-h-dvh md:grid md:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="sticky top-0 z-[1100] border-b md:flex md:h-dvh md:flex-col md:self-start md:border-b-0 md:border-r">
-          <div className="brand">
-            <img src="/icon-192.png" alt="" width="32" height="32" />
-            <div className="min-w-0">Gulliver's Hoard<small>{t("subtitle")}</small></div>
-            <div className="ml-auto flex items-center gap-2 md:hidden">
-              {demo && <span className="chip chip-amber">{t("demo_short")}</span>}
-              <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")} aria-label={t("language_label")}>{lang === "es" ? "EN" : "ES"}</button>
-            </div>
-          </div>
-          <nav aria-label={t("sections")} className="mainnav">
+      <div className="shell">
+        <header className="sections">
+          <nav aria-label={t("sections")}>
             {PAGES.filter((p) => !p.hidden).map((p) => (
-              <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0" aria-current={p.path === current ? "page" : undefined}>
-                <Icon d={p.icon} />
-                <span>{t(p.key)}</span>
-                {p.path === "" && busyCount > 0 && <span className="nav-badge" aria-label={t("building")}><span className="spinner spinner-xs" /></span>}
+              <a key={p.path} href={`#/${p.path}`} aria-current={p.path === current ? "page" : undefined}>
+                {t(p.key)}
+                {p.path === "" && busyCount > 0 && <span className="spinner spinner-xs" aria-label={t("building")} />}
               </a>
             ))}
           </nav>
-          <div className="hidden flex-1 md:block" />
-          <div className="hidden space-y-3 border-t px-4 py-3 md:block" style={{ borderColor: "var(--line)" }}>
-            {demo && <span className="chip chip-amber">{t("demo_on")}</span>}
-            <div className="help">{t("attribution_short")}</div>
-            <div className="flex items-center gap-2">
-              <button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button>
-              {health?.version && <span className="help">v{health.version}</span>}
-            </div>
-          </div>
-        </aside>
-        <main id="main" className={`min-w-0 ${page.full ? "main-full" : "px-4 py-4 md:px-7 md:py-6"}`}>
+          <span className="sources">{t("attribution_short")}</span>
+          {demo && <span className="chip chip-amber">{t("demo_short")}</span>}
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => changeLang(lang === "es" ? "en" : "es")} aria-label={t("language_label")} title={t("language_label")}>{lang === "es" ? "EN" : "ES"}</button>
+        </header>
+        <main id="main" className={`min-w-0 ${page.full ? "main-full" : "main-page"}`}>
           <React.Suspense fallback={<div className="p-6"><span className="spinner" /> {t("loading")}</div>}>
             <Component key={`${page.path}/${route.param || ""}/${route.query.get("edit") || ""}/${route.query.get("view") || ""}`} param={route.param} query={route.query} />
           </React.Suspense>

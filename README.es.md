@@ -53,6 +53,7 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Inspección para configuradores web, impresión FDM y entrega de activos animados. La preparación guarda un archivo nuevo con un recibo. Las herramientas de animación comprueban esqueletos y clips, recortan y remuestrean clips, importan y exportan FBX y transfieren animaciones a otro esqueleto.
 - Imagen a 3D con recorte de fondo y reconstrucción multivista conjunta en una GPU. La generación a partir de una sola imagen puede repartir etapas entre las GPU reservadas. Relieve editable de figuras, extrusión de siluetas y terrenos y ciudades con vista 3D previa del área y exportación STL o 3MF.
 - Maquetas en relieve de mapas inventados: costa, ríos, bosques, villas, nombres, un viaje y nubes sobre lo desconocido, en losetas que encajan y separadas por colores ([detalle](docs/WORLD-MODELS.md)).
+- Maqueta de una excursión: un archivo GPX, KML o GeoJSON encuadra el terreno y deja el recorrido en relieve y en su propio color, listo para imprimir.
 - Análisis espacial: dónde colocar sedes de servicio para cubrir la demanda dentro de un tiempo de viaje y cribado de parcelas por pendiente, acceso y restricciones.
 
 El estudio y la ficha de cada pieza están en castellano y en inglés. El espacio de figuras y las partes traducidas de la biblioteca, como la navegación, la animación y el modelado con código, usan inglés si el navegador está en inglés y castellano en los demás casos.
@@ -75,7 +76,7 @@ Cuando un agente trabaja en modo propuesta, sus cambios esperan sobre la pieza: 
 
 ## Con las demás apps
 
-Vulcan entrega y recibe materiales de la familia: modelos, piezas CAD, siluetas, figuras, generaciones, terrenos y proyectos, cada uno con su vista previa. Se arrastran a la bandeja y se abren con `Ctrl K`. También acepta una imagen o un SVG para cortar su silueta (`vulcan_silhouette_from_image`), una imagen para generar un modelo (`vulcan_model_from_image`) un lugar para levantar su terreno (`vulcan_terrain_from_place`) y el relieve de un mapa inventado para imprimirlo (`vulcan_model_from_map`). Lo que declara está en `x-family.materials` de `faustus-plugin.json`.
+Vulcan entrega y recibe materiales de la familia: modelos, piezas CAD, siluetas, figuras, generaciones, terrenos y proyectos, cada uno con su vista previa. Se arrastran a la bandeja y se abren con `Ctrl K`. También acepta una imagen o un SVG para cortar su silueta (`vulcan_silhouette_from_image`), una imagen para generar un modelo (`vulcan_model_from_image`), un lugar o una ruta para levantar su terreno (`vulcan_terrain_from_place`) y el relieve de un mapa inventado para imprimirlo (`vulcan_model_from_map`). Lo que declara está en `x-family.materials` de `faustus-plugin.json`.
 
 ## Variantes de una pieza
 

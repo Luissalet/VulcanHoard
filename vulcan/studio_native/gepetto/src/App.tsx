@@ -380,14 +380,14 @@ export default function App() {
           },
         );
         accept(result.project);
-        if (result.errors.length) setError(result.errors.map(serverMessage).join(' · '));
+        if (result.errors.length) setError(result.errors.map(serverMessage).join('. '));
         setSurface(result.project.models.length ? 'model' : 'uv');
         setMode('original');
         setToast(
           blends.length
             ? tr(
-                `Escena Blender abierta · ${result.project.assets.length} texturas a resolución original`,
-                `Blender scene opened · ${result.project.assets.length} textures at original resolution`,
+                `Escena Blender abierta, ${result.project.assets.length} texturas a resolución original`,
+                `Blender scene opened, ${result.project.assets.length} textures at original resolution`,
               )
             : tr(
                 `${result.project.assets.length} texturas en el proyecto`,
@@ -515,8 +515,8 @@ export default function App() {
         setMode('original');
         setToast(
           tr(
-            `Escena Blender abierta · ${result.assets.length} texturas a resolución original`,
-            `Blender scene opened · ${result.assets.length} textures at original resolution`,
+            `Escena Blender abierta, ${result.assets.length} texturas a resolución original`,
+            `Blender scene opened, ${result.assets.length} textures at original resolution`,
           ),
         );
         await refreshProjects();
@@ -530,7 +530,7 @@ export default function App() {
       for (let i = 0; i < p.assets.length; i++) {
         const a = p.assets[i];
         if (a.regions.length) continue;
-        setBusy(`Preparando ${i + 1}/${p.assets.length} · ${a.name}`);
+        setBusy(`Preparando ${i + 1}/${p.assets.length}, ${a.name}`);
         p = await api<Project>(`/projects/${p.id}/assets/${a.id}/segment`, {
           method: 'POST',
           body: JSON.stringify({ clusters, resolution }),
@@ -741,7 +741,7 @@ export default function App() {
           </button>
           <span className="local-label">
             <span className={online ? 'status-dot' : 'status-dot offline'} />
-            {tr('IA global', 'Global AI')} ·{' '}
+            {tr('IA global', 'Global AI')}{' '}
             {online
               ? tr('configurada en Faustus', 'configured in Faustus')
               : tr('no disponible', 'unavailable')}
@@ -945,7 +945,7 @@ export default function App() {
                       <strong>{a.name}</strong>
                       <small>
                         {a.width} × {a.height}
-                        {a.regions.length ? ` · ${a.regions.length} zonas` : ''}
+                        {a.regions.length ? `, ${a.regions.length} ${tr('zonas', 'regions')}` : ''}
                       </small>
                     </span>
                     {a.approved ? (
@@ -1016,12 +1016,12 @@ export default function App() {
               <p>
                 {active
                   ? tr(
-                      `${active.width.toLocaleString(locale)} × ${active.height.toLocaleString(locale)} px · resolución original conservada`,
-                      `${active.width.toLocaleString(locale)} × ${active.height.toLocaleString(locale)} px · original resolution preserved`,
+                      `${active.width.toLocaleString(locale)} × ${active.height.toLocaleString(locale)} px, resolución original conservada`,
+                      `${active.width.toLocaleString(locale)} × ${active.height.toLocaleString(locale)} px, original resolution preserved`,
                     )
                   : tr(
-                      'Abre un modelo con sus texturas para empezar.',
-                      'Open a model with its textures to get started.',
+                      'Sin modelo',
+                      'No model',
                     )}
               </p>
             </div>
@@ -1153,7 +1153,7 @@ export default function App() {
                     {tr('Abrir ejemplo', 'Open example')} <ArrowRight size={14} />
                   </button>
                   <span className="format-hint">
-                    {tr('DAE / GLB + PNG · texturas hasta 8K', 'DAE / GLB + PNG · textures up to 8K')}
+                    {tr('DAE / GLB + PNG, texturas hasta 8K', 'DAE / GLB + PNG, textures up to 8K')}
                   </span>
                 </div>
               )}
@@ -1181,8 +1181,8 @@ export default function App() {
                     <span>
                       {surface === 'model'
                         ? tr(
-                            'Arrastrar para girar · rueda para acercar · clic para seleccionar',
-                            'Drag to rotate · scroll to zoom · click to select',
+                            'Arrastrar para girar, rueda para acercar, clic para seleccionar',
+                            'Drag to rotate, scroll to zoom, click to select',
                           )
                         : surface === 'uv'
                           ? tr('Selecciona una zona de la textura', 'Select a region of the texture')
@@ -1265,7 +1265,7 @@ export default function App() {
         <aside className="inspector">
           <div className="inspector-tabs">
             <button className={tab === 'regions' ? 'active' : ''} onClick={() => setTab('regions')}>
-              {tr('Superficies', 'Surfaces')} <span>{count || '—'}</span>
+              {tr('Superficies', 'Surfaces')} {count > 0 && <span>{count}</span>}
             </button>
             <button
               className={tab === 'reasoning' ? 'active' : ''}
@@ -1301,12 +1301,6 @@ export default function App() {
               <>
                 <section className="inspector-section">
                   <h2>{tr('Preparar regiones', 'Prepare regions')}</h2>
-                  <p className="muted small">
-                    {tr(
-                      'Primero localizamos los contornos. La altura la decide el contexto del modelo.',
-                      "First we find the outlines. Heights depend on the model's geometry.",
-                    )}
-                  </p>
                   <label className="field-row">
                     {tr('Colores candidatos', 'Candidate colours')} <span>{clusters}</span>
                     <input
@@ -1325,10 +1319,10 @@ export default function App() {
                       onChange={(e) => setResolution(+e.target.value)}
                       disabled={working}
                     >
-                      <option value="512">{tr('Rápido · 512 px', 'Fast · 512 px')}</option>
-                      <option value="768">{tr('Equilibrado · 768 px', 'Balanced · 768 px')}</option>
-                      <option value="1024">{tr('Fino · 1024 px', 'Fine · 1024 px')}</option>
-                      <option value="1536">{tr('Muy fino · 1536 px', 'Very fine · 1536 px')}</option>
+                      <option value="512">{tr('Rápido, 512 px', 'Fast, 512 px')}</option>
+                      <option value="768">{tr('Equilibrado, 768 px', 'Balanced, 768 px')}</option>
+                      <option value="1024">{tr('Fino, 1024 px', 'Fine, 1024 px')}</option>
+                      <option value="1536">{tr('Muy fino, 1536 px', 'Very fine, 1536 px')}</option>
                     </select>
                   </label>
                   <div className="split-actions">
@@ -1358,7 +1352,7 @@ export default function App() {
                   {active?.processingMs !== null && active?.processingMs !== undefined && (
                     <div className="timing">
                       {(active.processingMs / 1000).toFixed(2)}{' '}
-                      s · {tr('análisis de', 'analysed at')} {active.workWidth} ×{' '}
+                      s, {tr('análisis de', 'analysed at')} {active.workWidth} ×{' '}
                       {active.workHeight}
                     </div>
                   )}
@@ -1375,11 +1369,7 @@ export default function App() {
                   {!active?.regions.length ? (
                     <div className="empty-regions">
                       <Stack size={30} weight="thin" />
-                      <p>
-                        {tr('Las zonas aparecerán aquí.', 'Regions will appear here.')}
-                        <br />
-                        {tr('Todas comienzan a la misma altura.', 'They all start at the same height.')}
-                      </p>
+                      <p>{tr('Sin zonas todavía.', 'No regions yet.')}</p>
                     </div>
                   ) : (
                     <div className="region-list">
@@ -1571,7 +1561,7 @@ export default function App() {
                       </div>
                       <p className="analysis-summary">{project.proposal.summary}</p>
                       <p className="muted micro">
-                        {project.proposal.model} · {project.proposal.duration.toFixed(1)} s
+                        {project.proposal.model}, {project.proposal.duration.toFixed(1)} s
                       </p>
                     </section>
                     <section className="inspector-section">
@@ -1661,7 +1651,7 @@ export default function App() {
                         <span>{tr('Cinturón', 'Belt')}</span>
                         <span>{tr('Pantalón', 'Trousers')}</span>
                       </div>
-                      <h3>{tr('El porqué de cada altura.', 'How heights are assigned')}</h3>
+                      <h3>{tr('El porqué de cada altura', 'How heights are assigned')}</h3>
                       <p>
                         {tr(
                           'Una hebilla puede ir sobre un cinturón. Si ese volumen ya existe en la malla, no hace falta duplicarlo.',
@@ -1736,8 +1726,8 @@ export default function App() {
         <span>
           {count
             ? tr(
-                `${count} zonas · ${ready} texturas preparadas`,
-                `${count} regions · ${ready} textures prepared`,
+                `${count} zonas y ${ready} texturas preparadas`,
+                `${count} regions and ${ready} textures prepared`,
               )
             : tr('Procesamiento local', 'Local processing')}
           <span className="footer-separator">/</span>

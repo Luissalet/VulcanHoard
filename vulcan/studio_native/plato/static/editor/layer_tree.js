@@ -1,6 +1,8 @@
 // layer_tree.js — layers with preview, delete, reorder + reparent DnD
 import { store } from './store.js';
 
+const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+
 /** Stable distinct color per layer id (matches viewport2d). */
 export function layerColor(layerId) {
   const ids = Object.keys(store.doc?.layers || {});
@@ -153,8 +155,9 @@ export class LayerTree {
     const eye = document.createElement('button');
     eye.type = 'button';
     eye.className = 'eye-btn' + (layer.visible ? '' : ' hidden');
-    eye.textContent = layer.visible ? '👁' : '–';
+    eye.innerHTML = icon(layer.visible ? 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5' : 'M3 3l18 18M6.5 6.8C3.7 8.600 2 12 2 12s4 7 10 7c2 0 3.700-.7 5.100-1.700M10 5.200c.6-.1 1.300-.2 2-.2 6 0 10 7 10 7s-.8 1.500-2.300 3.100');
     eye.title = layer.visible ? 'Ocultar' : 'Mostrar';
+    eye.setAttribute('aria-label', eye.title);
     eye.addEventListener('click', (e) => {
       e.stopPropagation();
       this._toggleVisible(layer.id);
@@ -179,15 +182,17 @@ export class LayerTree {
     if (layer.locked) {
       const lock = document.createElement('span');
       lock.className = 'lock-icon';
-      lock.textContent = '🔒';
+      lock.innerHTML = icon('M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3');
+      lock.title = 'Bloqueada';
       row.appendChild(lock);
     }
 
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'del-btn';
-    del.textContent = '✕';
+    del.innerHTML = icon('M6 6l12 12M18 6L6 18');
     del.title = 'Eliminar capa';
+    del.setAttribute('aria-label', del.title);
     del.addEventListener('click', (e) => {
       e.stopPropagation();
       this._delete(layer.id);
