@@ -10,6 +10,7 @@ import io
 import json
 import re
 import sqlite3
+import struct
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -552,6 +553,22 @@ def _one_language(title) -> str:
     return chosen[:1].upper() + chosen[1:]
 
 
+def standing_glb(raw: bytes) -> bytes:
+    """A GLB drawn in millimetres with Z up, as others read one: metres with Y up. The meshes are not touched: a node above them turns them."""
+    magic, version, _length, size, kind = struct.unpack_from("<4sIIII", raw)
+    if magic != b"glTF" or kind != 0x4E4F534A:
+        return raw
+    scene = json.loads(raw[20:20 + size])
+    nodes, k = scene.setdefault("nodes", []), 0.001
+    for one in scene.get("scenes") or []:
+        nodes.append({"name": "standing", "children": one.get("nodes") or [], "matrix": [k, 0, 0, 0, 0, 0, -k, 0, 0, k, 0, 0, 0, 0, 0, 1]})
+        one["nodes"] = [len(nodes) - 1]
+    text = json.dumps(scene, separators=(",", ":")).encode()
+    text += b" " * (-len(text) % 4)
+    rest = raw[20 + size:]
+    return struct.pack("<4sIIII", magic, version, 20 + len(text) + len(rest), len(text), kind) + text + rest
+
+
 class Terrains:
     """Maps and cities to print (Gulliver): ``projects/<id>/project.json`` with its current build."""
 
@@ -591,7 +608,7 @@ class Terrains:
     def preview(self, ident):
         for r, folder, report in self._all(ident):
             picture, stl, glb = (self._path(folder, report, k) for k in ("thumb", "stl", "glb"))
-            source = glb if glb and glb.stat().st_size <= LIGHT_BYTES else stl or glb
+            source = self._standing(glb) if glb and glb.stat().st_size <= LIGHT_BYTES else stl or glb
             weight = report.get("weight_g_pla")
             return [b for b in (fm.image(picture, r.get("name") or "") if picture else None,
                                 fm.mesh(source, size_mm=report.get("size_mm"), image=picture) if source else None,
@@ -605,8 +622,15 @@ class Terrains:
         key = {"mesh/3mf": "3mf", "mesh/stl": "stl", "mesh/glb": "glb", "image/png": "thumb"}.get(type_, "")
         for r, folder, report in self._all(ident):
             path = self._path(folder, report, key)
-            return fm.file(path, type_, name=f"{r.get('name')}{path.suffix}") if path else None
+            return fm.file(self._standing(path) if key == "glb" else path, type_, name=f"{r.get('name')}{path.suffix}") if path else None
         return None
+
+    def _standing(self, path: Path) -> Path:
+        """The screen of maps draws its own GLB, in millimetres with Z up; every other reader gets the usual one."""
+        target = self.home.exports() / f"terrain-{path.parent.name}-{path.stat().st_mtime_ns:x}.glb"
+        if not target.is_file():
+            write_bytes_atomic(target, standing_glb(path.read_bytes()))
+        return target
 
 
 class Shared:

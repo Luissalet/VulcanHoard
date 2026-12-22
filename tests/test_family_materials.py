@@ -1,5 +1,6 @@
 """What the studio tells the family it has: read from disk with every engine off."""
 import asyncio
+import io
 import json
 
 import httpx
@@ -98,3 +99,26 @@ def test_a_route_file_frames_the_model_and_a_marked_point_is_a_place(tmp_path):
     broken.write_text("no es nada", encoding="utf-8")
     with pytest.raises(HTTPException):
         read_route(broken)
+
+
+def test_a_map_model_goes_out_lying_on_the_table(studio):
+    """The screen of maps draws in millimetres with Z up; whoever asks for a GLB gets metres with Y up, in its colours."""
+    app, _files = studio
+    folder = app.state.modules["gulliver"].data_dir / "projects" / "isla01"
+    build = folder / "builds" / "b1"
+    build.mkdir(parents=True)
+    scene = trimesh.Scene()
+    for name, tall, tone in (("ground", 20, (190, 170, 120, 255)), ("water", 5, (40, 100, 130, 255))):
+        part = trimesh.creation.box((180, 140, tall))
+        part.visual.face_colors = tone
+        scene.add_geometry(part, geom_name=name)
+    scene.export(build / "preview.glb")
+    (folder / "project.json").write_text(json.dumps({"id": "isla01", "name": "Isla", "build": {"id": "b1", "report": {"files": {"glb": "preview.glb"}, "size_mm": [180, 140, 20]}}}), encoding="utf-8")
+    uri = "hoard://vulcan/terrain/isla01"
+    got = ask(app, "GET", "/api/family/material", params={"uri": uri, "type": "mesh/glb"}).json()
+    glb = trimesh.load(got["path"])
+    assert [round(v, 4) for v in glb.extents] == [0.18, 0.02, 0.14] and len(glb.geometry) == 2
+    shown = ask(app, "GET", "/api/family/things/preview", params={"uri": uri}).json()["blocks"]
+    seen = ask(app, "GET", next(b["src"] for b in shown if b["as"] == "mesh"))
+    assert trimesh.load(io.BytesIO(seen.content), file_type="glb").extents[1] == pytest.approx(0.02)
+    assert trimesh.load(build / "preview.glb").extents[2] == pytest.approx(20)               # its own screen keeps the one it draws
