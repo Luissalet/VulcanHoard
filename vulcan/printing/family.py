@@ -65,7 +65,8 @@ class Beds(Store):
         whole, done = float(r["data"].get("figures", {}).get("seconds") or 0), float(r["data"].get("progress") or 0)
         if r["data"].get("by_hand") and r["started_at"]:
             return max(0.0, r["started_at"] + whole - time.time())
-        return max(0.0, whole * (1 - done) - (time.time() - float(r["data"].get("seen") or time.time())))
+        said, since = r["data"].get("remaining"), time.time() - float(r["data"].get("seen") or time.time())
+        return max(0.0, (float(said) if said is not None else whole * (1 - done)) - (0.0 if r["status"] == "paused" else since))
 
     def summary(self, r) -> str:
         name, figures = r["printer"].get("name", ""), r["data"].get("figures", {})

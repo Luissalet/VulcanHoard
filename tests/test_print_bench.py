@@ -500,3 +500,13 @@ def test_a_bed_on_the_printer_says_the_spool_it_took(bench, tmp_path, monkeypatc
     bench.start(bed["id"])
     row = bench.bed(bed["id"])["filament"][0]
     assert row["spool"] == spool["id"] and row["colour_shown"] == "#2e7d32"
+
+
+def test_the_table_of_the_family_says_what_the_printer_says(monkeypatch):
+    from vulcan.printing import family
+
+    monkeypatch.setattr(family.time, "time", lambda: 1000.0)
+    row = {"status": "printing", "started_at": 1.0, "data": {"figures": {"seconds": 4000}, "progress": 0.5, "seen": 980.0, "remaining": 300.0}}
+    assert family.Beds.left(row) == 280 and family.Beds.left({**row, "status": "paused"}) == 300
+    row["data"]["remaining"] = None                                              # a printer that does not say it: from the figures
+    assert family.Beds.left(row) == 1980

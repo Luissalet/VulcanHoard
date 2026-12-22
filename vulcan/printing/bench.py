@@ -955,7 +955,7 @@ class Bench:
         end = self.clock() + bed["figures"]["seconds"]
         if not self.presence().here(end):
             back = self.presence().next(end)
-            say(notes, "alone", "Acaba sin nadie en casa" + (f": se quita a las {_hour(back)}" if back else ""), "It ends with nobody home" + (f": it comes off at {_hour(back)}" if back else ""))
+            say(notes, "alone", "Si empieza ahora, acaba sin nadie en casa" + (f": se quita a las {_hour(back)}" if back else ""), "Started now, it ends with nobody home" + (f": it comes off at {_hour(back)}" if back else ""))
         return {"ok": not blocks, "blocks": blocks, "notes": notes}
 
     def clashes(self, bed: dict[str, Any]) -> list[str]:
@@ -1085,7 +1085,7 @@ class Bench:
             ended = state.state == "finished" or (state.state == "idle" and before > 0.97)
             self._over(bed, "finished" if ended else "failed", 1.0 if ended else max(before, state.progress or 0.0), state.message or ("" if ended else state.state), state.filament_mm)
             return
-        data = {"progress": state.progress if state.progress is not None else before, "seen": now, "told_away": False}
+        data = {"progress": state.progress if state.progress is not None else before, "seen": now, "told_away": False, "remaining": state.remaining}
         if now - (bed.get("live_at") or 0) >= 60 and self._live(bed["id"], link):
             data["live_at"] = now
         if state.state == "paused" and bed["status"] == "printing":
