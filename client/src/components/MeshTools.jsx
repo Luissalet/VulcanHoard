@@ -188,7 +188,7 @@ export function PhotosPanel({ model }) {
     <section className="panel-white" data-photos-panel>
       <h2 className="text-[length:var(--hoard-f2)] font-semibold">Fotos para la ficha (Blender)</h2>
       
-      {status && !status.available && <p className="help mt-1" style={{ color: "var(--danger-ink)" }}>{status.note}</p>}
+      {status && !status.available && <p className="help mt-1">{tr("Blender no está instalado. Indica su ruta con VULCAN_BLENDER.", "Blender is not installed. Set its path with VULCAN_BLENDER.")}</p>}
       <div className="mt-3 flex flex-wrap gap-3 text-[length:var(--hoard-f2)]" role="group" aria-label={tr("Ángulos", "Angles")}>
         {PHOTO_VIEWS.map(([key, label]) => (
           <label key={key} className="inline-flex items-center gap-1"><input type="checkbox" className="h-cas" checked={views.includes(key)} onChange={() => toggle(key)} />{label}</label>
@@ -252,7 +252,7 @@ export function WebGlbPanel({ model, onPreview }) {
         {result && <a className="btn btn-sm" href={api.webGlbUrl(model.id)} download>{tr("Descargar (", "Download (")}{bytes(result.bytes)})</a>}
         {result && onPreview && <button type="button" className="btn btn-sm" onClick={() => onPreview(api.webGlbUrl(model.id) + `?v=${result.semantics || ""}-${result.bytes}`)}>{tr("Ver en el visor", "See in the viewer")}</button>}
       </div>
-      {result && <p className="help mt-2 text-[length:var(--hoard-f1)]">{result.compressed ? "Comprimido con " + result.tool : "Sin comprimir: " + (result.note || "")}, original {bytes(result.original_bytes)} → {bytes(result.bytes)}</p>}
+      {result && <p className="help mt-2 text-[length:var(--hoard-f1)]">{result.compressed ? tr("Comprimido con ", "Compressed with ") + result.tool : tr("Sin comprimir: ", "Not compressed: ") + (result.note || "")}, original {bytes(result.original_bytes)} → {bytes(result.bytes)}</p>}
       {result?.gltf_validation && (
         <p className="help mt-1 text-[length:var(--hoard-f1)]" data-webglb-validation={result.gltf_validation.state}>
           {tr("Validador Khronos: ", "Khronos validator: ")}<span className={`chip ${gltfBadge(result.gltf_validation).cls}`}>{gltfBadge(result.gltf_validation).text}</span>

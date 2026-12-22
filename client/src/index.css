@@ -276,7 +276,7 @@ hoard-links { display: block; min-width: 0; }
   .balda { gap: 24px 14px; padding: 16px 14px 96px; }
   .pieza { display: block; height: auto; }
   .pieza > .h-herr { position: sticky; top: 0; z-index: 6; background: var(--hoard-base); gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
-  .escena { min-height: 0; } .escena .visor { flex: none; height: 54vh; }
+  .escena { min-height: 0; } .escena .visor { flex: none; height: 44vh; }
   .ficha { border-left: 0; } .ficha-hoja { overflow: visible; }
   .visor-izq { left: 8px; bottom: 8px; } .visor-der { right: 8px; bottom: 8px; }
   .visor-der .h-seg button { padding: 0 7px; } .visor-izq .h-btn { padding: 0 9px; }
