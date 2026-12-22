@@ -13110,6 +13110,15 @@
           "default": 0,
           "description": "Physical GPU index for the draft; obtains a Hub lease."
         },
+        "where": {
+          "type": "string",
+          "enum": [
+            "here",
+            "workshop"
+          ],
+          "default": "here",
+          "description": "workshop: TRELLIS on a Spark that is a workshop now, with no GPU of this PC / en el taller. Same files and later steps."
+        },
         "source_job_id": {
           "type": [
             "string",

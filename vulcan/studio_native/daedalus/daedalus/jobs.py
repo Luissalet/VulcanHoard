@@ -7,7 +7,7 @@ import sys
 import threading
 
 from vulcan.hoard_link.lease import lease,LeaseTimeout
-from vulcan.hoard_link import family, proc
+from vulcan.hoard_link import family, proc, workshop
 from .store import TERMINAL
 
 class JobManager:
@@ -68,7 +68,7 @@ class JobManager:
                 folder.mkdir(exist_ok=True)
                 devices=[] if job['kind'] in {'repair','optimize'} else self.config.devices()
                 ordered=sorted(devices,key=lambda row:(-row['total_mib'],row['index']))[:4]
-                spec={**job['params'],'kind':job['kind'],'image':image['path'],'output_dir':str(folder),
+                spec={**job['params'],'title':job['title'],'kind':job['kind'],'image':image['path'],'output_dir':str(folder),
                       'model_root':str(self.config.models),'physical_gpus':[row['index'] for row in ordered],
                       'gpu_uuids':{row['index']:row['uuid'] for row in devices},
                       'gpu_total_mib':{row['index']:row['total_mib'] for row in devices},'job_id':identity}
@@ -137,7 +137,29 @@ class JobManager:
                     self.events.pop(identity,None)
                 self.queue.task_done()
 
+    def run_workshop(self,spec,on_event,cancel):
+        """This same engine on a Spark that is a workshop. Its working files come back as if it had run here, so what follows
+        (refining, repairing, printing) does not know the difference."""
+        folder=Path(spec['output_dir'])
+        def tell(share,text):
+            if share:
+                on_event({'stage':'in_workshop','progress':share})
+        try:
+            workshop.run_kind('mesh',[spec['image']],{'resolution':spec['resolution'],'seed':spec['seed'],
+                'remove_background':spec.get('remove_background',True),'everything':True},out=folder,title=spec.get('title') or Path(spec['image']).stem,
+                app='vulcan',tell=tell,cancelled=cancel.is_set,wanted=lambda name:name.startswith('engine/'))
+        except workshop.WorkshopError as error:
+            if error.code=='cancelled' or cancel.is_set():
+                raise proc.Cancelled() from None
+            raise RuntimeError(f'En el taller no ha salido: {error}') from None
+        for item in (folder/'engine').iterdir():
+            item.replace(folder/item.name)
+        (folder/'engine').rmdir()
+        return json.loads((folder/'artifacts.json').read_text(encoding='utf-8'))
+
     def run_native(self,spec,on_event,cancel):
+        if spec['kind']=='generate' and spec.get('where')=='workshop':
+            return self.run_workshop(spec,on_event,cancel)
         request=Path(spec['output_dir'])/'request.json'
         request.write_text(json.dumps(spec),encoding='utf-8')
         if spec['kind'] in {'repair','optimize'}:

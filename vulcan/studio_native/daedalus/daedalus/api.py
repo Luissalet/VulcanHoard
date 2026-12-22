@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from filelock import FileLock,Timeout
 from PIL import Image,ImageOps
 from pydantic import BaseModel,Field
+from vulcan.hoard_link import workshop
 from vulcan.hoard_link.copilot import install_copilot
 from vulcan.hoard_link.guard import install_guard
 from vulcan.hoard_link.tokens import check_bearer,read_or_create_token
@@ -33,6 +34,7 @@ class GenerateInput(BaseModel):
     draft_resolution:Literal[128,256]=128
     draft_gpu:int=Field(default=0,ge=0)
     source_job_id:str|None=None
+    where:Literal['here','workshop']='here'
 
 class RefineInput(BaseModel):
     backend:Literal['detail','ultra']='detail'
@@ -139,7 +141,12 @@ def create_app(data_dir=None,runner=None,port=None,automatic=False):
         component='draft' if request.generator=='triposr' else 'generator'
         if request.generator=='triposr' and request.resolution!=512:
             raise HTTPException(400,'El borrador usa su propio detalle de malla; la resolución TRELLIS 1024 no se aplica.')
-        if runner is None and not config.model_status()[component]['ready']:
+        if request.where=='workshop':
+            if request.generator!='trellis':
+                raise HTTPException(400,'En el taller se genera con TRELLIS; el borrador se hace en este equipo.')
+            if runner is None and not workshop.available(memory_gb=30):
+                raise HTTPException(409,'Ninguna Spark está en taller ahora. Ábrelo en Prometheus o genera en este equipo.')
+        elif runner is None and not config.model_status()[component]['ready']:
             raise HTTPException(409,'No se encuentran todos los pesos del generador. Revisa la carpeta de modelos.')
         if runner is None and request.generator=='triposr' and (not config.draft_python or not Path(config.draft_python).is_file()):
             raise HTTPException(409,'Instala el entorno de borradores y configura DAEDALUS_DRAFT_PYTHON.')
@@ -223,7 +230,7 @@ def create_app(data_dir=None,runner=None,port=None,automatic=False):
     @app.get('/api/models/status')
     def model_status():
         devices=config.devices()
-        return {'models':config.model_status(),'devices':devices,'selected_gpus':config.gpus,
+        return {'models':config.model_status(),'devices':devices,'selected_gpus':config.gpus,'workshop':workshop.available(memory_gb=30),
                 'draft_runtime_configured':bool(config.draft_python and Path(config.draft_python).is_file()),
                 'multiview_runtime_configured':bool(config.multiview_python and Path(config.multiview_python).is_file()),
                 'refinement_note':'El refinado crea otra versión; no garantiza una mejora.'}

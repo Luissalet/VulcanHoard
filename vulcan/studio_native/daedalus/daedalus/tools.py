@@ -13,6 +13,7 @@ TOOLS=[
        'generator':{'type':'string','enum':['trellis','triposr'],'default':'trellis'},
        'draft_resolution':{'type':'integer','enum':[128,256],'default':128,'description':'TripoSR mesh grid only; not TRELLIS resolution.'},
        'draft_gpu':{'type':'integer','minimum':0,'default':0,'description':'Physical GPU index for the draft; obtains a Hub lease.'},
+       'where':{'type':'string','enum':['here','workshop'],'default':'here','description':'workshop: TRELLIS on a Spark that is a workshop now, with no GPU of this PC / en el taller. Same files and later steps.'},
        'source_job_id':{'type':['string','null'],'description':'Optional completed version of the SAME image, retained as comparison parent. Creates new geometry; never overwrites the source.'}},['image_id']),
  tool('model_refine','Create a separate refined version. Choose backend explicitly: UltraShape is image-guided, DetailGen is the legacy default. Compare the result through comparison_url; improvement is not guaranteed.',
       {**JOB,'backend':{'type':'string','enum':['detail','ultra'],'default':'detail'},
