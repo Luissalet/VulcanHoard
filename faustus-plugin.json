@@ -176,7 +176,7 @@
     "materials": {
       "v": 1,
       "things": [
-        {"kind": "model", "type": "mesh", "label": {"es": "Pieza", "en": "Model"}, "formats": ["mesh/stl", "mesh/3mf", "mesh/glb", "mesh/obj", "image/png"]},
+        {"kind": "model", "discard": {"tool": "model_delete", "args": {"id": "$id", "exclude": true}}, "type": "mesh", "label": {"es": "Pieza", "en": "Model"}, "formats": ["mesh/stl", "mesh/3mf", "mesh/glb", "mesh/obj", "image/png"]},
         {"kind": "part", "type": "mesh", "label": {"es": "Pieza con medidas", "en": "Measured part"}, "formats": ["mesh/step", "mesh/stl"]},
         {"kind": "piece", "type": "mesh", "label": {"es": "Pieza a medida", "en": "Part to measure"}, "formats": ["mesh/3mf", "mesh/stl", "mesh/step", "image/png"]},
         {"kind": "silhouette", "type": "design", "label": {"es": "Silueta", "en": "Silhouette"}, "formats": ["design/svg", "mesh/stl"]},
