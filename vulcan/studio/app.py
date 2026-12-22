@@ -389,12 +389,6 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
         return Response(response.content, status_code=response.status_code, media_type=response.headers.get('content-type'), headers=kept)
 
     @app.get('/')
-    async def index(request: Request):
-        # The parts are the first thing to see. Without the library, or when a shared project is asked for, the studio is.
-        if modules['library'].app is not None and not request.query_params:
-            return RedirectResponse('/library/', status_code=307)
-        return await studio()
-
     @app.get('/estudio')
     async def studio():
         return FileResponse(ROOT / 'web/index.html', headers={'Cache-Control': 'no-store'})
@@ -412,7 +406,7 @@ def create_app(data_dir=None, port=None, factory=None, catalog=None):
             except Exception:
                 if path.startswith('api/'):
                     raise
-                return RedirectResponse('/estudio#' + key, status_code=303)
+                return RedirectResponse('/#' + key, status_code=303)
         return NativeResponse(module, path, name="Vulcan's Hoard", product='vulcan', on_quit=persist)
 
     try:

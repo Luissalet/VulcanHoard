@@ -18,7 +18,7 @@ def test_native_html_base_and_assets_have_one_prefix():
     assert '/gepetto/gepetto/' not in result
     assert 'src="/gepetto/assets/app.js"' in result
     assert 'src="/gepetto/api/image"' in result
-    assert '<script src="/fusion-static/module-bar.js" data-studio-module="gepetto">' in result  # The way to the other tables.
+    assert 'href="/"' in result  # Studio navigation stays outside the native route.
 
 
 def test_cancelled_activation_joins_factory_and_keeps_its_owner(tmp_path):

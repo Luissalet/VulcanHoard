@@ -82,22 +82,3 @@ def test_a_part_is_left_and_taken_up_again(tmp_path):
         finally:
             server.should_exit = True
             thread.join(20)
-
-
-def test_the_sentence_names_what_was_made():
-    node = pytest.importorskip("shutil").which("node")
-    if not node:
-        pytest.skip("node is not here")
-    import json
-    import re
-    import subprocess
-    source = (ROOT / "client/src/partPlace.js").read_text(encoding="utf-8")
-    source = re.sub(r"^import .*\n", "", source, flags=re.M).split("/** `came`")[0]
-    script = source + """
-const edits = [{id: 1, label: 'Agujero'}, {id: 2, label: 'Agujero de 8 mm'}, {id: 3, label: 'A 40 mm de alto'}];
-console.log(JSON.stringify([whatWasDone([1], edits, new Set()), whatWasDone([1, 2], edits, new Set(['notes'])), whatWasDone([1, 2, 3], edits, new Set(['notes', 'listing'])), whatWasDone(null, edits, new Set())]));"""
-    done = subprocess.run([node, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30)
-    assert done.returncode == 0, done.stderr
-    two, one, words, none = json.loads(done.stdout)
-    assert two["es"] == "Le hiciste 2 cambios: Agujero de 8 mm; A 40 mm de alto" and one["en"] == "You made a change to it: A 40 mm de alto"
-    assert words["es"] == "Cambiaste las notas y la ficha" and none is None

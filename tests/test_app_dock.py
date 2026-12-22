@@ -25,8 +25,7 @@ const tools=new Map(queued.filter(([m])=>m==='registerTool').map(([,n,d,h])=>[n,
 const actor={cursor:{to:async()=>{}}};
 (async()=>{
   assert.equal(tools.size,4);
-  await assert.rejects(tools.get('vulcan_module')({id:'nada'},actor),(e)=>e.code==='not_found');assert.equal(opened,null);
-  await tools.get('vulcan_module')({id:'heron'},actor);assert.equal(opened,'/heron/');
+  await assert.rejects(tools.get('vulcan_module')({id:'heron'},actor),(e)=>e.code==='disabled');assert.equal(opened,null);
   await tools.get('vulcan_project')({name:'arbol'},actor);assert.equal(location.hash,'#project-p1');
   assert.equal(queued.find(([m])=>m==='setContext')[1]().focus.id,'p1');
   const result=await tools.get('vulcan_filter')({query:'otro'},actor);assert.equal(result.count,1);assert.equal(rows[0].hidden,true);

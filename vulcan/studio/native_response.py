@@ -19,25 +19,30 @@ class NativeResponse(Response):
         if "text/html" in ctype:
             # Native source remains owned by Vulcan. Scope its browser network
             # and assets while preserving its complete editor and hash router.
-            body = re.sub(rb'((?:src|href|action)=[\x22\x27])/(?!/|fusion-static/)([^\x22\x27]*)',
+            body = re.sub(rb'((?:src|href|action)=[\x22\x27])/(?!/|fusion-static/|api/family/theme\.css)([^\x22\x27]*)',
                           lambda match: match[1] + f'/{key}/'.encode() + match[2], body)
             bootstrap = f'<base href="/{key}/"><script src="/fusion-static/native-scope.js" data-studio-module="{key}"></script>'.encode()
             body = re.sub(rb'(<head[^>]*>)', lambda match: match[0] + bootstrap, body, count=1)
             body = re.sub(rb'<html\b(?![^>]*data-hoard-app)', f'<html data-hoard-app="{product}"'.encode(), body, count=1)
-            if key != 'library':
-                body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + self.module.spec["name"] + ", " + name.split("'")[0] + "</title>").encode(), body, count=1)
+            body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
-            if key != "library":                                # the library has the tables in its own header
-                extra = ('<link rel="stylesheet" href="/fusion-static/hoard-theme.css"><link rel="stylesheet" href="/fusion-static/module-shell.css">'
-                         f'<script src="/fusion-static/module-bar.js" data-studio-module="{key}"></script>').encode()
+            extra = b'<link rel="stylesheet" href="/fusion-static/hoard-theme.css"><link rel="stylesheet" href="/fusion-static/product-theme.css"><link rel="stylesheet" href="/fusion-static/module-shell.css">'
+            bar = (f'<nav class="fusion-bar" aria-label="{name}"><a href="/"><img src="/fusion-static/icon-192.png" width="28" height="28" alt="">{name}</a>'
+                   f'<span>{self.module.spec["name"]}</span><a class="fusion-functions" href="/">Funciones</a></nav>').encode()
+            if key == "library":
+                # Keep the host styles after the module styles and before the
+                # first visible element in one verifiable insertion.
+                bar = extra + bar
+            else:
                 body = body.replace(b"</head>", extra + b"</head>", 1)
+            body = re.sub(rb'(<body[^>]*>)', lambda m: m[0] + bar, body, count=1)
             body = body.replace(b'"/api/copilot/', f'"/{key}/api/copilot/'.encode()).replace(b"'/api/copilot/", f"'/{key}/api/copilot/".encode())
         if 'javascript' in ctype or 'text/css' in ctype:
-            body = re.sub(rb'([\x22\x27\x60(])/(assets|static|fonts)/',
+            body = re.sub(rb'([\x22\x27\x60(])/(assets|static|fonts|vendor)/',
                           lambda match: match[1] + f'/{key}/'.encode() + match[2] + b'/', body)
         if path == "manifest.webmanifest" and "json" in ctype:
             manifest = json.loads(body)
-            manifest.update(name=name.split("'")[0] + ", " + self.module.spec["name"], short_name=name.split("'")[0],
+            manifest.update(name=name + " · " + self.module.spec["name"], short_name=name.split("'")[0],
                             start_url=f"/{key}/", scope=f"/{key}/")
             manifest["icons"] = [{"src": "/fusion-static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                                  {"src": "/fusion-static/icon-512.png", "sizes": "512x512", "type": "image/png"}]

@@ -1,0 +1,22 @@
+/* The benches (print, parts to measure) are drawn with the parts of the family theme: here they wear the colours, the letter and
+   the flat surfaces of Vulcan. Linked after /api/family/theme.css; the palette is the one of product-theme.css. */
+html[data-hoard-app=vulcan]:root {
+  --hoard-pozo: var(--hoard-sunken); --hoard-campo: var(--hoard-sunken); --hoard-base: var(--hoard-deep); --hoard-alza: var(--hoard-surface);
+  --hoard-tecla: var(--hoard-elevated); --hoard-tecla-alta: var(--hoard-hover); --hoard-tecla-baja: var(--hoard-surface);
+  --hoard-pasar: var(--hoard-elevated); --hoard-elegido: var(--hoard-hover); --hoard-canto: var(--hoard-surface);
+  --hoard-cristal: var(--hoard-surface); --hoard-cristal-denso: var(--hoard-surface); --hoard-grano: none; --hoard-fondo: none;
+  --hoard-desenfoque: none; --hoard-desenfoque-denso: none; --hoard-desenfoque-barra: none;
+  --hoard-tinta: var(--hoard-text); --hoard-tinta-2: var(--hoard-text-muted); --hoard-tinta-3: var(--hoard-text-dim);
+  --hoard-linea: var(--hoard-border); --hoard-linea-suave: var(--hoard-border); --hoard-borde: var(--hoard-border);
+  --hoard-filo: transparent; --hoard-filo-alto: transparent; --hoard-filo-vivo: var(--hoard-border-hover);
+  --hoard-acento: var(--hoard-accent); --hoard-acento-alto: var(--hoard-accent-strong); --hoard-acento-bajo: var(--hoard-accent-dim);
+  --hoard-acento-tinta: var(--hoard-accent); --hoard-sobre-acento: var(--hoard-accent-ink); --hoard-luz: none;
+  --hoard-r2: var(--hoard-radius); --hoard-r3: var(--hoard-radius); --hoard-alto: 32px;
+  --hoard-sans: var(--hoard-font-sans); --hoard-serif: var(--hoard-font-serif);
+}
+html[data-hoard-app=vulcan] body.h { background: var(--hoard-deep); }
+html[data-hoard-app=vulcan] :is(.h-panel, .h-suelto, .h-barra, .h-barra.h-arriba, .h-barra.h-abajo) { --hoard-tinta-2: var(--hoard-text-muted); --hoard-tinta-3: var(--hoard-text-dim); --hoard-elegido: var(--hoard-hover); background: var(--hoard-surface); box-shadow: none; }
+html[data-hoard-app=vulcan] .h-btn:not(.h-btn-0, .h-btn-1) { background: var(--hoard-elevated); box-shadow: inset 0 0 0 1px var(--hoard-border); }
+html[data-hoard-app=vulcan] .h-btn:not(.h-btn-0, .h-btn-1, [disabled]):hover { background: var(--hoard-hover); box-shadow: inset 0 0 0 1px var(--hoard-border-hover); }
+html[data-hoard-app=vulcan] .h-btn-1:not(.h-btn-0, [disabled]) { background: var(--hoard-accent); box-shadow: none; }
+html[data-hoard-app=vulcan] .h-btn-1:not(.h-btn-0, [disabled]):hover { background: var(--hoard-accent-strong); box-shadow: none; }
