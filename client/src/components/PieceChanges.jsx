@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
-import { num } from "../format.js";
+import { folder, num } from "../format.js";
 import { useApp } from "../App.jsx";
 import { tr } from "./animationI18n.js";
 import { isGeometry } from "./usePieceChanges.js";
@@ -114,11 +114,11 @@ export function editOf(tool, form, spot) {
 function PickPart({ onPick }) {
   const [text, setText] = useState(""), [found, setFound] = useState([]);
   useEffect(() => {
-    const timer = setTimeout(() => api.models({ q: text, limit: 6 }).then((r) => setFound(r.models)).catch(() => {}), 200);
+    const timer = setTimeout(() => api.models({ q: text, limit: 6, group: "copies" }).then((r) => setFound(r.models)).catch(() => {}), 200);
     return () => clearTimeout(timer);
   }, [text]);
   return <div><input type="search" className="field" placeholder={tr("Buscar pieza", "Search parts")} aria-label={tr("Qué pieza", "Which part")} value={text} onChange={(event) => setText(event.target.value)} />
-    <div className="mt-1">{found.map((m) => <button key={m.id} type="button" className="h-fila" onClick={() => onPick(m)}><span className="h-crece">{m.name}</span><small>{m.collection}</small></button>)}</div></div>;
+    <div className="mt-1">{found.map((m) => <button key={m.id} type="button" className="h-fila" onClick={() => onPick(m)}><span className="h-crece">{m.title || m.name}</span><small>{m.job_title || folder(m.collection)}</small></button>)}</div></div>;
 }
 
 function Number_({ label, value, onChange, unit = "mm", ...rest }) {

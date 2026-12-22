@@ -33,11 +33,17 @@ export const SORT_OPTIONS = [
   { value: "triangles", label: tr("Menos triángulos", "Fewest triangles") },
 ];
 
+const DATED = /^Imported · (\d{2})(\d{2})(\d{2})[0-9a-f]{6}$/;
+/** A folder the studio made for one job, named with its day and a code. */
+export const jobFolder = (name) => DATED.test(name || "");
+
 /** The name of a folder as it is said: the ones the studio keeps for itself are called by what is in them. */
 export function folder(name) {
   const own = /^Imported · (.+)$/.exec(name || "")?.[1];
   if (!own) return name || "";
-  return { cad: tr("Diseñadas aquí", "Designed here"), edits: tr("Cambiadas aquí", "Changed here"), variants: tr("Variantes", "Variants") }[own] || own;
+  const made = DATED.exec(name);
+  if (made) return tr(`Trabajo del ${made[3]}/${made[2]}/20${made[1]}`, `Job of ${made[3]}/${made[2]}/20${made[1]}`);
+  return { cad: tr("Diseñadas aquí", "Designed here"), edits: tr("Cambiadas aquí", "Changed here"), variants: tr("Variantes", "Variants"), code_models: tr("Hechas con código", "Made with code"), anim_prepared: tr("Animaciones preparadas", "Prepared animations") }[own] || own;
 }
 
 export function bytes(n) {

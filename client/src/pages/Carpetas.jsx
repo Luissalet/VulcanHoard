@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { Empty, ErrorList, PageHeader, Progress, Switch } from "../components/ui.jsx";
-import { PHASE_LABEL, THUMB_MODES, bytes, duration, num, when, folder } from "../format.js";
+import { PHASE_LABEL, THUMB_MODES, bytes, duration, num, when, folder, jobFolder } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import { Fold } from "../components/PartSheet.jsx";
 import { tr } from "../components/animationI18n.js";
@@ -15,6 +15,8 @@ export default function Carpetas() {
   const [roots, setRoots] = useState(null);
   const [form, setForm] = useState({ path: "", name: "", include: "", exclude: "", watch: false, thumbnails: "all", skip_small_bytes: "" });
   const [errorsOpen, setErrorsOpen] = useState({});
+  const [jobsOpen, setJobsOpen] = useState(false);
+  const jobs = (roots || []).filter((r) => jobFolder(r.name));   // one folder for each job of the studio: together, under one row
 
   const load = () => api.roots().then((r) => setRoots(r.roots)).catch(() => {});
   useCopilotContext({ editor: { kind: "root", fields: form, dirty_fields: Object.keys(form).filter((key) => form[key] !== "" && form[key] !== false) } }, "root:new");
@@ -69,7 +71,8 @@ export default function Carpetas() {
         <Empty title={tr("Todavía no hay carpetas", "No folders yet")} />
       )}
       <div className="space-y-3">
-        {(roots || []).map((r) => {
+        {[...(roots || []).filter((r) => !jobFolder(r.name)), ...(jobs.length ? [null] : []), ...(jobsOpen ? jobs : [])].map((r) => {
+          if (!r) return <button key="jobs" type="button" className="btn" aria-expanded={jobsOpen} onClick={() => setJobsOpen((value) => !value)}>{jobsOpen ? tr("Recoger las carpetas de trabajos", "Fold the folders of jobs") : tr(`Ver ${num(jobs.length)} carpetas de trabajos`, `Show ${num(jobs.length)} folders of jobs`)}</button>;
           const p = r.progress;
           const s = stats[r.id] || {};
           const running = p && !["done", "error", "cancelled"].includes(p.phase);
@@ -82,7 +85,7 @@ export default function Carpetas() {
                   <div className="help mt-1 num">
                     {num(s.models ?? 0)}{tr(" modelos, ", " models, ")}{bytes(s.bytes ?? 0)}, {num(s.triangles ?? 0)}{tr(" triángulos", " triangles")}{s.errors ? tr(`, ${s.errors} con error`, `, ${s.errors} with errors`) : ""}{s.skipped ? tr(`, ${s.skipped} sin analizar (demasiado grandes)`, `, ${s.skipped} not analysed (too large)`) : ""}{tr(", último escaneo ", ", last scan ")}{when(r.last_scanned_at)}
                   </div>
-                  {r.include.length > 0 && <div className="help mt-1 text-[length:var(--hoard-f1)]" title={r.exclude.length ? tr(`Excluye: ${r.exclude.join(", ")}`, `Leaves out: ${r.exclude.join(", ")}`) : undefined}>{r.include.join(", ")}{r.exclude.length > 0 ? tr(`, ${r.exclude.length} exclusiones`, `, ${r.exclude.length} left out`) : ""}</div>}
+                  {r.include.length > 0 && <div className="help mt-1 text-[length:var(--hoard-f1)]" title={r.exclude.length ? tr(`Excluye: ${r.exclude.join(", ")}`, `Leaves out: ${r.exclude.join(", ")}`) : undefined}>{r.include.length > 8 ? tr(`${num(r.include.length)} archivos elegidos`, `${num(r.include.length)} chosen files`) : r.include.join(", ")}{r.exclude.length > 0 ? tr(`, ${r.exclude.length} exclusiones`, `, ${r.exclude.length} left out`) : ""}</div>}
                   {r.skip_small_bytes > 0 && <div className="help text-[length:var(--hoard-f1)]">{tr("se ignoran los archivos menores de ", "files smaller than this are ignored: ")}{bytes(r.skip_small_bytes)}</div>}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-[length:var(--hoard-f1)]">

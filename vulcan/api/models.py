@@ -40,12 +40,16 @@ class ListQuery(BaseModel):
     sort: str = Field("name", pattern="^(" + "|".join(s.replace("-", r"\-") for s in SORT_NAMES) + ")$")
     limit: int = Field(60, ge=1, le=500)
     offset: int = Field(0, ge=0)
+    group: str | None = Field(None, pattern="^(copies|shelf)$", description="copies: equal files once, with how many there are; shelf: also what one job left behind, once.")
+    job: str | None = Field(None, max_length=600, description="Only what this job left (a key of the jobs in /api/models/facets).")
+    same: int | None = Field(None, ge=1, description="Every file equal to this model, one by one.")
 
     def filters(self) -> Filters:
         return Filters(q=self.q, root_id=self.root, format=self.format, tag=self.tag, collection=self.collection, album_id=self.album,
                        watertight=self.watertight, has_listing=self.has_listing, dupes_only=self.dupes, status=self.status,
                        size_min=self.size_min, size_max=self.size_max, bbox_min=self.bbox_min, bbox_max=self.bbox_max,
-                       triangles_min=self.triangles_min, triangles_max=self.triangles_max, sort=self.sort, limit=self.limit, offset=self.offset)
+                       triangles_min=self.triangles_min, triangles_max=self.triangles_max, sort=self.sort, limit=self.limit, offset=self.offset,
+                       group=self.group, job=self.job, same=self.same)
 
 
 class ModelPatch(BaseModel):

@@ -4,7 +4,8 @@ import { useApp } from "../App.jsx";
 import { Thumb, partUri } from "../components/ModelCard.jsx";
 import { tr } from "../components/animationI18n.js";
 import { Empty, PageHeader } from "../components/ui.jsx";
-import { dims, num, folder } from "../format.js";
+import { Fold } from "../components/PartSheet.jsx";
+import { day, dims, num, folder } from "../format.js";
 import { useDraft } from "../useDraft.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 
@@ -15,7 +16,7 @@ function Strip({ query, count, href, label }) {
   const [models, setModels] = useState([]);
   useEffect(() => {
     let live = true;
-    api.models({ ...query, limit: 8 }).then((r) => live && setModels(r.models)).catch(() => {});
+    api.models({ ...query, sort: "-date", group: "copies", limit: 8 }).then((r) => live && setModels(r.models)).catch(() => {});
     return () => { live = false; };
   }, [JSON.stringify(query), count]);
   return <a className="tira" href={href} aria-label={label}>{models.map((m) => <Thumb key={m.id} model={m} />)}</a>;
@@ -32,7 +33,7 @@ function AddParts({ album, onAdded }) {
     if (!text) { setFound(null); return undefined; }
     let live = true;
     const timer = setTimeout(async () => {
-      const [named, numbered] = await Promise.all([api.models({ q: text, limit: 8 }).then((r) => r.models).catch(() => []),
+      const [named, numbered] = await Promise.all([api.models({ q: text, limit: 8, group: "copies" }).then((r) => r.models).catch(() => []),
         /^\d+$/.test(text) ? api.model(Number(text)).then((m) => [m]).catch(() => []) : []]);
       if (live) setFound([...numbered, ...named.filter((m) => !numbered.some((n) => n.id === m.id))]);
     }, 180);
@@ -140,6 +141,8 @@ export default function Colecciones() {
             <Strip query={{ collection: f.name }} count={f.count} href={href} label={tr(`Ver ${folder(f.name)} en la galería`, `See ${folder(f.name)} in the gallery`)} />
           </div>;
         })}
+        {data?.jobs?.length > 0 && <Fold title={tr("Trabajos", "Jobs")} note={num(data.jobs.length)}>{data.jobs.map((job) =>
+          <a key={job.key} className="h-fila" href={`#/galeria?job=${encodeURIComponent(job.key)}`}><span className="h-crece h-corta">{job.title}</span><small className="num">{parts(job.n)}, {day(job.at)}</small></a>)}</Fold>}
       </section>
     </div>
   );

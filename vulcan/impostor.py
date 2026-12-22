@@ -283,8 +283,8 @@ def stats(services) -> dict:
 def scene_models(services, limit: int = 100, q: str | None = None, collection: str | None = None, max_triangles: int = 2_000_000,
                  offset: int = 0) -> list[dict]:
     """Distinct models (one per file content) for a many-model 3D view: newest first, optionally filtered by name or collection."""
-    sql = ["SELECT id, name, format, sha256, triangles, bbox_x, bbox_y, bbox_z, collection FROM models WHERE status = 'ok'",
-           "AND dupe_of IS NULL AND sha256 IS NOT NULL AND triangles > 0 AND triangles <= ?"]
+    sql = ["SELECT MAX(id) AS id, name, format, sha256, triangles, bbox_x, bbox_y, bbox_z, collection FROM models WHERE status = 'ok'",
+           "AND sha256 != '' AND triangles > 0 AND triangles <= ?"]
     args: list = [int(max_triangles)]
     if q:
         sql.append("AND (name LIKE ? OR rel_path LIKE ?)")
@@ -292,7 +292,7 @@ def scene_models(services, limit: int = 100, q: str | None = None, collection: s
     if collection:
         sql.append("AND collection = ?")
         args.append(collection)
-    sql.append("ORDER BY id DESC LIMIT ? OFFSET ?")
+    sql.append("GROUP BY sha256 ORDER BY id DESC LIMIT ? OFFSET ?")   # of equal files, the newest that matches
     args += [int(limit), int(offset)]
     db = services.models.db
     with db.lock:

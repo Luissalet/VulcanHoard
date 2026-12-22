@@ -51,7 +51,7 @@ export function SimplifyPanel({ model, onCreated }) {
       <div className="mt-3 grid gap-3">
         <div>
           <label className="label" htmlFor="lod-ratio">{tr("Triángulos que se conservan: ", "Triangles kept: ")}{percent} %, {num(model.triangles)} → ~{num(expected)}</label>
-          <input id="lod-ratio" type="range" className="h-des" min="1" max="100" step="1" value={percent} onChange={(e) => setPercent(Number(e.target.value))} className="w-full" />
+          <input id="lod-ratio" type="range" className="h-des w-full" min="1" max="100" step="1" value={percent} onChange={(e) => setPercent(Number(e.target.value))} />
         </div>
         <div className="flex flex-wrap items-center gap-4 text-[length:var(--hoard-f2)]">
           <label className="inline-flex items-center gap-2">{tr("Modo", "Mode")}

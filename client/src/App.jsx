@@ -2,7 +2,7 @@ import React, { Suspense, createContext, lazy, useCallback, useContext, useEffec
 import { api } from "./api.js";
 import { Toast } from "./components/ui.jsx";
 import { tr } from "./components/animationI18n.js";
-import { bytes, dims, num } from "./format.js";
+import { bytes, dims, folder, num } from "./format.js";
 import { switchTheme } from "./theme.js";
 import Galeria from "./pages/Galeria.jsx";
 import Modelo from "./pages/Modelo.jsx";
@@ -131,8 +131,8 @@ function useGestures(refresh) {
     async function search(text) {
       clearTimeout(timer);
       if (text.trim().length < 2) return [];
-      const found = await api.models({ q: text, limit: 8 }).catch(() => ({ models: [] }));
-      return found.models.map((model) => ({ group: tr("Piezas", "Parts"), title: model.name, detail: model.collection, icon: "mesh", always: true, after: dims(model), run: () => go(`#/modelo/${model.id}`) }));
+      const found = await api.models({ q: text, limit: 8, group: "copies" }).catch(() => ({ models: [] }));
+      return found.models.map((model) => ({ group: tr("Piezas", "Parts"), title: model.title || model.name, detail: model.job_title || folder(model.collection), icon: "mesh", always: true, after: dims(model), run: () => go(`#/modelo/${model.id}`) }));
     }
     const ready = () => window.hoardGestures.provide?.("vulcan-parts", search);
     document.addEventListener("hoard-gestures", ready);

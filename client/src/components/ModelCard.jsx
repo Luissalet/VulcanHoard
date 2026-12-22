@@ -22,21 +22,40 @@ function Warning({ model }) {
   if (model.status === "error") return <span className="h-ins h-ins-x">{tr("No se lee", "Unreadable")}</span>;
   if (model.watertight === false) return <span className="h-ins h-ins-on">{tr("Abierta", "Open mesh")}</span>;
   if (model.units_guess !== "mm") return <span className="h-ins h-ins-on">{tr("Unidades", "Units")}</span>;
-  if (model.dupe_of) return <span className="h-ins">{tr("Repetida", "Duplicate")}</span>;
+  if (model.dupe_of && model.copies == null) return <span className="h-ins">{tr("Repetida", "Duplicate")}</span>;
   return null;
 }
 
-/** A part on the shelf. `largest` is the biggest side in sight: the parts keep their size beside each other. */
-export default function ModelCard({ model, largest = 0 }) {
+const shelf = (what) => `#/galeria?${new URLSearchParams(what)}`;
+const count = (n) => `${num(n)} ${n === 1 ? tr("pieza", "part") : tr("piezas", "parts")}`;
+
+/** How many equal files a part stands for; it opens them. */
+function Copies({ model }) {
+  if (!(model.copies > 1)) return null;
+  const label = tr(`Ver las ${num(model.copies)} iguales`, `See the ${num(model.copies)} equal files`);
+  return <a className="h-ins num iguales" href={shelf({ same: model.id })} aria-label={label} title={label}>×{num(model.copies)}</a>;
+}
+
+/** A part on the shelf, or what one job left. `largest` is the biggest side in sight: the parts keep their size beside each other. */
+export default function ModelCard({ model, largest = 0, where = false }) {
   const side = Math.max(...(model.bbox || [0]));
   const share = largest > 0 && side > 0 ? Math.sqrt(Math.min(1, side / largest)) : 0.7;
-  return (
-    <a className="h-cosa" href={`#/modelo/${model.id}`} title={model.rel_path} style={{ width: Math.round(92 + 108 * share) }} {...thing(model)}>
+  const width = Math.round(92 + 108 * share), job = model.job;
+  if (job) return (
+    <a className="h-cosa trabajo" href={shelf({ job: job.key })} style={{ width: Math.max(150, width) }}>
       <Thumb model={model} />
-      <b>{model.name}</b>
-      <small className="num"><span className="h-crece h-corta">{dims(model)}</span><Warning model={model} /></small>
+      <b>{job.title}</b>
+      <small className="num"><span className="h-crece h-corta">{count(job.n)}</span>{day(job.at)}</small>
     </a>
   );
+  const card = (
+    <a className="h-cosa" href={`#/modelo/${model.id}`} title={model.rel_path} style={{ width }} {...thing(model)}>
+      <Thumb model={model} />
+      <b>{model.title || model.name}</b>
+      <small className="num"><span className="h-crece h-corta">{where ? model.rel_path.split("/").slice(0, -1).join("/") || dims(model) : dims(model)}</span><Warning model={model} /></small>
+    </a>
+  );
+  return model.copies > 1 && !where ? <div className="pila">{card}<Copies model={model} /></div> : card;
 }
 
 const COLUMNS = [
@@ -50,7 +69,7 @@ const COLUMNS = [
 ];
 
 /** The same parts as a dense table. */
-export function ModelTable({ models, sort, onSort }) {
+export function ModelTable({ models, sort, onSort, where = false }) {
   return <table className="h-tabla piezas">
     <thead><tr><th aria-label={tr("Vista", "Picture")} />{COLUMNS.map((column) => {
       const at = column.sort?.indexOf(sort);
@@ -59,13 +78,20 @@ export function ModelTable({ models, sort, onSort }) {
       return <th key={column.key} className={`${column.number ? "h-num" : ""} ${column.wide ? "hidden lg:table-cell" : ""}`} aria-sort={at >= 0 ? (falling ? "descending" : "ascending") : undefined}>
         {next ? <button type="button" onClick={() => onSort(next)}>{column.label()}{at >= 0 ? (falling ? " ↓" : " ↑") : ""}</button> : column.label()}</th>;
     })}</tr></thead>
-    <tbody>{models.map((model) => <tr key={model.id} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") window.location.hash = `#/modelo/${model.id}`; }} onDoubleClick={() => { window.location.hash = `#/modelo/${model.id}`; }} {...thing(model)}>
+    <tbody>{models.map((model) => model.job ? <tr key={model.id} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") window.location.hash = shelf({ job: model.job.key }); }}>
       <td><Thumb model={model} /></td>
-      <td><a href={`#/modelo/${model.id}`}>{model.name}</a></td>
+      <td><a href={shelf({ job: model.job.key })}>{model.job.title}</a></td>
+      <td className="h-num">{count(model.job.n)}</td>
+      <td className="hidden lg:table-cell" /><td className="hidden lg:table-cell" /><td className="hidden lg:table-cell" />
+      <td className="hidden lg:table-cell num">{day(model.job.at)}</td>
+      <td />
+    </tr> : <tr key={model.id} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") window.location.hash = `#/modelo/${model.id}`; }} onDoubleClick={() => { window.location.hash = `#/modelo/${model.id}`; }} {...thing(model)}>
+      <td><Thumb model={model} /></td>
+      <td><span className="inline-flex max-w-full items-center gap-2"><a href={`#/modelo/${model.id}`}>{model.title || model.name}</a>{!where && <Copies model={model} />}</span></td>
       <td className="h-num">{dims(model)}</td>
       <td className="h-num hidden lg:table-cell">{model.volume_cm3 != null ? `${num(model.volume_cm3, 1)} cm³` : ""}</td>
       <td className="h-num hidden lg:table-cell">{num(model.triangles)}</td>
-      <td className="hidden lg:table-cell">{folder(model.collection)}</td>
+      <td className="hidden lg:table-cell">{where ? model.rel_path.split("/").slice(0, -1).join("/") : model.job_title || folder(model.collection)}</td>
       <td className="hidden lg:table-cell num">{day(model.file_modified_at)}</td>
       <td><span className="inline-flex gap-1"><FormatChip format={model.format} />{model.has_listing && <span className="h-ins hidden sm:inline-flex">{tr("Con ficha", "Listed")}</span>}<Warning model={model} /></span></td>
     </tr>)}</tbody>

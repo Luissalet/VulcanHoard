@@ -12,7 +12,7 @@ test('gallery range preserves zero, omission and unrelated URL filters, and draf
   const document=new EventTarget();document.documentElement={lang:'es'};
   class MutationObserver {observe(){} disconnect(){}}
   const sent=[];
-  const sandbox={window,document,navigator:{language:'es'},location:window.location,MutationObserver,URL,URLSearchParams,CustomEvent,console,
+  const sandbox={window,document,navigator:{language:'es'},location:window.location,MutationObserver,URL,URLSearchParams,CustomEvent,console,process,
     fetch:async(url,options)=>{sent.push(JSON.parse(options.body));return {ok:true,text:async()=>JSON.stringify({view:{mode:'galeria',editor:sent.at(-1).editor},active_objects:[]})}}};
   const load=path=>{
     const code=buildSync({entryPoints:[fileURLToPath(new URL(path,import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react','react-dom/client','three'],loader:{'.css':'empty'}}).outputFiles[0].text;

@@ -29,8 +29,8 @@ class AlbumPatch(BaseModel):
 @router.get("")
 def list_collections(request: Request):
     svc = services(request)
-    folders = svc.stats.counts()["by_collection"]
-    return {"folders": [{"name": f["collection"], "count": f["models"]} for f in folders], "albums": svc.albums.list()}
+    folders = svc.search.folders()
+    return {"folders": [{"name": f["collection"], "count": f["n"]} for f in sorted(folders["collections"], key=lambda f: -f["n"])], "jobs": folders["jobs"], "albums": svc.albums.list()}
 
 
 @router.post("", status_code=201)

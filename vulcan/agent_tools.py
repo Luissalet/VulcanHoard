@@ -205,7 +205,6 @@ def _hit(model: dict) -> dict:
 
 
 RANKING_SORTS = ("size", "extent", "volume", "triangles", "date")
-FOLD_SCAN_MAX = 2000  # rows read to fill one folded page
 
 
 def run_search(services: Services, args: SearchArgs) -> dict:
@@ -219,32 +218,11 @@ def run_search(services: Services, args: SearchArgs) -> dict:
         note = None if hits else "No model matches. Try fewer words, another tag, or models_stats to see which folders are scanned."
         return {"hits": hits, "count": len(hits), "total": result["total"], "offset": args.offset, "note": note}
 
-    # «The three biggest» should be three different models, not one file copied three times:
-    # read in sort order, keep the first copy of each content hash, count the rest.
-    wanted = args.offset + args.limit
-    groups: dict[str, dict] = {}
-    order: list[str] = []
-    total = 0
-    page, read = 200, 0
-    while len(order) < wanted and read < FOLD_SCAN_MAX:
-        result = services.search.query(Filters(**common, limit=page, offset=read))
-        total = result["total"]
-        rows = result["models"]
-        if not rows:
-            break
-        for m in rows:
-            key = m.get("sha256") or f"id:{m['id']}"
-            if key in groups:
-                groups[key]["copies"] += 1
-                continue
-            groups[key] = {**_hit(m), "copies": 1}
-            order.append(key)
-        read += len(rows)
-        if read >= total:
-            break
-    hits = [groups[k] for k in order[args.offset:wanted]]
+    # «The three biggest» should be three different models, not one file copied three times.
+    result = services.search.query(Filters(**common, group="copies", limit=args.limit, offset=args.offset))
+    hits = [{**_hit(m), "copies": m["copies"]} for m in result["models"]]
     note = None if hits else "No model matches. Try fewer words, another tag, or models_stats to see which folders are scanned."
-    return {"hits": hits, "count": len(hits), "total": total, "offset": args.offset, "distinct": True,
+    return {"hits": hits, "count": len(hits), "total": result["files"], "offset": args.offset, "distinct": True,
             "note": note or "Exact duplicates folded: 'copies' counts the identical files behind each hit (distinct=false lists every file)."}
 
 

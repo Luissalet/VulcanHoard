@@ -5,12 +5,12 @@ import { tr } from "../components/animationI18n.js";
 import { useApp } from "../App.jsx";
 import ModelCard, { ModelTable } from "../components/ModelCard.jsx";
 import { Empty } from "../components/ui.jsx";
-import { FORMAT_LABEL, SORT_OPTIONS, num, folder } from "../format.js";
+import { FORMAT_LABEL, SORT_OPTIONS, day, num, folder, jobFolder } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import DuplicateGroups from "../components/DuplicateGroups.jsx";
 
 const PAGE = 60;
-const KEYS = ["q", "root", "format", "tag", "collection", "album", "watertight", "has_listing", "dupes", "sort", "bbox_min", "bbox_max"];
+const KEYS = ["q", "root", "format", "tag", "collection", "album", "watertight", "has_listing", "dupes", "sort", "bbox_min", "bbox_max", "job", "same"];
 
 export function readFilters(query) {
   const out = {};
@@ -40,20 +40,41 @@ function FilterGroup({ title, children }) {
   return <><h2>{title}</h2>{children}</>;
 }
 
-function Option({ active, onClick, label, count }) {
+function Option({ active, onClick, label, count, title }) {
   return (
-    <button type="button" className="h-fila" aria-pressed={active} onClick={onClick}>
+    <button type="button" className="h-fila" aria-pressed={active} onClick={onClick} title={title}>
       <span className="h-crece">{label}</span>
-      {count != null && <small>{num(count)}</small>}
+      {count != null && <small>{typeof count === "number" ? num(count) : count}</small>}
     </button>
   );
+}
+
+/** What each job left, under one row: the newest first, by the name of the job and its day. */
+function Jobs({ jobs, active, pick }) {
+  const [open, setOpen] = useState(Boolean(active));
+  const [most, setMost] = useState(40);
+  return <>
+    <button type="button" className="h-fila" aria-expanded={open} onClick={() => setOpen((value) => !value)}><span className="h-crece">{tr("Trabajos", "Jobs")}</span><small>{num(jobs.length)}</small></button>
+    {open && <div className="trabajos">{jobs.slice(0, most).map((job) => <Option key={job.key} active={active === job.key} onClick={() => pick(job.key)} label={job.title} count={day(job.at)} title={`${num(job.n)} ${job.n === 1 ? tr("archivo", "file") : tr("archivos", "files")}`} />)}
+      {jobs.length > most && <button type="button" className="h-fila" onClick={() => setMost((value) => value + 200)}><span className="h-crece">{tr("Ver más", "Show more")}</span><small>{num(jobs.length - most)}</small></button>}</div>}
+  </>;
 }
 
 const VIEW = "vulcan.view";
 const keptView = () => { try { return localStorage.getItem(VIEW) === "list" ? "list" : "shelf"; } catch { return "shelf"; } };
 
-/** The shelf as it was left: back from a part, it shows the same pieces at the same height. */
-let left = null;
+const ORDER = "vulcan.sort";
+const keptOrder = () => { try { const value = localStorage.getItem(ORDER); return SORT_OPTIONS.some((o) => o.value === value) ? value : "-date"; } catch { return "-date"; } };
+
+/** The last shelves as they were left: back from a part or from a group, the same pieces at the same height. */
+const shelves = new Map();
+function leave(key, patch) {
+  const was = shelves.get(key);
+  if (!was && !patch.result) return;
+  shelves.delete(key);
+  shelves.set(key, { top: 0, ...was, ...patch });
+  if (shelves.size > 6) shelves.delete(shelves.keys().next().value);
+}
 const MOST = 500;   // what one request may bring
 
 export default function Galeria({ query }) {
@@ -63,10 +84,11 @@ export default function Galeria({ query }) {
   const [range, setRange] = useState({ bbox_min: filters.bbox_min ?? "", bbox_max: filters.bbox_max ?? "" });
   const [facets, setFacets] = useState(null);
   const [roots, setRoots] = useState([]);
+  const sort = filters.sort || (filters.q ? "relevance" : keptOrder());
+  const order = (value) => { if (value !== "relevance") try { localStorage.setItem(ORDER, value); } catch { /* private window */ } set({ sort: value }); };
   const key = JSON.stringify(filters);
-  const back = useRef(left?.key === key ? left : null);
   const page = useRef(null);
-  const [result, setResult] = useState(back.current?.result || null);
+  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [offset, setOffset] = useState(0);
   const [view, setView] = useState(keptView);
@@ -92,16 +114,16 @@ export default function Galeria({ query }) {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    const again = offset === 0 ? Math.min(MOST, back.current?.result.models.length || 0) : 0;
-    back.current = null;
-    const params = { ...filters, limit: Math.max(PAGE, again), offset };
+    const before = shelves.get(key)?.result;
+    const again = offset === 0 ? Math.min(MOST, before?.models.length || 0) : 0;
+    const params = { ...filters, sort, group: "shelf", limit: Math.max(PAGE, again), offset };
     if (params.watertight !== undefined) params.watertight = params.watertight === "1" ? "true" : "false";
     if (params.has_listing !== undefined) params.has_listing = params.has_listing === "1" ? "true" : "false";
     if (params.dupes) params.dupes = "true";
     api.models(params)
       .then((r) => {
         if (cancelled) return;
-        setResult((prev) => ({ ...r, key, models: offset > 0 && prev?.key === key ? [...prev.models, ...r.models] : again === MOST ? [...r.models, ...prev.models.slice(MOST)] : r.models }));
+        setResult((prev) => ({ ...r, key, models: offset > 0 && prev?.key === key ? [...prev.models.slice(0, offset), ...r.models] : again === MOST ? [...r.models, ...before.models.slice(MOST)] : r.models }));
       })
       .catch((e) => { if (!cancelled) setError({ key, offset, message: e.message }); })
       .finally(() => !cancelled && setLoading(false));
@@ -110,19 +132,19 @@ export default function Galeria({ query }) {
     };
   }, [key, offset, status?.counts?.models, revision, retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const shown = result?.key === key ? result : null;
+  const shown = result?.key === key ? result : shelves.get(key)?.result || null;
   const shownError = error?.key === key ? error.message : null;
 
   useLayoutEffect(() => {
     const box = page.current?.closest(".pagina");
     if (!box) return undefined;
-    if (left?.key === key && result?.key === key) box.scrollTop = left.top;
+    box.scrollTop = shelves.get(key)?.top || 0;
     let top = box.scrollTop;
     const keep = () => { top = box.scrollTop; };
     box.addEventListener("scroll", keep, { passive: true });
-    return () => { box.removeEventListener("scroll", keep); if (left) left.top = top; };
+    return () => { box.removeEventListener("scroll", keep); leave(key, { top }); };
   }, [key]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (result?.key === key) left = { key, result, top: left?.key === key ? left.top : 0 }; }, [key, result]);
+  useEffect(() => { if (result) leave(result.key, { result }); }, [result]);
 
   const more = useRef(null);
   const loaded = shown?.models.length || 0;
@@ -141,7 +163,6 @@ export default function Galeria({ query }) {
   };
   const active = Object.keys(filters).filter((k) => k !== "sort" && k !== "q").length;
   const empty = status && status.counts.models === 0;
-  const sort = filters.sort || (filters.q ? "relevance" : "name");
   const choose = (next) => { setView(next); try { localStorage.setItem(VIEW, next); } catch { /* private window */ } };
   // Letters are searched as they are typed; the address keeps the search.
   useEffect(() => {
@@ -152,6 +173,10 @@ export default function Galeria({ query }) {
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   const largest = Math.max(0, ...(shown?.models || []).filter((m) => m.units_guess === "mm").map((m) => Math.max(...(m.bbox || [0]))));
 
+  const ownRoots = roots.filter((r) => !jobFolder(r.name));
+  const about = shown?.about;
+  const amount = !shown ? "" : about?.kind === "same" ? tr(`${num(shown.total)} iguales a «${about.title}»`, `${num(shown.total)} equal to “${about.title}”`)
+    : `${about ? `${about.title}, ` : ""}${num(shown.total)} ${shown.total === 1 ? tr("pieza", "part") : tr("piezas", "parts")}${shown.files > shown.total ? tr(`, ${num(shown.files)} archivos`, `, ${num(shown.files)} files`) : ""}`;
   const panel = !empty && <div data-copilot-editor="search">
     {active > 0 && <button type="button" className="h-fila" onClick={() => writeFilters({ q: filters.q, sort: filters.sort })}><span className="h-crece">{tr("Quitar filtros", "Clear filters")}</span><small>{active}</small></button>}
     <FilterGroup title={tr("Estado", "State")}>
@@ -161,8 +186,9 @@ export default function Galeria({ query }) {
       <Option active={filters.has_listing === "0"} onClick={() => toggle("has_listing", "0")} label={tr("Sin ficha", "No listing")} />
       <Option active={filters.dupes === "1"} onClick={() => toggle("dupes", "1")} label={tr("Repetidas", "Duplicates")} />
     </FilterGroup>
-    {facets?.collections?.length > 0 && <FilterGroup title={tr("Carpetas", "Folders")}>
+    {(facets?.collections?.length > 0 || facets?.jobs?.length > 0) && <FilterGroup title={tr("Carpetas", "Folders")}>
       {facets.collections.map((c) => <Option key={c.collection} active={filters.collection === c.collection} onClick={() => toggle("collection", c.collection)} label={folder(c.collection)} count={c.n} />)}
+      {facets.jobs?.length > 0 && <Jobs jobs={facets.jobs} active={filters.job} pick={(value) => toggle("job", value)} />}
     </FilterGroup>}
     {facets?.tags?.length > 0 && <FilterGroup title={tr("Etiquetas", "Tags")}>
       {facets.tags.map((t) => <Option key={t.tag} active={filters.tag === t.tag} onClick={() => toggle("tag", t.tag)} label={t.tag} count={t.n} />)}
@@ -170,8 +196,8 @@ export default function Galeria({ query }) {
     <FilterGroup title={tr("Formato", "Format")}>
       {(facets?.formats || []).map((f) => <Option key={f.format} active={filters.format === f.format} onClick={() => toggle("format", f.format)} label={FORMAT_LABEL[f.format] || f.format} count={f.n} />)}
     </FilterGroup>
-    {roots.length > 1 && <FilterGroup title={tr("Carpeta raíz", "Root folder")}>
-      {roots.map((r) => <Option key={r.id} active={filters.root === String(r.id)} onClick={() => toggle("root", r.id)} label={folder(r.name)} />)}
+    {ownRoots.length > 1 && <FilterGroup title={tr("Carpeta raíz", "Root folder")}>
+      {ownRoots.map((r) => <Option key={r.id} active={filters.root === String(r.id)} onClick={() => toggle("root", r.id)} label={folder(r.name)} />)}
     </FilterGroup>}
     <form className="px-2" onSubmit={(event) => { event.preventDefault(); set(range); }}>
       <h2 className="!px-0">{tr("Lado mayor, en mm", "Longest side, in mm")}</h2>
@@ -190,13 +216,14 @@ export default function Galeria({ query }) {
         <form onSubmit={submit} className="flex min-w-0 flex-1 sm:flex-none">
           <input type="search" className="field sm:!w-64" placeholder={tr("Buscar pieza", "Search parts")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr("Buscar pieza", "Search parts")} />
         </form>
-        <span className="help num hidden sm:inline">{shown ? `${num(shown.total)} ${shown.total === 1 ? tr("pieza", "part") : tr("piezas", "parts")}` : ""}</span>
+        <span className={`help num ${about ? "de-que" : "hidden sm:inline"}`}>{amount}</span>
+        {(filters.job || filters.same) && <button type="button" className="h-btn" onClick={() => set({ job: undefined, same: undefined })}>{tr("Ver todas", "See all")}</button>}
         <span className="h-crece hidden sm:block" />
         <div className="h-seg" role="group" aria-label={tr("Vista", "View")}>
           <button type="button" aria-pressed={view === "shelf"} onClick={() => choose("shelf")}>{tr("Balda", "Shelf")}</button>
           <button type="button" aria-pressed={view === "list"} onClick={() => choose("list")}>{tr("Lista", "List")}</button>
         </div>
-        <select className="field !w-auto" aria-label={tr("Orden", "Order")} value={sort} onChange={(e) => set({ sort: e.target.value })}>
+        <select className="field !w-auto" aria-label={tr("Orden", "Order")} value={sort} onChange={(e) => order(e.target.value)}>
           {filters.q && <option value="relevance">{tr("Más parecidas", "Best match")}</option>}
           {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
@@ -216,8 +243,8 @@ export default function Galeria({ query }) {
         )}
         {filters.dupes === "1" && <div className="cuerpo !pb-0"><DuplicateGroups /></div>}
         {shown && shown.models.length > 0 && (view === "list"
-          ? <ModelTable models={shown.models} sort={sort} onSort={(value) => set({ sort: value })} />
-          : <div className="balda">{shown.models.map((m) => <ModelCard key={m.id} model={m} largest={largest} />)}</div>)}
+          ? <ModelTable models={shown.models} sort={sort} onSort={order} where={Boolean(filters.same)} />
+          : <div className="balda">{shown.models.map((m) => <ModelCard key={m.id} model={m} largest={largest} where={Boolean(filters.same)} />)}</div>)}
         {shown && shown.models.length < shown.total && (
           <div className="px-5 pb-20" ref={more}>
             <button type="button" className="btn" disabled={loading} onClick={() => shownError ? setRetry((value) => value + 1) : setOffset(shown.models.length)}>{loading ? tr("Cargando", "Loading") : tr(`Ver ${num(Math.min(PAGE, shown.total - shown.models.length))} más`, `Show ${num(Math.min(PAGE, shown.total - shown.models.length))} more`)}</button>
