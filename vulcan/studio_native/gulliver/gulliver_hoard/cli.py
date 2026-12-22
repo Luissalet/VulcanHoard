@@ -1,6 +1,6 @@
 """Command line: build one model straight to files, without the app.
 
-    python -m gulliver_hoard.cli --place "Móstoles, España" --radius-km 1.2 --size 180 --out mostoles
+    python -m gulliver_hoard.cli --place "Cáceres, España" --radius-km 1.2 --size 180 --out caceres
     python -m gulliver_hoard.cli --bbox=-3.88,40.31,-3.85,40.33 --preset landscape --tiles 2x2 --out sierra
 
 Writes the same files as the app (STL, 3MF, tiles, preview, report.json) into the --out folder."""
