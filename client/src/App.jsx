@@ -17,6 +17,7 @@ import Animar from "./pages/Animar.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
 import Etiquetas from "./pages/Etiquetas.jsx";
 import { installCopilotAdapter } from "./copilot.js";
+import { useAlbumDrop } from "./albumDrop.js";
 
 const Mesa = lazy(() => import("./pages/Mesa.jsx")); // three.js loads only when the 3D table opens
 const Habitacion = lazy(() => import("./pages/Habitacion.jsx"));
@@ -108,6 +109,7 @@ export default function App() {
     [refresh],
   );
   const value = useMemo(() => ({ status, refresh, notify, act }), [status, refresh, notify, act]);
+  const albumDrop = useAlbumDrop(act, notify);
 
   const page = PAGES.find((p) => p.path === route.page) || (route.page === "modelo" ? PAGES[0] : PAGES[0]);
   const Component = route.page === "modelo" ? Modelo : page.component;
@@ -126,7 +128,7 @@ export default function App() {
           </a>
           <nav aria-label={tr("Secciones", "Sections")} className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:px-3">
             {PAGES.map((p) => (
-              <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0 text-[13px]" aria-current={p.path === page.path && route.page !== "modelo" ? "page" : undefined}>
+              <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0 text-[13px]" aria-current={p.path === page.path && route.page !== "modelo" ? "page" : undefined} {...(p.path === "colecciones" ? albumDrop : {})}>
                 <Icon d={p.icon} />
                 {p.label}
               </a>

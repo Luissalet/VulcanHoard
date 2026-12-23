@@ -7,7 +7,7 @@ export function Thumb({ model, className = "" }) {
   const url = api.thumbUrl(model);
   return (
     <div className={`thumb ${className}`}>
-      {url ? <img src={url} alt="" loading="lazy" decoding="async" /> : <span className="ph">{model.status === "ok" ? "sin miniatura" : model.status === "skipped" ? "demasiado grande" : "error"}</span>}
+      {url ? <img src={url} alt="" draggable={false} loading="lazy" decoding="async" /> : <span className="ph">{model.status === "ok" ? "sin miniatura" : model.status === "skipped" ? "demasiado grande" : "error"}</span>}
     </div>
   );
 }

@@ -29,7 +29,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - Search with SQLite FTS5 (accent-insensitive, prefix match) over name, tags, notes, collection and listing text, with filters by root, format, tag, collection, album, watertight, listing, duplicates, status, size, recorded size range and triangle range.
 - Exact duplicates by hash, near duplicates by triangle count, volume and extents, with a review page for both.
 - The gallery shows equal files once, with how many there are, and what one job left (the layers of an export, the builds of a map) once under its name. Both open to their files. Newest first, until you choose another order.
-- Folder collections and manual albums. Download an album as a ZIP with its indexed source files and a manifest with model references, dimensions and missing files. Tags and notes survive rescans.
+- Folder collections and manual albums. Download an album as a ZIP with its indexed source files and a manifest with model references, dimensions and missing files. Tags and notes survive rescans. With a mouse, models dragged onto “Colecciones” in the menu go into an album, with undo.
 - Revision comparison of two STL, OBJ or 3MF files in physical units, with optional rigid alignment and a deviation view.
 - LOD variants with maximum deviation measured over samples, multi-view renders, listing photos rendered by Blender, web GLB export, glTF validation with the Khronos validator, and slicer discovery.
 - [Figures to print in colour](docs/mesh-tools.md#figures-to-print-in-colour-and-a-picture-of-any-mesh): a generated or scanned mesh at its height, closed, on a base and with its texture reduced to a few filaments, plus a picture of any mesh in its own colours.
