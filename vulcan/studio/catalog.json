@@ -1316,7 +1316,7 @@
   },
   {
     "name": "listings_export_catalog",
-    "description": "Export the folder and model listings as catalogue entries for a shop catalogue. Keywords: exportar catálogo.\nEvery folder listing (not 'none') and every model listing as one entry: ref (hoard://vulcan/...), kind folder or model, title, description, tags, price (the listing's price hint, if any), folder, model_ids, status, updated_at. folder limits it to one folder and below. Read-only: it writes nothing; Mercator imports this shape.\nSinónimos: catálogo de la tienda, fichas para Mercator, exportar fichas como catálogo, listado de productos, cults3d.",
+    "description": "Export the folder and model listings as catalogue entries for a shop catalogue. Keywords: exportar catálogo.\nEvery folder listing (not 'none') and every model listing as one entry: ref (hoard://vulcan/...), kind folder or model, title, description, tags, price (the listing's price hint, if any), folder, model_ids, status, updated_at. folder limits it to one folder and below. A large catalogue does not fit in one answer: pass page=1 and follow next_page while has_more is true. Read-only: it writes nothing; Mercator imports this shape.\nSinónimos: catálogo de la tienda, fichas para Mercator, exportar fichas como catálogo, listado de productos, cults3d.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -1338,6 +1338,28 @@
           "default": null,
           "description": "Only listings in this folder and below: absolute path, or path relative to a root. Omit for every listing.",
           "title": "Folder"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Page to read, from 1. With it the answer brings one page of whole entries, `count` (all of them), `pages`, `has_more` and `next_page`. Omit for every listing at once, which is cut when the catalogue is large.",
+          "title": "Page"
+        },
+        "page_size": {
+          "default": 100,
+          "description": "Most entries in a page; a page may hold fewer so it arrives whole.",
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Page Size",
+          "type": "integer"
         }
       },
       "title": "CatalogExportArgs",

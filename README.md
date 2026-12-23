@@ -44,7 +44,7 @@ The library stays on the machine: SQLite with FTS5 and WebP thumbnails, no accou
 - A listing per model (title, markdown description, tags, category, price hint, language) and a "copy listing" button.
 - Folder listings for products that are a whole folder: `cults3d.json` with title, English description and exactly 20 unique tags, validated against an optional `cults3d_template.json`. Listings can be missing, draft, checked or approved. Draft with Faustus's global model or use a deterministic skeleton for every folder in a root. Export to CSV, Markdown or JSON.
 - Organise a collection: paste a list of groups and members and Vulcan plans, applies and undoes the folder moves. It skips collisions and can remove empty folders it created when undoing.
-- Combined export of folder and model listings as JSON from **Fichas**, or through `listings_export_catalog`, for import into Mercator.
+- Combined export of folder and model listings as JSON from **Fichas**, or through `listings_export_catalog`, for import into Mercator. A large catalogue can be read page by page (`page`, with `has_more` and `next_page`).
 
 **Studio**
 - [Parts to measure](docs/PIECES.md): brackets, lids, hooks, boxes, clips, adapters, pots, frames and 50 recipes in all from a sentence, a sketch or a photograph next to a coin. Dimensions are dragged or typed over the part. It says where the part breaks and with how many kilos, with the fix ready, and a short fit test sets the clearances of your printer and plastic (Heron).

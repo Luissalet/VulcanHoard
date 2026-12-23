@@ -44,7 +44,7 @@ La biblioteca se queda en la máquina: SQLite con FTS5 y miniaturas WebP, sin cu
 - Una ficha por modelo (título, descripción en markdown, etiquetas, categoría, precio orientativo, idioma) y un botón de copiar ficha.
 - Fichas de carpeta para productos que ocupan una carpeta entera: `cults3d.json` con título, descripción en inglés y exactamente 20 etiquetas únicas, validada contra un `cults3d_template.json` opcional. Estados: sin ficha, borrador, revisada y aprobada. Puedes redactarlas con el modelo global de Faustus o generar un borrador determinista para cada carpeta de una raíz. Exportación a CSV, Markdown o JSON.
 - Organiza una colección: pega una lista de grupos y miembros y Vulcan planifica, aplica y deshace los movimientos de carpetas. Omite las colisiones y, al deshacer, puede retirar las carpetas vacías que creó.
-- Exportación combinada de fichas de modelos y carpetas en JSON desde **Fichas** o con `listings_export_catalog` para importarlas en Mercator.
+- Exportación combinada de fichas de modelos y carpetas en JSON desde **Fichas** o con `listings_export_catalog` para importarlas en Mercator. Un catálogo grande se puede leer por páginas (`page`, con `has_more` y `next_page`).
 
 **Estudio**
 - [Piezas a medida](docs/PIECES.md): soportes, tapas, ganchos, cajas, clips, adaptadores, macetas, marcos y hasta 50 recetas desde una frase, un boceto o una foto junto a una moneda. Las medidas se arrastran o se escriben sobre la pieza. Dice por dónde se parte y con cuántos kilos, con el arreglo listo, y una prueba de encaje corta ajusta las holguras a tu impresora y tu plástico (Heron).

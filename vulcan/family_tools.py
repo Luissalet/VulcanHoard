@@ -15,6 +15,7 @@ from pathlib import Path
 from .family_related import folder_uri, model_uri as model_ref
 from .geometry import format_for
 from .hoard_link import fam_refs, family
+from .hoard_link.agentkit import MAX_RESULT_BYTES
 from .scanner import accepted_by_root, rel_in_root
 from .services import Services
 from .store import Root
@@ -113,7 +114,7 @@ def _within(folder: str, rel_folder: str, root: Root) -> bool:
     return absolute == target or target in absolute.parents
 
 
-def export_catalog(services: Services, folder: str = "") -> dict:
+def export_catalog(services: Services, folder: str = "", page: int | None = None, page_size: int = 100) -> dict:
     """Folder listings and per-model listings as catalogue entries: {ref, kind, title, description, tags, price, folder, model_ids, status, updated_at}."""
     roots = {r.id: r for r in services.roots.list()}
     folder = (folder or "").strip()
@@ -146,4 +147,25 @@ def export_catalog(services: Services, folder: str = "") -> dict:
                         "folder": str(Path(root.path) / rel_folder) if rel_folder else root.path, "root": root.name,
                         "model_ids": [row["model_id"]], "status": row["listing_source"], "updated_at": _iso(row["listing_updated_at"])})
     note = None if entries else "No listings yet: write folder or model listings first (folder_listing_set, model_listing_set)."
-    return {"ok": True, "listings": entries, "count": len(entries), "folder": folder or None, "note": note}
+    answer = {"ok": True, "listings": entries, "count": len(entries), "folder": folder or None, "note": note}
+    if page is None:
+        return answer
+    # One order for every page, whatever was edited last.
+    pages = _pages(sorted(entries, key=lambda e: (e["kind"], e["folder"], e["ref"])), page_size)
+    more = page < len(pages)
+    return {**answer, "listings": pages[page - 1] if page <= len(pages) else [], "page": page, "pages": len(pages),
+            "has_more": more, "next_page": page + 1 if more else None}
+
+
+def _pages(entries: list[dict], page_size: int) -> list[list[dict]]:
+    """The entries in pages of at most `page_size`, each small enough to reach the caller whole (none of them cut)."""
+    pages: list[list[dict]] = []
+    used = 0
+    for entry in entries:
+        size = len(json.dumps(entry, ensure_ascii=False, default=str).encode("utf-8")) + 1
+        if not pages or len(pages[-1]) >= page_size or used + size > MAX_RESULT_BYTES - 2000:
+            pages.append([])
+            used = 0
+        pages[-1].append(entry)
+        used += size
+    return pages

@@ -1,5 +1,7 @@
 """model_import_file and listings_export_catalog: the two tools other apps of the family call through the hub."""
 
+import json
+
 import pytest
 
 from fixtures import cube, sphere
@@ -175,3 +177,25 @@ def test_tools_are_registered_with_the_right_hints():
 
     assert TOOLS_BY_NAME["listings_export_catalog"].annotations["readOnlyHint"] is True
     assert TOOLS_BY_NAME["model_import_file"].annotations["readOnlyHint"] is False
+
+
+def test_the_catalogue_is_read_page_by_page_and_says_if_there_is_more(scanned):
+    from vulcan.hoard_link.agentkit import MAX_RESULT_BYTES
+
+    services, _ = scanned
+    models = [row["id"] for row in services.db.conn.execute("SELECT id FROM models ORDER BY id")]
+    for model_id in models:
+        call_tool(services, "model_listing_set", {"id": model_id, "title": f"Ficha {model_id}", "description": "ñ" * 6000, "tags": ["a"]})
+    whole = call_tool(services, "listings_export_catalog", {})
+    assert "page" not in whole and "has_more" not in whole  # as before for callers that do not page
+    seen, page = [], 1
+    while page:
+        part = call_tool(services, "listings_export_catalog", {"page": page})
+        assert "truncated" not in part and part["count"] == len(models)
+        assert len(json.dumps(part, ensure_ascii=False).encode("utf-8")) <= MAX_RESULT_BYTES
+        assert part["has_more"] is (part["next_page"] is not None)
+        seen += [e["ref"] for e in part["listings"]]
+        page = part["next_page"]
+    assert len(seen) == len(set(seen)) == len(models) and part["pages"] > 1
+    assert call_tool(services, "listings_export_catalog", {"page": 1, "page_size": 1})["pages"] == len(models)
+    assert call_tool(services, "listings_export_catalog", {"page": 99})["listings"] == []
