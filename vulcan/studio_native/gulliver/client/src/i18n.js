@@ -436,6 +436,7 @@ const D = {
   track_loaded_one: ["{name}: {pts} puntos en un trazado", "{name}: {pts} points in one line"],
   track_file: ["Ruta cargada", "Loaded route"],
   track_too_big: ["El archivo de la ruta pasa de 8 MB.", "The route file is over 8 MB."],
+  drop_route: ["Suelta el GPX, KML o GeoJSON para usar la ruta", "Drop the GPX, KML or GeoJSON to use the route"],
   track_unreadable: ["No se pudo leer la ruta: usa un GPX, KML o GeoJSON con líneas.", "The route could not be read: use a GPX, KML or GeoJSON with lines."],
   track_frame: ["Encuadrar el mapa a la ruta", "Fit the map to the route"],
   track_remove: ["Quitar ruta", "Remove route"],

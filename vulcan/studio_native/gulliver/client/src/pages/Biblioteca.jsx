@@ -3,6 +3,8 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Bar, Empty, ErrorBox, Icon, ICONS, Rel, useLoad } from "../components/ui.jsx";
 import { num } from "../format.js";
+import DropRoute from "../components/DropRoute.jsx";
+import { handed } from "../track.js";
 
 export default function Biblioteca() {
   const { t, lang, version } = useApp();
@@ -16,7 +18,7 @@ export default function Biblioteca() {
   }, [building, reload]);
 
   return (
-    <div className="space-y-5">
+    <DropRoute className="space-y-5" style={{ minHeight: "70dvh" }} notice={t("drop_route")} onFile={(file) => { handed.file = file; window.location.hash = "#/nueva"; }}>
       <div className="page-head">
         <div className="min-w-0 flex-1">
           <h1>{t("library_title")}</h1>
@@ -68,7 +70,7 @@ export default function Biblioteca() {
           );
         })}
       </div>
-    </div>
+    </DropRoute>
   );
 }
 

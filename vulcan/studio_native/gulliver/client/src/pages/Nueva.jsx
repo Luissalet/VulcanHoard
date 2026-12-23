@@ -7,7 +7,8 @@ import MapPicker from "../components/MapPicker.jsx";
 import { ProfilePicker } from "../components/PrintProfiles.jsx";
 import { sizeOfBox } from "../geo.js";
 import { num } from "../format.js";
-import { MAX_TRACK_BYTES, frameBox, summariseTrack } from "../track.js";
+import DropRoute from "../components/DropRoute.jsx";
+import { MAX_TRACK_BYTES, frameBox, handed, nameOfTrack, summariseTrack } from "../track.js";
 
 const START = { lon: -3.7038, lat: 40.4168, width_m: 2000, height_m: 2000 };
 
@@ -207,17 +208,25 @@ export default function Nueva({ query }) {
   const pickHighlight = ({ lon, lat }) => { set({ highlight_lon: lon, highlight_lat: lat }); setPicking(false); };
   const clearHighlight = () => { set({ highlight_lon: null, highlight_lat: null }); setPicking(false); };
   const hasHighlight = Number.isFinite(form?.highlight_lon) && Number.isFinite(form?.highlight_lat);
-  const loadTrack = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  const loadTrack = async (file) => {
     if (!file) return;
     if (file.size > MAX_TRACK_BYTES) { notify(t("track_too_big"), "error"); return; }
     let text = "";
     try { text = await file.text(); } catch { notify(t("track_unreadable"), "error"); return; }
     if (text.length > MAX_TRACK_BYTES) { notify(t("track_too_big"), "error"); return; }
-    if (!summariseTrack(text)) { notify(t("track_unreadable"), "error"); return; }
-    set({ track: text });
+    const info = summariseTrack(text);
+    if (!info) { notify(t("track_unreadable"), "error"); return; }
+    // The first route also frames the area around it and, if there is none yet, gives the model its name.
+    const first = !form.track;
+    const box = frameBox(info.bbox, form.shape);
+    const least = Math.round(Math.max(box.width_m, box.height_m) * 0.6 / 10) * 10;   // a north-south route is not a strip
+    box.width_m = Math.max(box.width_m, least);
+    box.height_m = Math.max(box.height_m, least);
+    if (first && !editId && Math.max(box.width_m, box.height_m) > 4000 && (preset || "city") === "city") applyPreset("landscape");   // a hike, not a quarter
+    set({ track: text, ...(first ? box : {}) });
+    if (first) setFlyTo(boxAround(box));
     setTrackName(file.name);
+    if (!name) setName(nameOfTrack(text, file.name));
   };
   const clearTrack = () => { set({ track: "" }); setTrackName(""); };
   const frameTrack = () => {
@@ -226,6 +235,15 @@ export default function Nueva({ query }) {
     set(box);
     setFlyTo(boxAround(box));
   };
+
+  // The file dropped on the library, once the form is there to take it.
+  const ready = !!form;
+  useEffect(() => {
+    if (!ready || !handed.file) return;
+    const file = handed.file;
+    handed.file = null;
+    loadTrack(file);
+  }, [ready]);
 
   if (!form) return <div className="p-6"><span className="spinner" /> {t("loading")}</div>;
   const square = form.shape === "circle" || form.shape === "hexagon";
@@ -236,7 +254,7 @@ export default function Nueva({ query }) {
     : (suggested[0] !== form.tiles_x || suggested[1] !== form.tiles_y));
 
   return (
-    <div className="new-layout">
+    <DropRoute className="new-layout" notice={t("drop_route")} onFile={loadTrack}>
       <div className="new-map">
         <form className="map-search" onSubmit={doSearch} role="search">
           <input className="field" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("search_place")} aria-label={t("search_place")} />
@@ -478,7 +496,7 @@ export default function Nueva({ query }) {
           </div>
           <div className="space-y-2">
             <span className="label">{t("route")}</span>
-            <input type="file" className="field" accept=".gpx,.kml,.geojson,.json" onChange={loadTrack} aria-label={t("route")} />
+            <input type="file" className="field" accept=".gpx,.kml,.geojson,.json" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; loadTrack(file); }} aria-label={t("route")} />
             {form.track ? (
               <>
                 <div className="help">{t(trackInfo && trackInfo.lines === 1 ? "track_loaded_one" : "track_loaded", { name: trackName || t("track_file"), pts: trackInfo ? num(trackInfo.points, 0, lang) : "?", n: trackInfo ? trackInfo.lines : "?" })}</div>
@@ -547,7 +565,7 @@ export default function Nueva({ query }) {
           </Busy>
         </div>
       </div>
-    </div>
+    </DropRoute>
   );
 }
 

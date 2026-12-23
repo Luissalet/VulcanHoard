@@ -4,6 +4,19 @@
 import { metersPerDegree } from "./geo.js";
 
 export const MAX_TRACK_BYTES = 8_000_000;
+// A file dropped on the library waits here for the form of a new model.
+export const handed = { file: null };
+
+/** What the route calls itself, or the name of its file. */
+export function nameOfTrack(text, filename = "") {
+  const own = filename.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+  try {
+    if (!text.trimStart().startsWith("<")) { const data = JSON.parse(text); return String(data.name || data.properties?.name || data.features?.[0]?.properties?.name || own).slice(0, 120); }
+    const doc = new DOMParser().parseFromString(text, "application/xml");
+    const of = (parent) => Array.from(doc.getElementsByTagName("*")).find((el) => el.localName === "name" && el.parentElement?.localName === parent)?.textContent.trim();
+    return (of("metadata") || of("trk") || of("rte") || of("Document") || own).slice(0, 120);
+  } catch { return own; }
+}
 const MIN_SIZE_M = 300;
 const DRAW_POINTS = 2500;
 
