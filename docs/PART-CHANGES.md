@@ -6,16 +6,15 @@ Without changes there is no variant.
 
 ## In the part
 
-**Changes** has the tools: a hole, a block or cylinder joined or cut away, a flat cut, a scale and another part of the library
+**Change the part**, under the viewer on the page of a model, has the tools: a hole, a block or cylinder joined or cut away, a flat cut, a scale and another part of the library
 joined or cut away. The hole, the block and the other part go where you click. While you set the numbers the viewer shows what
-goes in amber and what comes off in red, with the width, depth, height, volume and printed grams before and after. **Make the
+goes in the colour of the app and what comes off in red, with the width, depth, height, volume and printed grams before and after. **Make the
 change** adds it to the list. Each kept change can be taken away, whatever its place in the list.
 
-A part made from a CAD recipe also has its measures there, each with its slider and its limits. Moving one shows the new part
-over the old one before anything is written, and the change can be undone from the notice that follows it.
+A part made from a CAD recipe has its measures in **CAD parameters**, on the same page.
 
 The grams come from the volume and the surface: the walls take the whole skin and the rest is filled at the chosen infill. Press
-the weight of a part to choose filament, infill and walls. The choice is for the whole library.
+the weight of a part, under Geometry, to choose filament, infill and walls. The choice is for the whole library.
 
 ## Proposals of an agent
 

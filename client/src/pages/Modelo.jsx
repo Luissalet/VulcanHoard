@@ -20,6 +20,9 @@ import SlicerButton from "../components/SlicerButton.jsx";
 import GltfValidationPanel, { GltfChip } from "../components/GltfValidation.jsx";
 import AssetInspectionPanel from "../components/AssetInspection.jsx";
 import { ModelAnimation } from "../components/AnimationPanel.jsx";
+import PrintAgain from "../components/PrintAgain.jsx";
+import PrintWeight from "../components/PrintWeight.jsx";
+import PartChanges from "../components/PartChanges.jsx";
 import { SCENE_FORMATS } from "../format.js";
 
 const Viewer = lazy(() => import("../components/Viewer.jsx")); // three.js loads only on the model page
@@ -94,6 +97,10 @@ export default function Modelo({ param, query }) {
   const [glbUrl, setGlbUrl] = useState(null);
   const [overlay, setOverlay] = useState(null);
   const [pieceKey, setPieceKey] = useState(null); // variants of one piece share the point of view
+  const [change, setChange] = useState(null); // {view, mode}: a change of the shape, drawn over the part
+  const [picking, setPicking] = useState(null); // while a tool waits for a point on the part
+  const [spot, setSpot] = useState(null);
+  const [bounds, setBounds] = useState(null);
 
   const load = ({ preserve = false } = {}) => {
     const request = ++loadRequest.current;
@@ -120,6 +127,10 @@ export default function Modelo({ param, query }) {
     setSimilarBusy(false);
     setGlbUrl(null);
     setOverlay(null);
+    setChange(null);
+    setPicking(null);
+    setSpot(null);
+    setBounds(null);
     setModel(null);
     setError(null);
     setRelatedCount(0);
@@ -213,7 +224,7 @@ export default function Modelo({ param, query }) {
           {model.watertight === true && <span className="chip chip-ok">estanco</span>}
           {model.watertight === false && <span className="chip chip-warn">con agujeros</span>}
           {model.units_guess !== "mm" && <span className="chip chip-warn">{UNITS_LABEL[model.units_guess]}</span>}
-          {model.status === "ok" && <GltfChip key={id} model={model} />}
+          {model.status === "ok" && <GltfChip key={`GltfChip-${id}`} model={model} />}
           {model.status === "skipped" && <span className="chip chip-warn">no analizado</span>}
           {model.status === "error" && <span className="chip chip-danger">error</span>}
           <a className="btn btn-sm" href={api.fileUrl(model.id)} download>{tr("Descargar", "Download")}</a>
@@ -228,16 +239,18 @@ export default function Modelo({ param, query }) {
       {model.error && <p className="mb-3 text-[13px]" style={{ color: "var(--danger-ink)" }}>{model.error}</p>}
 
       <PieceVariants model={model} onPiece={setPieceKey} />
-      <ModelComparison key={id} model={model} />
+      <ModelComparison key={`ModelComparison-${id}`} model={model} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(280px,2fr)]">
         <div className="min-w-0">
-          {model.status === "ok" ? <Suspense fallback={<div className="viewer"><div className="hud">Cargando visor…</div></div>}><Viewer model={model} glbUrl={glbUrl} onCloseGlb={() => setGlbUrl(null)} overlay={overlay} pieceKey={pieceKey} /></Suspense> : <Thumb model={model} className="rounded-lg border" />}
-          {model.status === "ok" && model.format === "glb" && <UvInspection key={id} id={id} />}
-          <CadParameters key={id} id={id} onRegenerated={() => load({ preserve: true })} />
+          {model.status === "ok" ? <Suspense fallback={<div className="viewer"><div className="hud">Cargando visor…</div></div>}><Viewer model={model} glbUrl={glbUrl} onCloseGlb={() => setGlbUrl(null)} overlay={overlay} pieceKey={pieceKey}
+            change={glbUrl || overlay ? null : change?.view} changeMode={change?.mode} onPick={picking} spot={picking ? spot : null} onBounds={setBounds} /></Suspense> : <Thumb model={model} className="rounded-lg border" />}
+          {model.status === "ok" && model.format === "glb" && <UvInspection key={`UvInspection-${id}`} id={id} />}
+          {model.status === "ok" && <PartChanges key={`changes-${id}`} model={model} spot={spot} setSpot={setSpot} bounds={bounds} onPicking={setPicking} onShow={setChange} onChanged={() => load({ preserve: true })} />}
+          <CadParameters key={`CadParameters-${id}`} id={id} onRegenerated={() => load({ preserve: true })} />
           {model.status === "ok" && <SimplifyPanel model={model} />}
           {model.status === "ok" && <AssetInspectionPanel model={model} onPreview={setGlbUrl} onOverlay={(o) => { setGlbUrl(null); setOverlay(o); }} />}
-          {model.status === "ok" && SCENE_FORMATS.includes(model.format) && <ModelAnimation key={id} model={model} onPreview={setGlbUrl} />}
+          {model.status === "ok" && SCENE_FORMATS.includes(model.format) && <ModelAnimation key={`ModelAnimation-${id}`} model={model} onPreview={setGlbUrl} />}
 
           <section ref={listingSection} tabIndex={-1} className="panel-white mt-4">
             <h2 className="text-[16px] font-semibold">{tr("Ficha para la tienda", "Marketplace listing")}</h2>
@@ -285,6 +298,7 @@ export default function Modelo({ param, query }) {
               <dt>Medidas</dt><dd className="num">{dims(model)}</dd>
               <dt>Triángulos</dt><dd className="num">{num(model.triangles)}</dd>
               <dt>Vértices</dt><dd className="num">{num(model.vertices)}</dd>
+              <PrintWeight model={model} onChange={() => load({ preserve: true })} />
               <dt>Volumen</dt><dd className="num">{model.volume_cm3 != null ? `${num(model.volume_cm3, 2)} cm³` : "—"}</dd>
               <dt>Superficie</dt><dd className="num">{model.surface_cm2 != null ? `${num(model.surface_cm2, 1)} cm²` : "—"}</dd>
               <dt>Estanco</dt><dd>{model.watertight == null ? "—" : model.watertight ? "sí" : "no (malla abierta)"}</dd>
@@ -298,12 +312,13 @@ export default function Modelo({ param, query }) {
             </dl>
           </section>
 
-          <CodeModelLink key={id} model={model} />
+          {model.status === "ok" && <PrintAgain key={`print-${id}`} model={model} />}
+          <CodeModelLink key={`CodeModelLink-${id}`} model={model} />
           {model.status === "ok" && <LookPanel model={model} />}
           {model.status === "ok" && <PhotosPanel model={model} />}
           {model.status === "ok" && <WebGlbPanel model={model} onPreview={setGlbUrl} />}
-          {model.status === "ok" && <TexturePanel key={id} model={model} onPreview={setGlbUrl} />}
-          {model.status === "ok" && <GltfValidationPanel key={id} model={model} />}
+          {model.status === "ok" && <TexturePanel key={`TexturePanel-${id}`} model={model} onPreview={setGlbUrl} />}
+          {model.status === "ok" && <GltfValidationPanel key={`GltfValidationPanel-${id}`} model={model} />}
 
           <section ref={notesSection} tabIndex={-1} className="panel-white">
             <h2 className="text-[16px] font-semibold">{tr("Etiquetas y notas", "Tags and notes")}</h2>
@@ -347,7 +362,7 @@ export default function Modelo({ param, query }) {
         </div>
       </div>
       {model.source_ref && <FamilyText key={model.source_ref} text={model.source_ref} />}
-      <FamilyRelated key={id} uri={model.ref} title={model.name} onCount={setRelatedCount} />
+      <FamilyRelated key={`FamilyRelated-${id}`} uri={model.ref} title={model.name} onCount={setRelatedCount} />
       <div className="mt-4">
         <button type="button" className="btn btn-sm btn-danger" onClick={removeModel}>{tr("Eliminar…", "Delete…")}</button>
       </div>

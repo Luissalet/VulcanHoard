@@ -71,7 +71,7 @@ Admite GLB sin compresión con triángulos y datos internos, hasta un millón de
 
 ## Cambiar una pieza
 
-Haz un agujero donde pulses, une o resta un bloque, un cilindro u otra pieza de la biblioteca, corta por un plano o escala. Sirve para cualquier pieza, también las descargadas. El visor enseña encima lo que se añade y lo que se quita, con las medidas, el volumen y los gramos de antes y después. El archivo original no cambia y cada cambio se puede quitar. Las piezas hechas con una receta CAD tienen además sus medidas con deslizadores.
+Haz un agujero donde pulses, une o resta un bloque, un cilindro u otra pieza de la biblioteca, corta por un plano o escala. Sirve para cualquier pieza, también las descargadas. El visor enseña encima lo que se añade y lo que se quita, con las medidas, el volumen y los gramos de antes y después. El archivo original no cambia y cada cambio se puede quitar. Las piezas hechas con una receta CAD tienen sus medidas en los parámetros CAD.
 
 Cuando un agente trabaja en modo propuesta, sus cambios esperan sobre la pieza: conserva unos, descarta otros y deshaz cualquiera. Con las herramientas `piece_edit`, `piece_changes_get` y `print_weight_set`. Todo está en [cambios sobre una pieza](docs/PART-CHANGES.md).
 

@@ -62,7 +62,8 @@ async function makeRenderer(dense) {
 /** three.js viewer: orbit controls, Z-up print orientation, auto-fit, grid at the build plate. `glbUrl` shows a (meshopt
  * compressed) GLB instead of the model file. Dense mode: WebGPU renderer + three-virtual-geometry (cluster LOD picked per
  * frame on the GPU), offered for very dense meshes when the browser has WebGPU; anything failing falls back to WebGL. */
-export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = null, glbNote = null, roomView = false, roomLighting = null, pieceKey = null }) {
+export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = null, glbNote = null, roomView = false, roomLighting = null, pieceKey = null,
+  change = null, changeMode = "change", onPick = null, spot = null, onBounds = null }) {
   const host = useRef(null);
   const live = useRef({ scene: null, radius: 1, marker: null });
   const [state, setState] = useState({ phase: "loading", error: null });
@@ -85,6 +86,10 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
   const markingRef = useRef(false);
   const restoreCamera = useRef(null);
   const [cameraError, setCameraError] = useState(false);
+  const pickRef = useRef(null);
+  pickRef.current = onPick;
+  const boundsRef = useRef(null);
+  boundsRef.current = onBounds;
   const denseOffer = hasWebGPU() && (model?.triangles || 0) >= DENSE_TRIANGLES;
   useEffect(() => { setDense(false); setDenseNote(""); }, [model?.id]);
 
@@ -157,6 +162,7 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
       }
       controls.update();
       live.current.centre = centre.clone();
+      boundsRef.current?.({ min: box.min.toArray(), max: box.max.toArray() });
       if (!disposed) setShownSize(size.toArray().map((v) => Math.round(v * 100) / 100));
       const span = Math.max(size.x, size.y) * 1.6;
       grid = new THREE.GridHelper(span, 10, 0xd9cfc7, 0xe9e2dc);
@@ -239,6 +245,19 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
         pointerStart = event.button === 0 ? [event.clientX, event.clientY] : null;
       });
       canvas.addEventListener("click", (event) => {
+        // A tool is waiting for a place on the part: the point and the way out of the surface there.
+        if (pickRef.current && object && pointerStart && Math.hypot(event.clientX - pointerStart[0], event.clientY - pointerStart[1]) <= 4) {
+          const bounds = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
+          ray.setFromCamera(new THREE.Vector2(2 * (event.clientX - bounds.left) / bounds.width - 1, 1 - 2 * (event.clientY - bounds.top) / bounds.height), camera);
+          const shown = live.current.change ? live.current.change.children.filter((mesh) => mesh.visible && mesh.name !== "removed") : [object];
+          const hit = ray.intersectObjects(shown, true).find((item) => item.face);
+          if (hit) {
+            const normal = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
+            if (normal.dot(ray.ray.direction) > 0) normal.negate();
+            pickRef.current({ at: hit.point.toArray().map((v) => Math.round(v * 100) / 100), direction: normal.toArray().map((v) => (Math.abs(v) < 1e-4 ? 0 : Math.round(v * 1e5) / 1e5)) });
+          }
+          return;
+        }
         if (!markingRef.current || !object || !pointerStart ||
             Math.hypot(event.clientX - pointerStart[0], event.clientY - pointerStart[1]) > 4) return;
         const bounds = canvas.getBoundingClientRect();
@@ -404,6 +423,64 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
     };
   }, [model?.id, model?.format, model?.sha256, glbUrl, dense, roomView, roomLighting]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A change seen over the part: what stays, what goes (red, see-through) and what comes (accent). The part's own mesh steps aside.
+  const [changeError, setChangeError] = useState("");
+  useEffect(() => {
+    const { scene } = live.current;
+    setChangeError("");
+    if (!change?.meshes || !scene || state.phase !== "ready") return undefined;
+    let gone = false;
+    const own = scene.children.filter((child) => (child.isMesh && child.name !== "spot") || (child.isGroup && child.name !== "change"));
+    const group = new THREE.Group();
+    group.name = "change";
+    Promise.all(Object.entries(change.meshes).map(async ([name, url]) => {
+      const mesh = await load("stl", url);
+      mesh.name = name;
+      mesh.geometry.computeVertexNormals();
+      return mesh;
+    })).then((meshes) => {
+      if (gone) { meshes.forEach(dispose); return; }
+      meshes.forEach((mesh) => group.add(mesh));
+      own.forEach((child) => { child.visible = false; });
+      scene.add(group);
+      live.current.change = group;
+      live.current.paint?.();
+    }).catch((error) => { if (!gone) setChangeError(error.message); });
+    return () => {
+      gone = true;
+      own.forEach((child) => { child.visible = true; });
+      scene.remove(group);
+      group.children.forEach(dispose);
+      if (live.current.change === group) live.current.change = null;
+    };
+  }, [change?.digest, sceneVersion, state.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    live.current.paint = () => {
+      for (const mesh of live.current.change?.children || []) {
+        mesh.material.dispose();
+        const tinted = changeMode === "change" && mesh.name !== "common";
+        mesh.visible = !(changeMode === "before" && mesh.name === "added") && !(changeMode === "after" && mesh.name === "removed");
+        mesh.material = !tinted ? MATERIAL() : mesh.name === "added"
+          ? new THREE.MeshStandardMaterial({ color: css("--hoard-accent") || "#d4a843", roughness: 0.8, side: THREE.DoubleSide })
+          : new THREE.MeshStandardMaterial({ color: 0xc4463a, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+      }
+    };
+    live.current.paint();
+  }, [changeMode, change?.digest, sceneVersion]);
+
+  // Where the person clicked for a tool.
+  useEffect(() => {
+    const { scene, radius } = live.current;
+    if (!spot || !scene || state.phase !== "ready") return undefined;
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.025, 16, 10), new THREE.MeshBasicMaterial({ color: 0x2060d0, depthTest: false }));
+    dot.name = "spot";
+    dot.renderOrder = 20;
+    dot.position.set(...spot.at);
+    scene.add(dot);
+    return () => { scene.remove(dot); dispose(dot); };
+  }, [spot, sceneVersion, state.phase]);
+
   // Defect overlay (open-edge loops red, bodies blue boxes, thin-wall samples orange): file coordinates, original file only.
   useEffect(() => {
     const { scene, radius } = live.current;
@@ -493,6 +570,8 @@ export default function Viewer({ model, glbUrl = null, onCloseGlb, overlay = nul
       <div className="viewer" ref={host} aria-label={tr("Visor 3D", "3D viewer")} data-viewer-mode={dense ? "dense" : glbUrl ? "glb" : "normal"}>
         <div className="hud">
           {state.phase === "loading" && tr("Cargando modelo…", "Loading model…")}
+          {changeError && <span role="alert" style={{ color: "var(--danger-ink)" }}>{changeError} </span>}
+          {state.phase === "ready" && onPick && !spot && tr("Pulsa en la pieza donde va. ", "Click on the part where it goes. ")}
           {state.phase === "ready" && tr("Arrastra para girar · rueda para acercar · botón derecho para desplazar", "Drag to rotate · scroll to zoom · right-drag to pan")}
           {state.phase === "error" && <span style={{ color: "var(--danger-ink)" }}>{state.error}</span>}
         </div>

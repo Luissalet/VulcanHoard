@@ -71,7 +71,7 @@ Use an uncompressed GLB with embedded triangle meshes, up to 1 million triangles
 
 ## Change a part
 
-Drill a hole where you click, join or cut away a block, a cylinder or another part of the library, cut along a plane or scale. It works on any part, downloaded ones included. The viewer shows over it what goes in and what comes off, with the measures, the volume and the grams before and after. The original file does not change and every change can be taken away. Parts made from a CAD recipe also have their measures there, with sliders.
+Drill a hole where you click, join or cut away a block, a cylinder or another part of the library, cut along a plane or scale. It works on any part, downloaded ones included. The viewer shows over it what goes in and what comes off, with the measures, the volume and the grams before and after. The original file does not change and every change can be taken away. Parts made from a CAD recipe have their measures in CAD parameters.
 
 When an agent works in proposal mode its changes wait over the part: keep some, discard others and undo any of them. The tools are `piece_edit`, `piece_changes_get` and `print_weight_set`. It is all in [changes over a part](docs/PART-CHANGES.md).
 

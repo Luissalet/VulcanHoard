@@ -1,12 +1,12 @@
 // Thin fetch wrapper: JSON in/out, `{ error }` bodies become exceptions.
-async function request(method, path, { params, body, raw = false } = {}) {
+async function request(method, path, { params, body, raw = false, headers } = {}) {
   const url = new URL(path, window.location.origin);
   for (const [key, value] of Object.entries(params || {})) {
     if (value !== undefined && value !== null && value !== "" && value !== false) url.searchParams.set(key, value);
   }
   const response = await fetch(url, {
     method,
-    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    headers: body !== undefined ? { "Content-Type": "application/json", ...headers } : headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await response.text();
@@ -112,6 +112,24 @@ export const api = {
   openInSlicer: (body) => request("POST", "/api/slicers/open", { body }),
   thumbUrl: (model) => (model.has_thumb ? `/api/models/${model.id}/thumb?v=${model.sha256?.slice(0, 8) || ""}` : null),
   fileUrl: (id) => `/api/models/${id}/file`,
+  labelsPlan: (body) => request("POST", "/api/labels3d/plan", { body }),
+  labelsMake: (body) => request("POST", "/api/labels3d", { body }),
+  labelStlUrl: (path) => `/api/labels3d/stl/${encodeURIComponent(path.split(/[\\/]/).pop())}`,
+  printRecipe: (id) => request("GET", `/api/models/${id}/print`),
+  savePrintRecipe: (id, body) => request("PUT", `/api/models/${id}/print`, { body }),
+  printAgain: (id, body) => request("POST", `/api/models/${id}/print`, { body }),
+  madeFor: (id, body) => request("POST", `/api/models/${id}/made-for`, { body }),
+  homeThings: (q) => request("GET", "/api/home-things", { params: { q } }),
+  edits: (id) => request("GET", `/api/models/${id}/edits`),
+  addEdit: (id, body) => request("POST", `/api/models/${id}/edits`, { body }),
+  removeEdit: (id, edit) => request("DELETE", `/api/models/${id}/edits/${edit}`),
+  previewEdits: (id, body) => request("POST", `/api/models/${id}/edits/preview`, { body }),
+  partChanges: (id) => request("GET", `/api/models/${id}/part-changes`),
+  printWeight: () => request("GET", "/api/print-weight"),
+  setPrintWeight: (body) => request("PUT", "/api/print-weight", { body }),
+  proposals: (uri) => request("GET", "/api/family/proposals", { params: { uri } }),
+  proposal: (id) => request("GET", `/api/family/proposals/${encodeURIComponent(id)}`),
+  proposalAct: (id, action, body) => request("POST", `/api/family/proposals/${encodeURIComponent(id)}/${action}`, { body, headers: { "X-Hoard-Request": "1" } }),
   // Destination inspection: the UI is Spanish-only, so every human-readable text is asked for in Spanish (Spain).
   assetTargets: () => request("GET", "/api/asset-targets", { params: { lang: "es" } }),
   createAssetTarget: (body) => request("POST", "/api/asset-targets", { params: { lang: "es" }, body }),
