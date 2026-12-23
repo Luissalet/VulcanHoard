@@ -38,7 +38,7 @@ function useDebouncedSave(save, owner, delay = 700) {
 
 function DupeRow({ m }) {
   return (
-    <a className="row row-link" href={`#/modelo/${m.id}`}>
+    <a data-hoard-thing={`hoard://vulcan/model/${m.id}`} data-hoard-type="mesh" data-hoard-title={m.name} className="row row-link" href={`#/modelo/${m.id}`}>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13px] font-semibold">{m.name}</div>
         <div className="help truncate text-[12px]">{m.path}</div>
@@ -51,7 +51,7 @@ function DupeRow({ m }) {
 
 function SimilarRow({ match }) {
   return (
-    <a className="row row-link" href={`#/modelo/${match.model.id}`}>
+    <a data-hoard-thing={`hoard://vulcan/model/${match.model.id}`} data-hoard-type="mesh" data-hoard-title={match.model.name} className="row row-link" href={`#/modelo/${match.model.id}`}>
       <div className="min-w-0 flex-1">
         <div className="truncate text-[13px] font-semibold">{match.model.name}</div>
         <div className="help truncate text-[12px]">{match.model.path}</div>
@@ -214,7 +214,7 @@ export default function Modelo({ param, query }) {
     <div data-copilot-editor={`model:${param}`}>
       <div className="mb-3 text-[12px]"><a className="btn-link" href="#/galeria">{tr("Galería", "Gallery")}</a>{model.collection && <> · <a className="btn-link" href={`#/galeria?collection=${encodeURIComponent(model.collection)}`}>{model.collection}</a></>}</div>
       <p className="sr-only" role="status">{announcement}</p>
-      <header ref={header} tabIndex={-1} aria-label={model.name} className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-md">
+      <header data-hoard-thing={`hoard://vulcan/model/${model.id}`} data-hoard-type="model/stl" data-hoard-title={model.name} ref={header} tabIndex={-1} aria-label={model.name} className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-md">
         <div className="min-w-0 flex-1">
           <input data-copilot-field="name" className="field w-full text-[22px] font-semibold md:text-[26px]" style={{ padding: "4px 8px" }} value={name} aria-label={tr("Nombre", "Name")} onChange={(e) => { metadata.edit({ name: e.target.value }); saveName(e.target.value); }} />
           <div className="help mt-1 truncate font-mono text-[12px]" title={model.path}>{model.path}</div>

@@ -47,7 +47,7 @@ function VariantCard({ variant, current, compared, onCompare, onRemove }) {
   const change = variant.changes;
   const picture = variant.preview_url || variant.thumb_url;
   const moved = change?.size_mm?.some((value) => Math.abs(value) >= 0.01);
-  return <li className={"variant-card" + (current ? " is-current" : "")} data-variant={variant.id} aria-current={current ? "true" : undefined}>
+  return <li data-hoard-thing={`hoard://vulcan/model/${variant.id}`} data-hoard-type="mesh" data-hoard-title={variant.label || variant.name} className={"variant-card" + (current ? " is-current" : "")} data-variant={variant.id} aria-current={current ? "true" : undefined}>
     <a href={`#/modelo/${variant.id}`} className="variant-picture" aria-label={tr("Abrir ", "Open ") + variant.name}>
       {picture ? <img src={picture} alt="" loading="lazy" /> : <span className="help">{variant.format.toUpperCase()}</span>}
     </a>

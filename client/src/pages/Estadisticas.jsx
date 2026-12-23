@@ -92,7 +92,7 @@ export default function Estadisticas() {
       <section className="panel-white mt-4">
         <h2 className="text-[16px] font-semibold">Modelos más pesados</h2>
         {stats.largest.map((m) => (
-          <a key={m.id} className="row row-link" href={`#/modelo/${m.id}`}>
+          <a data-hoard-thing={`hoard://vulcan/model/${m.id}`} data-hoard-type="mesh" data-hoard-title={m.name} key={m.id} className="row row-link" href={`#/modelo/${m.id}`}>
             <span className="min-w-0 flex-1 truncate font-semibold">{m.name}</span>
             <span className="help num">{num(m.triangles)} tri · {bytes(m.size_bytes)}</span>
           </a>

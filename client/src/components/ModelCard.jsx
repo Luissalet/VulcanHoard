@@ -15,7 +15,7 @@ export function Thumb({ model, className = "" }) {
 export default function ModelCard({ model }) {
   const warn = model.status !== "ok" || model.units_guess !== "mm" || model.watertight === false;
   return (
-    <a className="card" href={`#/modelo/${model.id}`} title={model.rel_path}>
+    <a data-hoard-thing={`hoard://vulcan/model/${model.id}`} data-hoard-type="mesh" data-hoard-title={model.name} className="card" href={`#/modelo/${model.id}`} title={model.rel_path}>
       <Thumb model={model} />
       <div className="px-3 py-2.5">
         <div className="truncate text-[13px] font-semibold" title={model.name}>{model.name}</div>

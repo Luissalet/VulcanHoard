@@ -196,7 +196,7 @@ export default function Fichas({ param, query }) {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={`${row.root_id}-${row.rel_path}`} className="border-t" style={{ borderColor: "var(--line)" }}>
+                <tr data-hoard-thing={row.id ? `hoard://vulcan/folder/${row.id}` : undefined} data-hoard-type="document" data-hoard-title={row.title || row.rel_path} key={`${row.root_id}-${row.rel_path}`} className="border-t" style={{ borderColor: "var(--line)" }}>
                   <td className="max-w-[240px] truncate px-3 py-2">
                     <a className="btn-link" href={`#/galeria?root=${row.root_id}&collection=${encodeURIComponent(row.rel_path.split("/").pop() || "")}`}>
                       {row.rel_path || "(raíz)"}

@@ -114,7 +114,7 @@ export function SimplifyPanel({ model, onCreated }) {
             <div className="help text-[11px] font-semibold uppercase tracking-wide">Variantes ({variants.length})</div>
             <div className="mt-1 rounded-md border" style={{ borderColor: "var(--line)" }}>
               {variants.map((v) => (
-                <a key={v.id} className="row row-link" href={`#/modelo/${v.id}`}>
+                <a data-hoard-thing={`hoard://vulcan/model/${v.id}`} data-hoard-type="mesh" data-hoard-title={v.name} key={v.id} className="row row-link" href={`#/modelo/${v.id}`}>
                   <div className="min-w-0 flex-1 truncate text-[13px] font-semibold">{v.name}</div>
                   <span className="help num text-[12px]">{num(v.triangles)} tri · {bytes(v.size_bytes)}</span>
                 </a>
