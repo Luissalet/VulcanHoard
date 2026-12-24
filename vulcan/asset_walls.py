@@ -19,6 +19,7 @@ import numpy as np
 WALL_SEED = 20240611
 WALL_SAMPLES = 600
 WALL_MAX_TRIANGLES = 250_000  # beyond this the ray index build is too slow for an interactive report
+RAY_TRIANGLES = 3_000_000  # rays by triangles looked at together
 WORST_LISTED = 8
 LOOPS_LISTED = 50
 BODIES_LISTED = 50
@@ -65,7 +66,11 @@ def wall_thickness(mesh, to_mm: float, samples: int = WALL_SAMPLES, seed: int = 
     eps = diagonal * 1e-6  # start just inside so the ray does not hit its own face
     origins = centroids + inward * eps
     try:
-        locations, ray_ids, _tri = engine(mesh).intersects_location(origins, inward, multiple_hits=False)
+        # a slanted ray asks for every triangle in the box around it: a few rays at a time on a fine mesh, or it fills the memory
+        rays, step = engine(mesh), max(1, RAY_TRIANGLES // faces)
+        cast = [(at, rays.intersects_location(origins[at:at + step], inward[at:at + step], multiple_hits=False)) for at in range(0, count, step)]
+        locations = np.concatenate([np.reshape(found[0], (-1, 3)) for _at, found in cast])
+        ray_ids = np.concatenate([np.asarray(found[1], dtype=np.int64) + at for at, found in cast])
     except Exception as error:  # noqa: BLE001 - the engine failed on this mesh: reported, never guessed
         return {"status": "engine_error", "error": f"{type(error).__name__}: {error}"}
     distance = np.full(count, np.nan)

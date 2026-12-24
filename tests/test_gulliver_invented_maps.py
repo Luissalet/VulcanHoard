@@ -182,3 +182,13 @@ def test_the_walls_of_a_fine_model_are_measured_too(tmp_path):
     seen = _measured(path, 0.4, (256, 256))
     wall = next(c for c in seen["checks"] if c["rule"] == "min_wall_mm")
     assert wall["status"] == "pass" and seen["walls_mm"]["median_mm"] == pytest.approx(40, rel=0.02)
+
+
+def test_the_walls_are_the_same_measured_all_at_once_or_a_few_at_a_time(monkeypatch):
+    import trimesh
+
+    from vulcan import asset_walls
+    mesh = trimesh.creation.annulus(r_min=8, r_max=10, height=5, sections=40)
+    whole = asset_walls.wall_thickness(mesh, 1.0)
+    monkeypatch.setattr(asset_walls, "RAY_TRIANGLES", 3 * len(mesh.faces))
+    assert whole["status"] == "ok" and asset_walls.wall_thickness(mesh, 1.0) == whole
