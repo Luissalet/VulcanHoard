@@ -1,5 +1,5 @@
 /* The benches (print, parts to measure) are drawn with the parts of the family theme: here they wear the colours, the letter and
-   the flat surfaces of Vulcan. Linked after /api/family/theme.css; the palette is the one of product-theme.css. */
+   the flat surfaces of Vulcan. Linked after /api/family/theme.css, which holds the palette, and bench-parts.css, which holds their shape. */
 html[data-hoard-app=vulcan]:root {
   --hoard-pozo: var(--hoard-sunken); --hoard-campo: var(--hoard-sunken); --hoard-base: var(--hoard-deep); --hoard-alza: var(--hoard-surface);
   --hoard-tecla: var(--hoard-elevated); --hoard-tecla-alta: var(--hoard-hover); --hoard-tecla-baja: var(--hoard-surface);
@@ -10,7 +10,7 @@ html[data-hoard-app=vulcan]:root {
   --hoard-linea: var(--hoard-border); --hoard-linea-suave: var(--hoard-border); --hoard-borde: var(--hoard-border);
   --hoard-filo: transparent; --hoard-filo-alto: transparent; --hoard-filo-vivo: var(--hoard-border-hover);
   --hoard-acento: var(--hoard-accent); --hoard-acento-alto: var(--hoard-accent-strong); --hoard-acento-bajo: var(--hoard-accent-dim);
-  --hoard-acento-tinta: var(--hoard-accent); --hoard-sobre-acento: var(--hoard-accent-ink); --hoard-luz: none;
+  --hoard-acento-tinta: var(--hoard-accent); --hoard-sobre-acento: var(--hoard-accent-ink); --hoard-luz: none; --hoard-acento-velo: var(--hoard-accent-soft); --hoard-tono: var(--hoard-accent);
   --hoard-r2: var(--hoard-radius); --hoard-r3: var(--hoard-radius); --hoard-alto: 32px;
   --hoard-sans: var(--hoard-font-sans); --hoard-serif: var(--hoard-font-serif);
 }
