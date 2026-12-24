@@ -100,7 +100,10 @@ export function placeLauncher(doc = globalThis.document, win = globalThis.window
   if (!side) return;
   const apply = () => {
     const width = Math.round(side.getBoundingClientRect().width || 0);
-    doc.documentElement.style.setProperty('--hoard-copilot-right', `${width + 16}px`);
+    // on a narrow screen the panel is not beside the canvas but under it, as wide as the page: the usual corner is free
+    const beside = !(width > (win?.innerWidth ?? Infinity) / 2);
+    if (beside) doc.documentElement.style.setProperty('--hoard-copilot-right', `${width + 16}px`);
+    else doc.documentElement.style.removeProperty('--hoard-copilot-right');
   };
   apply();
   if (typeof win?.ResizeObserver === 'function') new win.ResizeObserver(apply).observe(side);
