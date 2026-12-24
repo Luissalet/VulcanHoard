@@ -9,6 +9,8 @@ mcp==1.30.0
 numpy==2.4.6
 pillow==12.3.0
 trimesh==5.1.0
+# Lets trimesh read text STL and OBJ files that are not UTF-8 (names with accents written by some CAD programs).
+charset-normalizer==3.4.3
 scipy==1.17.1
 networkx==3.6.1
 # Spatial analysis (docs/SPATIAL.md): CRS handling and reprojection; shapely (studio file), networkx, scipy (HiGHS MILP) and numpy do the rest. Imported lazily.
