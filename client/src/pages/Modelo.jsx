@@ -24,6 +24,7 @@ import PrintAgain from "../components/PrintAgain.jsx";
 import PrintWeight from "../components/PrintWeight.jsx";
 import PartChanges from "../components/PartChanges.jsx";
 import { SCENE_FORMATS } from "../format.js";
+import { readError } from "../read-error.js";
 
 const Viewer = lazy(() => import("../components/Viewer.jsx")); // three.js loads only on the model page
 
@@ -236,7 +237,7 @@ export default function Modelo({ param, query }) {
         </div>
       </header>
 
-      {model.error && <p className="mb-3 text-[13px]" style={{ color: "var(--danger-ink)" }}>{model.error}</p>}
+      {model.error && <p className="mb-3 text-[13px]" style={{ color: "var(--danger-ink)" }} title={model.error}>{readError(model.error)}</p>}
 
       <PieceVariants model={model} onPiece={setPieceKey} />
       <ModelComparison key={`ModelComparison-${id}`} model={model} />

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { FORMAT_LABEL } from "../format.js";
+import { readError } from "../read-error.js";
 
 export function Toast({ message, onClose }) {
   useEffect(() => {
@@ -96,7 +97,7 @@ export function ErrorList({ errors }) {
   return (
     <ul className="mt-1 max-h-48 space-y-1 overflow-auto rounded-md border p-2 text-[12px]" style={{ borderColor: "var(--danger-line)", background: "var(--danger-bg)", color: "var(--danger-ink)" }}>
       {errors.map((e, i) => (
-        <li key={i}><span className="font-semibold">{e.path}</span>: {e.error}</li>
+        <li key={i} title={e.error}><span className="font-semibold">{e.path}</span>: {readError(e.error)}</li>
       ))}
     </ul>
   );
