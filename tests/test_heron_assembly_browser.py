@@ -60,11 +60,10 @@ def server(tmp_path):
 def test_build_edit_conflict_and_penetration_in_the_browser(server, tmp_path):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-        page = browser.new_page(viewport={'width': 390, 'height': 900})
+        page = browser.new_page(locale='es-ES', viewport={'width': 390, 'height': 900})
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(server + '/')
-        page.click('[data-tab=assembly]')
         page.click('#asm-example-box')
         page.wait_for_function("document.getElementById('asm-spec').value.includes('board_lid_gap')")
         page.click('#asm-create')
@@ -120,11 +119,10 @@ def test_build_edit_conflict_and_penetration_in_the_browser(server, tmp_path):
 def test_angle_point_relations_and_thread_clearance_in_the_browser(server):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-        page = browser.new_page(viewport={'width': 390, 'height': 900})
+        page = browser.new_page(locale='es-ES', viewport={'width': 390, 'height': 900})
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(server + '/')
-        page.click('[data-tab=assembly]')
         page.click('#asm-example-hinge')
         page.wait_for_function("document.getElementById('asm-spec').value.includes('hinge_pin')")
         page.click('#asm-create')

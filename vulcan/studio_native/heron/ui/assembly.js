@@ -188,5 +188,5 @@
   });
   const opened = new URLSearchParams(location.search).get('assembly');
   if (opened) busy(async () => show(await call('/api/assemblies/' + encodeURIComponent(opened))));
-  window.heronAssembly = { current: () => current };
+  window.heronAssembly = { current: () => current, show };
 })();

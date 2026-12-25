@@ -9,7 +9,13 @@ async function run(fn){$('build').disabled=true;$('history').disabled=true;$('st
 $('recipe').oninput=()=>{pending=null;};$('template').onchange=()=>{setRecipe(null,templates[$('template').value]);pending=null;};
 $('build').onclick=()=>run(async()=>{const recipe=JSON.parse($('recipe').value);pending=pending||crypto.randomUUID();const row=await request('/api/builds',{request_id:pending,recipe});setRecipe(row.id,row.recipe);show(row);});
 $('history').onclick=()=>run(async()=>{showHistory((await request('/api/builds')).builds);});
-run(async()=>{const data=await request('/api/templates');templates=data.templates;$('schema').textContent=JSON.stringify(data.recipe_schema,null,2);for(const [key,recipe]of Object.entries(templates)){const opt=node('option',recipe.title);opt.value=key;$('template').append(opt);}$('template').onchange();if(studioBuild){const row=await request('/api/builds/'+encodeURIComponent(studioBuild));setRecipe(row.id,row.recipe);show(row);}});
+/** An address of the studio names a part, a constrained sketch or an assembly. */
+async function openSaved(id){const at=encodeURIComponent(id),bring=name=>$(name).scrollIntoView({block:'start'});
+  try{const row=await request('/api/builds/'+at);setRecipe(row.id,row.recipe);show(row);return;}catch(missing){
+    try{const row=await request('/api/parts/'+at);$('part-spec').value=JSON.stringify(row.spec,null,2);window.heronDesign.render(row);bring('design');return;}catch{/* not a sketch */}
+    try{window.heronAssembly.show(await request('/api/assemblies/'+at));bring('assembly');return;}catch{/* nor an assembly */}
+    throw missing;}}
+run(async()=>{const data=await request('/api/templates');templates=data.templates;$('schema').textContent=JSON.stringify(data.recipe_schema,null,2);for(const [key,recipe]of Object.entries(templates)){const opt=node('option',recipe.title);opt.value=key;$('template').append(opt);}$('template').onchange();if(studioBuild)await openSaved(studioBuild);});
 // --- Family assistant contract: real context of the open view and in-place refresh ---
 // Builds are immutable receipts: a changed recipe is a new build with a new id, so an edit the
 // assistant made meanwhile (a new build) can never be overwritten by saving here.
