@@ -4,12 +4,12 @@ import { tr } from "../components/animationI18n.js";
 import { useApp } from "../App.jsx";
 import ModelCard from "../components/ModelCard.jsx";
 import { Empty, PageHeader } from "../components/ui.jsx";
-import { FORMAT_LABEL, SORT_OPTIONS, num } from "../format.js";
+import { FORMAT_LABEL, SORT_OPTIONS, day, num } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import DuplicateGroups from "../components/DuplicateGroups.jsx";
 
 const PAGE = 60;
-const KEYS = ["q", "root", "format", "tag", "collection", "album", "watertight", "has_listing", "dupes", "sort", "bbox_min", "bbox_max"];
+const KEYS = ["q", "root", "format", "tag", "collection", "album", "watertight", "has_listing", "dupes", "sort", "bbox_min", "bbox_max", "group", "job", "same"];
 
 export function readFilters(query) {
   const out = {};
@@ -44,11 +44,12 @@ function FilterGroup({ title, children }) {
   );
 }
 
-function Option({ active, onClick, label, count }) {
+function Option({ active, onClick, label, count, note }) {
   return (
     <button type="button" aria-pressed={active} onClick={onClick}>
       <span className="truncate">{label}</span>
       {count != null && <span className="help num">{num(count)}</span>}
+      {note && <span className="help num">{note}</span>}
     </button>
   );
 }
@@ -91,6 +92,7 @@ export default function Galeria({ query }) {
     if (params.watertight !== undefined) params.watertight = params.watertight === "1" ? "true" : "false";
     if (params.has_listing !== undefined) params.has_listing = params.has_listing === "1" ? "true" : "false";
     if (params.dupes) params.dupes = "true";
+    if (params.job || params.same || params.dupes) delete params.group; // a group that is open shows its files
     api.models(params)
       .then((r) => {
         if (cancelled) return;
@@ -171,8 +173,14 @@ export default function Galeria({ query }) {
                 <Option active={filters.has_listing === "1"} onClick={() => toggle("has_listing", "1")} label="Con ficha" />
                 <Option active={filters.has_listing === "0"} onClick={() => toggle("has_listing", "0")} label="Sin ficha" />
                 <Option active={filters.dupes === "1"} onClick={() => toggle("dupes", "1")} label="Solo duplicados" />
+                <Option active={filters.group === "shelf"} onClick={() => toggle("group", "shelf")} label={tr("Juntar iguales y trabajos", "Group equal files and jobs")} />
               </div>
             </FilterGroup>
+            {facets?.jobs?.length > 0 && (
+              <FilterGroup title={tr("Trabajos", "Jobs")}>
+                <div className="filter-list max-h-64 overflow-auto">{facets.jobs.map((job) => <Option key={job.key} active={filters.job === job.key} onClick={() => toggle("job", job.key)} label={job.title} note={day(job.at)} />)}</div>
+              </FilterGroup>
+            )}
             {facets?.tags?.length > 0 && (
               <FilterGroup title="Etiquetas">
                 <div className="filter-list max-h-64 overflow-auto">{facets.tags.map((t) => <Option key={t.tag} active={filters.tag === t.tag} onClick={() => toggle("tag", t.tag)} label={t.tag} count={t.n} />)}</div>
@@ -195,7 +203,7 @@ export default function Galeria({ query }) {
             {!shown && !shownError && <p role="status" className="help mb-3">Cargando modelos de los filtros aplicados…</p>}
             {shown && (
               <p className="help mb-3 num">
-                {num(shown.total)} modelo{shown.total === 1 ? "" : "s"}{filters.q ? ` para «${filters.q}»` : ""}{filters.tag ? ` · etiqueta ${filters.tag}` : ""}{filters.collection ? ` · carpeta ${filters.collection}` : ""}
+                {num(shown.total)} modelo{shown.total === 1 ? "" : "s"}{filters.same ? tr(" con el mismo contenido", " with the same content") : ""}{filters.job ? ` · ${facets?.jobs?.find((job) => job.key === filters.job)?.title ?? tr("trabajo", "job")}` : ""}{filters.q ? ` para «${filters.q}»` : ""}{filters.tag ? ` · etiqueta ${filters.tag}` : ""}{filters.collection ? ` · carpeta ${filters.collection}` : ""}
               </p>
             )}
             {shown && shown.models.length === 0 && !loading && (
