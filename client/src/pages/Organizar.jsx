@@ -4,6 +4,7 @@ import { useApp } from "../App.jsx";
 import { Empty, PageHeader } from "../components/ui.jsx";
 import { num, when } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
+import { say } from "../spoken/say.js";
 
 const CONFLICT_LABEL = {
   target_is_file: "La carpeta destino es un archivo",
@@ -110,7 +111,7 @@ export default function Organizar() {
 
   const apply = async () => {
     const s = plan.summary;
-    if (!window.confirm(`¿Mover ${s.to_move} elementos a ${s.groups_with_items} carpetas? No se borra ni se sobrescribe nada y se puede deshacer.`)) return;
+    if (!window.confirm(say(`¿Mover ${s.to_move} elementos a ${s.groups_with_items} carpetas? No se borra ni se sobrescribe nada y se puede deshacer.`))) return;
     const result = await act(() => api.organizeApply({ plan_id: plan.id }), "Plan aplicado.");
     if (result) {
       setApplied(result);

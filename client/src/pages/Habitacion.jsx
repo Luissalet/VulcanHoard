@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import '../room.css';
+import { locale } from "../spoken/say.js";
 
 const Viewer = lazy(() => import('../components/Viewer.jsx'));
 const MATERIALS = { plaster: 'Enlucido', paint: 'Pintura salvia', oak: 'Roble', tile: 'Baldosas', concrete: 'Hormigón', brick: 'Ladrillo' };
@@ -23,7 +24,7 @@ const APARTMENT = { ...EXAMPLE, name: 'Dormitorio y salón', outline: [[.5,.5],[
     {name:'Estantería',kind:'shelf',center:[8,2.7],size:[1.2,.35,1.8],angle:90,material:'oak'}] };
 const DRAFT = 'vulcan-room-sketch';
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const displayArea = (value) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(value);
+const displayArea = (value) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
 
 async function request(path, body) {
   const response = await fetch(path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});

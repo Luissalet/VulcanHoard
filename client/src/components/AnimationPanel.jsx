@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { manualSteps, profileText, tr } from "./animationI18n.js";
+import { locale } from "../spoken/say.js";
 
 /** Rule labels of the animated destination profiles (ids come from vulcan/asset_animation.py). */
 const RULE = {
@@ -370,7 +371,7 @@ export default function AnimationPanel({ model = null, path = "", onPreview }) {
         <details className="mt-3 text-[12px]" data-anim-history>
           <summary>Preparaciones animadas anteriores ({history.length})</summary>
           <ul className="list-disc pl-5">{history.map((h) => (
-            <li key={h.id}>{new Date(h.created * 1000).toLocaleString("es-ES")} · {h.profile} · <span className={`chip ${PREP[h.status]?.[0] || ""}`}>{h.status}</span> · {h.operations.map((o) => OP[o] || o).join(", ") || "sin operaciones"}
+            <li key={h.id}>{new Date(h.created * 1000).toLocaleString(locale)} · {h.profile} · <span className={`chip ${PREP[h.status]?.[0] || ""}`}>{h.status}</span> · {h.operations.map((o) => OP[o] || o).join(", ") || "sin operaciones"}
               {h.output && <> · <button type="button" className="btn-link" onClick={() => onPreview && onPreview(api.animPreparationFileUrl(h.id))}>ver</button></>}</li>))}</ul>
         </details>
       )}

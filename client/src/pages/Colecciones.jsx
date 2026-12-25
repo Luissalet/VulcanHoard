@@ -7,6 +7,7 @@ import { Empty, PageHeader } from "../components/ui.jsx";
 import { num } from "../format.js";
 import { useDraft } from "../useDraft.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
+import { say } from "../spoken/say.js";
 
 function AlbumPanel({ album, onChange }) {
   const { act } = useApp();
@@ -38,7 +39,7 @@ function AlbumPanel({ album, onChange }) {
   };
   const remove = (id) => act(() => api.updateAlbum(album.id, { remove: [id] }), "Modelo quitado del álbum.").then(onChange);
   const destroy = () => {
-    if (!window.confirm(`¿Eliminar el álbum «${album.name}»? Los modelos no se tocan.`)) return;
+    if (!window.confirm(say(`¿Eliminar el álbum «${album.name}»? Los modelos no se tocan.`))) return;
     act(() => api.removeAlbum(album.id), "Álbum eliminado.").then(onChange);
   };
 

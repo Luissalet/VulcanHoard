@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatComparisonNumber } from '../client/src/comparison-format.js';
+
+Object.defineProperty(globalThis, 'navigator', { value: { language: 'es-ES' }, configurable: true });
+const { formatComparisonNumber } = await import('../client/src/comparison-format.js');
 
 test('positive comparison tolerances and deviations do not display as zero', () => {
   assert.equal(formatComparisonNumber(0.000001), '1E-6');

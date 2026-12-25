@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { api } from "../api.js";
+import { locale } from "../spoken/say.js";
 
 const metrics = [
   ["bbox_x_mm", "Ancho X (mm)", "0.05"],
@@ -13,7 +14,7 @@ const status = {
   outside_tolerance: "La búsqueda no encontró un ajuste dentro de las tolerancias",
   incomplete: "Ajuste incompleto",
 };
-const number = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 8 });
+const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 8 });
 
 export default function CadFitPanel({ info, canApply, onApply }) {
   const params = info.params.filter(p => !p.expression && typeof info.spec.params?.[p.name] !== "string");

@@ -5,6 +5,7 @@ import { Empty, ErrorList, PageHeader, Progress, Switch } from "../components/ui
 import { PHASE_LABEL, THUMB_MODES, bytes, duration, num, when } from "../format.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot.js";
 import SlicerButton from "../components/SlicerButton.jsx";
+import { say } from "../spoken/say.js";
 
 const splitGlobs = (text) => text.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
 
@@ -38,7 +39,7 @@ export default function Carpetas() {
   };
   const patch = (id, changes, message) => act(() => api.updateRoot(id, changes), message).then(load);
   const remove = (r) => {
-    if (!window.confirm(`¿Quitar «${r.name}» de la biblioteca? Los archivos no se tocan; solo se borran los datos y las fichas de sus modelos.`)) return;
+    if (!window.confirm(say(`¿Quitar «${r.name}» de la biblioteca? Los archivos no se tocan; solo se borran los datos y las fichas de sus modelos.`))) return;
     act(() => api.removeRoot(r.id), "Carpeta eliminada.").then(load);
   };
   const stats = Object.fromEntries((status?.roots || []).map((r) => [r.id, r]));

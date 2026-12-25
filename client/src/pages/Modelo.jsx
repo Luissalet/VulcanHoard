@@ -25,6 +25,7 @@ import PrintWeight from "../components/PrintWeight.jsx";
 import PartChanges from "../components/PartChanges.jsx";
 import { SCENE_FORMATS } from "../format.js";
 import { readError } from "../read-error.js";
+import { say } from "../spoken/say.js";
 
 const Viewer = lazy(() => import("../components/Viewer.jsx")); // three.js loads only on the model page
 
@@ -182,9 +183,9 @@ export default function Modelo({ param, query }) {
     const what = plan.file_kept
       ? `El archivo NO se borra: se queda en ${plan.path}. Solo se quitan su entrada, su ficha, sus álbumes y su miniatura.`
       : `Es un archivo creado por Vulcan en su carpeta de datos: se borran también ${plan.files.length} archivo(s) (${plan.files.map((f) => f.split(/[\\/]/).pop()).join(", ")}).`;
-    if (!window.confirm(`¿Eliminar «${model.name}» (id ${model.id}) de la biblioteca?\n\n${what}`)) return;
+    if (!window.confirm(say(`¿Eliminar «${model.name}» (id ${model.id}) de la biblioteca?\n\n${what}`))) return;
     const exclude = plan.file_kept && plan.root_change === null
-      && window.confirm("Esta carpeta se vuelve a escanear y lo listaría otra vez. ¿Excluirlo también de los próximos escaneos?\n\nAceptar: excluirlo · Cancelar: solo quitar la entrada");
+      && window.confirm(say("Esta carpeta se vuelve a escanear y lo listaría otra vez. ¿Excluirlo también de los próximos escaneos?\n\nAceptar: excluirlo · Cancelar: solo quitar la entrada"));
     const done = await act(() => api.removeModel(id, { exclude }));
     if (!done) return;
     notify(done.file_kept ? `«${done.name}» quitado de la biblioteca; el archivo sigue en disco.` : `«${done.name}» eliminado con sus archivos.`);

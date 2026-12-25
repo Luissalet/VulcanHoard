@@ -1,3 +1,4 @@
+import { locale } from "./spoken/say.js";
 export const FORMAT_LABEL = { stl: "STL", obj: "OBJ", "3mf": "3MF", glb: "GLB", gltf: "glTF", fbx: "FBX" };
 export const SCENE_FORMATS = ["glb", "gltf", "fbx"]; // glTF scenes (metres, Y up); an FBX is shown through its Blender conversion
 
@@ -41,7 +42,7 @@ export function bytes(n) {
 
 export function num(n, digits = 0) {
   if (n == null) return "—";
-  return Number(n).toLocaleString("es-ES", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  return Number(n).toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: 0 });
 }
 
 export function mm(v) {
@@ -58,12 +59,12 @@ export function dims(model) {
 export function when(epoch) {
   if (!epoch) return "—";
   const date = new Date(epoch * 1000);
-  return date.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleString(locale, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export function day(epoch) {
   if (!epoch) return "—";
-  return new Date(epoch * 1000).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return new Date(epoch * 1000).toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function splitTags(text) {

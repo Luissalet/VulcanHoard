@@ -1,11 +1,14 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
   root: 'client',
   base: './',
-  plugins: [react(), tailwindcss()],
+  // The JSX goes through client/src/spoken, which says the Spanish sentences in English in an English browser.
+  plugins: [react({ jsxImportSource: '#spoken' }), tailwindcss()],
+  resolve: { alias: { '#spoken': fileURLToPath(new URL('./client/src/spoken', import.meta.url)) } },
   build: {
     outDir: '../vulcan/static',
     emptyOutDir: true,
